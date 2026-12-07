@@ -2,6 +2,31 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-07: state review; a Cuphead-style shooter raised as a possibility
+
+Session: https://claude.ai/code/session_01GF8wU55SbeGv6SRpHgCVZu
+
+### Owner's words (in order)
+
+1. > So I think if I remember correctly, the last thing I had going on in this repo was a possible rebuild version of the game that was focused around more modern and easier playable versions of the game with cards or decks and other things. And I like to keep some parts of those, but I also want to consider the possibility of turning it into a pea shooter, kind of like Cuphead, because I think now models are good enough to do that. And I'd just like for you to review the repo, the last few things that were proposed for it to make sense of it from my memory. Let me know if it's anything that's already pushed to main in the repo, if it's like in a PR or something, or just in notes, or if it's just based in memory from your own catalog that you would have. That way I know the state of everything.
+
+### What the review found (the working agent's reading, checked against the repository and GitHub)
+
+- The card direction was never a rebuild. It is the Standoff, a card duel added on top of the mystery game. Step 1 (replays of the Heart of Luna) is on `main` and live since 2026-11-15. Steps 2 and 3 exist only as notes in GAME_PLAN.md and the entries below.
+- The only open pull request is #26 (the radio intro, start menu, hunter's license and how to play), a draft from 2026-10-11 that now conflicts with `main`.
+- A Cuphead-style shooter appears nowhere in the repository, in any branch or pull request, or in the owner's saved memory. The two nearest notes point the other way: the 2026-11-13 direction left real-time action combat out, and GAME_PLAN.md "Known limits" says the art stays still rather than Cuphead-style frame-by-frame animation.
+- Nothing was changed in the game.
+
+### Approved gap-fills
+
+None.
+
+### Open questions for the owner
+
+- Which parts of the card direction to keep.
+- Whether to pursue the shooter. Doing so would reverse the 2026-11-13 call to leave real-time action combat out.
+- Everything still listed as open in the entries below.
+
 ## 2026-11-16 (later): the hunter code went live; technical choices are the agent's to make
 
 Session: https://claude.ai/code/session_01GF8wU27PqANb4uWcqVkEbe
