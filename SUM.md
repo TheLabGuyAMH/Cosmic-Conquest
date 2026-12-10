@@ -2,6 +2,24 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-10: the shooter, possible
+
+Session: https://claude.ai/code/session_01GF8wU55SbeGv6SRpHgCVZu
+
+### Owner's words (in order)
+
+1. > I don't really want to hear anything but that the Cuphead-style-shooter is possible.
+
+Message 1 answered: "Reply opinion or facts for the shooter: my take on whether to pursue it, or just what it would take." The owner was told it is possible, and nothing more.
+
+### Standing guidance (the working agent's reading of message 1, not the owner's words)
+
+- Do not volunteer drawbacks or objections about the shooter idea. Answer what is asked about it.
+
+### Open questions for the owner
+
+- None new. No build of the shooter has been asked for.
+
 ## 2026-12-07: state review; a Cuphead-style shooter raised as a possibility
 
 Session: https://claude.ai/code/session_01GF8wU55SbeGv6SRpHgCVZu
