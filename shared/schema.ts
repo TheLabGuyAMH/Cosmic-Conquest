@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, uniqueIndex, index } from "drizzle-orm/sqlite-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { SUIT_IDS } from "./game.js";
@@ -164,6 +164,24 @@ export const standoffs = sqliteTable("standoffs", {
   state: text("state").notNull(),
 }, (table) => [
   uniqueIndex("standoffs_visitor_bounty_unique").on(table.visitorId, table.bountyId),
+]);
+
+// A fight in the arcade: opened when the hunter steps into the ring, scored once when it
+// ends. The server keeps the clock (`started_at`, `finished_at`, in ms) and the score.
+export const arcadeRuns = sqliteTable("arcade_runs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  visitorId: text("visitor_id").notNull(),
+  bountyId: text("bounty_id").notNull(),
+  mode: text("mode").notNull(),
+  seed: integer("seed").notNull(),
+  startedAt: integer("started_at").notNull(),
+  finishedAt: integer("finished_at"),
+  score: integer("score"),
+  defeated: integer("defeated").notNull().default(0),
+  summary: text("summary"),
+}, (table) => [
+  index("arcade_runs_bounty_score").on(table.bountyId, table.score),
+  index("arcade_runs_visitor").on(table.visitorId),
 ]);
 
 // A hunter's code: typed into another browser or device, it brings this hunter back there.

@@ -31,7 +31,7 @@ function defaultCallsign(visitorId: string): string {
   return `Hunter #${1000 + (n % 9000)}`;
 }
 
-function parseOwned(raw: string): ShopItemId[] {
+export function parseOwned(raw: string): ShopItemId[] {
   try {
     const value = JSON.parse(raw);
     return Array.isArray(value) ? value.filter((v): v is ShopItemId => typeof v === "string") : [];

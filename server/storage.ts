@@ -163,6 +163,20 @@ const SCHEMA = `
     \`state\` text NOT NULL
   );
   CREATE UNIQUE INDEX IF NOT EXISTS \`standoffs_visitor_bounty_unique\` ON \`standoffs\` (\`visitor_id\`,\`bounty_id\`);
+  CREATE TABLE IF NOT EXISTS \`arcade_runs\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`visitor_id\` text NOT NULL,
+    \`bounty_id\` text NOT NULL,
+    \`mode\` text NOT NULL,
+    \`seed\` integer NOT NULL,
+    \`started_at\` integer NOT NULL,
+    \`finished_at\` integer,
+    \`score\` integer,
+    \`defeated\` integer DEFAULT 0 NOT NULL,
+    \`summary\` text
+  );
+  CREATE INDEX IF NOT EXISTS \`arcade_runs_bounty_score\` ON \`arcade_runs\` (\`bounty_id\`,\`score\`);
+  CREATE INDEX IF NOT EXISTS \`arcade_runs_visitor\` ON \`arcade_runs\` (\`visitor_id\`);
   CREATE TABLE IF NOT EXISTS \`hunter_codes\` (
     \`visitor_id\` text NOT NULL,
     \`code\` text NOT NULL,

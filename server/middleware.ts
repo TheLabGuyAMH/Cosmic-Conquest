@@ -61,6 +61,18 @@ export const gameLimiter = rateLimit({
   },
 });
 
+// The arcade: starting and finishing fights. Its own count, so a long arcade session
+// doesn't use up the limit the cases share (a fight is two requests).
+export const arcadeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 90,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req: Request, res: Response) => {
+    res.status(429).json({ error: "The arcade needs a breather. Try again in a few minutes." });
+  },
+});
+
 declare module "http" {
   interface IncomingMessage {
     visitorId?: string;
