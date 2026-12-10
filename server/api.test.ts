@@ -2992,3 +2992,379 @@ test("arcade: an honest fight in the browser's simulation always passes the serv
   }
   assert.ok(ARCADE_STEP_MS > 16 && ARCADE_STEP_MS < 17);
 });
+
+// --- The mole bounty --------------------------------------------------------------------
+
+// A hunter who has closed Luna, so may play in parties.
+async function partyHunter(): Promise<string> {
+  const cookie = cookieOf(await fetch(base + "/api/player"));
+  await closeCase("heart-of-luna", cookie);
+  return cookie;
+}
+
+const getAs = (url: string, cookie?: string) => fetch(base + url, { headers: cookie ? { Cookie: cookie } : {} });
+const jsonAs = async (url: string, cookie?: string) => (await getAs(url, cookie)).json();
+
+// A party of n hunters in the lobby: the host first.
+async function makeParty(n: number): Promise<{ code: string; cookies: string[] }> {
+  const host = await partyHunter();
+  const made = await post("/api/party", {}, host);
+  assert.equal(made.status, 200);
+  const { code } = await made.json();
+  assert.match(code, /^P-[A-Z2-9]{8}$/);
+  const cookies = [host];
+  for (let i = 1; i < n; i++) {
+    const cookie = await partyHunter();
+    assert.equal((await post(`/api/party/${code}/join`, {}, cookie)).status, 200);
+    cookies.push(cookie);
+  }
+  return { code, cookies };
+}
+
+// The party's row, read and changed straight in the database (for the clocks).
+async function partyRow(code: string) {
+  const { db } = await import("./storage.js");
+  const { parties } = await import("../shared/schema.js");
+  const { eq } = await import("drizzle-orm");
+  return (await db.select().from(parties).where(eq(parties.code, code)).get())!;
+}
+async function setPartyRow(code: string, changes: Record<string, unknown>) {
+  const { db } = await import("./storage.js");
+  const { parties } = await import("../shared/schema.js");
+  const { eq } = await import("drizzle-orm");
+  await db.update(parties).set(changes).where(eq(parties.code, code));
+}
+
+// Each seat's cookie, from each hunter's own /me.
+async function cookieBySeat(code: string, cookies: string[]): Promise<Map<number, string>> {
+  const seats = new Map<number, string>();
+  for (const cookie of cookies) seats.set((await jsonAs(`/api/party/${code}/me`, cookie)).seat, cookie);
+  return seats;
+}
+
+// Every hunter asks to vote now, then everyone votes as told.
+async function voteNow(code: string, bySeat: Map<number, string>, ballot: (seat: number) => { suspect: string; mole: number | null }) {
+  for (const cookie of bySeat.values()) assert.equal((await post(`/api/party/${code}/ready`, { ready: true }, cookie)).status, 200);
+  for (const [seat, cookie] of bySeat) assert.equal((await post(`/api/party/${code}/vote`, ballot(seat), cookie)).status, 200, `seat ${seat} votes`);
+}
+
+const creditsOf = async (cookie: string) => (await jsonAs("/api/player", cookie)).credits as number;
+
+test("party: joining needs Luna closed and the game's own page; seats fill to five and only the host clears them", async () => {
+  const { PARTY_MAX_SEATS } = await import("../shared/party.js");
+  const rookie = cookieOf(await fetch(base + "/api/player"));
+  const early = await post("/api/party", {}, rookie);
+  assert.equal(early.status, 403);
+  assert.match((await early.json()).error, /first case/);
+
+  const { code, cookies } = await makeParty(PARTY_MAX_SEATS);
+  assert.equal((await post(`/api/party/${code}/join`, {}, rookie)).status, 403);
+  // A request another site caused, or one that isn't JSON, can't join anyone up
+  const late = await partyHunter();
+  for (const headers of [{ "Content-Type": "application/json", "Sec-Fetch-Site": "cross-site" }, { "Content-Type": "application/x-www-form-urlencoded" }] as Record<string, string>[]) {
+    const res = await fetch(base + `/api/party/${code}/join`, { method: "POST", headers: { ...headers, Cookie: late }, body: "{}" });
+    assert.equal(res.status, 403);
+  }
+  const full = await post(`/api/party/${code}/join`, {}, late);
+  assert.equal(full.status, 409);
+  assert.match((await full.json()).error, /full/);
+  // Joining twice keeps the same seat
+  const again = await (await post(`/api/party/${code}/join`, {}, cookies[1])).json();
+  assert.equal(again.you, 2);
+  assert.equal(again.seats.length, PARTY_MAX_SEATS);
+
+  // Only the host clears a seat; anyone but the host may leave
+  assert.equal((await post(`/api/party/${code}/remove`, { seat: 5 }, cookies[1])).status, 403);
+  assert.equal((await post(`/api/party/${code}/remove`, { seat: 1 }, cookies[0])).status, 404);
+  const removed = await (await post(`/api/party/${code}/remove`, { seat: 5 }, cookies[0])).json();
+  assert.deepEqual(removed.seats.map((s: { seat: number }) => s.seat), [1, 2, 3, 4]);
+  assert.equal((await post(`/api/party/${code}/leave`, {}, cookies[0])).status, 409);
+  assert.equal((await post(`/api/party/${code}/leave`, {}, cookies[3])).status, 200);
+  assert.equal((await post(`/api/party/${code}/leave`, {}, cookies[3])).status, 404);
+  assert.equal((await post(`/api/party/${code}/start`, {}, cookies[1])).status, 403);
+  const started = await (await post(`/api/party/${code}/start`, {}, cookies[0])).json();
+  assert.equal(started.status, "playing");
+  assert.equal(started.turnSeat, 1);
+  assert.equal(started.turnsTotal, 9);
+  const shut = await post(`/api/party/${code}/join`, {}, late);
+  assert.equal(shut.status, 409);
+  assert.match((await shut.json()).error, /started/);
+
+  // Two hunters can't start a round
+  const pair = await makeParty(2);
+  const tooFew = await post(`/api/party/${pair.code}/start`, {}, pair.cookies[0]);
+  assert.equal(tooFew.status, 409);
+  assert.match((await tooFew.json()).error, /at least 3/);
+
+  // Codes that aren't codes, and codes nobody holds
+  assert.equal((await getAs("/api/party/P-1234", late)).status, 404);
+  assert.equal((await getAs("/api/party/P-AAAAAAAA", late)).status, 404);
+  assert.equal((await post("/api/party/P-AAAAAAAA/join", {}, late)).status, 404);
+  // Someone outside the party sees who's in it, and nothing of the case
+  const outside = await jsonAs(`/api/party/${code}`, late);
+  assert.equal(outside.you, null);
+  assert.deepEqual(outside.notebook, []);
+  assert.equal(outside.outcome, null);
+  assert.equal((await getAs(`/api/party/${code}/me`, late)).status, 404);
+  // Seats, never visitors
+  for (const cookie of [...cookies, late]) {
+    const text = JSON.stringify(await jsonAs(`/api/party/${code}`, cookie)) + JSON.stringify(await jsonAs("/api/party/mine", cookie));
+    assert.equal(text.includes("visitorId"), false);
+    for (const c of cookies) assert.equal(text.includes(visitorOf(c)), false);
+  }
+});
+
+test("party: only the mole learns the role, the plant reads like any find, and turns go in order", async () => {
+  const { PARTY_DEALS } = await import("./bounties.js");
+  const { code, cookies } = await makeParty(3);
+  // The lobby has no mole yet
+  for (const cookie of cookies) assert.deepEqual(Object.keys(await jsonAs(`/api/party/${code}/me`, cookie)).sort(), ["canPlant", "mole", "seat"]);
+  assert.equal((await post(`/api/party/${code}/start`, {}, cookies[0])).status, 200);
+  const row = await partyRow(code);
+  const deal = PARTY_DEALS[row.caseId][row.variant];
+  const bySeat = await cookieBySeat(code, cookies);
+
+  // Exactly one hunter is told they're the mole; every other answer is the same for all
+  const mes = await Promise.all(cookies.map((c) => jsonAs(`/api/party/${code}/me`, c)));
+  assert.equal(mes.filter((m) => m.mole).length, 1);
+  assert.equal(mes.find((m) => m.mole).seat, row.moleSeat);
+  assert.ok(mes.every((m) => m.canPlant === m.mole));
+  const sameForAll = async () => {
+    const views = await Promise.all(cookies.map((c) => jsonAs(`/api/party/${code}`, c)));
+    const stripped = views.map(({ you: _you, ...rest }) => rest);
+    for (const v of stripped) assert.deepEqual(v, stripped[0]);
+    for (const v of views) assert.equal(JSON.stringify(v).includes("mole"), false);
+    return views[0];
+  };
+  await sameForAll();
+
+  const moleCookie = bySeat.get(row.moleSeat!)!;
+  const honestCookie = [...bySeat].find(([s]) => s !== row.moleSeat)![1];
+  const catcher = deal.testimony[deal.culprit].night.caughtBy![0];
+  const plantable = ["bandstand", "coatcheck", "hatch", "booth", "desk", "luggage"].filter((s) => s !== deal.fake.contradictedBy && s !== catcher);
+  let planted = false;
+  let honestTried = false;
+  const actions: { spot?: string; suspect?: string; topic?: string }[] = [
+    { spot: catcher },
+    { suspect: deal.culprit, topic: "night" },
+    { spot: deal.fake.contradictedBy },
+    { suspect: "vela", topic: "night" },
+    { suspect: "dusty", topic: "night" },
+    { suspect: "ashgrove", topic: "night" },
+    { suspect: "lune", topic: "night" },
+    { suspect: "vela", topic: "night" },
+  ];
+  for (let turn = 1; turn <= 9; turn++) {
+    const view = await sameForAll();
+    assert.equal(view.status, "playing");
+    assert.equal(view.turnSeat, [1, 2, 3][(turn - 1) % 3]);
+    const mover = bySeat.get(view.turnSeat)!;
+    const waiting = [...bySeat].find(([s]) => s !== view.turnSeat)![1];
+    const wrong = await post(`/api/party/${code}/search`, { spot: plantable[0] }, waiting);
+    assert.equal(wrong.status, 409);
+    assert.match((await wrong.json()).error, /isn't your turn/);
+
+    if (view.turnSeat === row.moleSeat && !planted) {
+      for (const spot of [catcher, deal.fake.contradictedBy]) assert.equal((await post(`/api/party/${code}/search`, { spot, plant: true }, mover)).status, 409, `can't plant at ${spot}`);
+      const spot = plantable.find((s) => !view.notebook.some((e: { spot?: string }) => e.spot === s))!;
+      assert.equal((await post(`/api/party/${code}/search`, { spot, plant: true }, mover)).status, 200);
+      planted = true;
+      const entry = (await jsonAs(`/api/party/${code}`, mover)).notebook.at(-1);
+      // The same shape as every real find: kind, spot, text, nothing more
+      assert.deepEqual(Object.keys(entry).sort(), ["kind", "n", "seat", "spot", "text"]);
+      assert.equal(entry.text, deal.fake.text);
+      const real = (await jsonAs(`/api/party/${code}`, mover)).notebook.find((e: { kind: string; n: number }) => e.kind === "search" && e.n !== entry.n);
+      if (real) assert.deepEqual(Object.keys(real).sort(), Object.keys(entry).sort());
+      assert.equal((await jsonAs(`/api/party/${code}/me`, mover)).canPlant, false);
+      continue;
+    }
+    if (view.turnSeat === row.moleSeat && planted) {
+      const twice = await post(`/api/party/${code}/search`, { spot: plantable.at(-1), plant: true }, mover);
+      assert.equal(twice.status, 409);
+    }
+    if (view.turnSeat !== row.moleSeat && !honestTried) {
+      const open = plantable.find((s) => !view.notebook.some((e: { spot?: string }) => e.spot === s));
+      const refused = await post(`/api/party/${code}/search`, { spot: open, plant: true }, mover);
+      assert.equal(refused.status, 403);
+      honestTried = true;
+    }
+    const action = actions.shift()!;
+    if (action.spot) {
+      const done = await (await post(`/api/party/${code}/search`, { spot: action.spot }, mover)).json();
+      assert.equal(done.notebook.at(-1).text, deal.clues[action.spot]);
+      assert.equal((await post(`/api/party/${code}/search`, { spot: action.spot }, bySeat.get(done.turnSeat)!)).status, 409);
+    } else {
+      const done = await (await post(`/api/party/${code}/ask`, { suspect: action.suspect, topic: action.topic }, mover)).json();
+      const entry = done.notebook.at(-1);
+      // Once the real clue is found, the culprit's lie cracks
+      if (action.suspect === deal.culprit) {
+        assert.equal(entry.cracked, true);
+        assert.equal(entry.text, deal.testimony[deal.culprit].night.breakthrough);
+      }
+    }
+  }
+  assert.ok(planted && honestTried);
+  const voting = await sameForAll();
+  assert.equal(voting.status, "voting");
+  assert.equal(voting.turnSeat, null);
+  assert.equal((await post(`/api/party/${code}/search`, { spot: plantable[0] }, honestCookie)).status, 409);
+  assert.equal((await jsonAs(`/api/party/${code}/me`, moleCookie)).canPlant, false);
+  // A question that needs a spot nobody searched stays shut
+  const fresh = await makeParty(3);
+  await post(`/api/party/${fresh.code}/start`, {}, fresh.cookies[0]);
+  const shut = await post(`/api/party/${fresh.code}/ask`, { suspect: "dusty", topic: "crate" }, fresh.cookies[0]);
+  assert.equal(shut.status, 404);
+  assert.equal((await post(`/api/party/${fresh.code}/search`, { spot: "attic" }, fresh.cookies[0])).status, 404);
+  // Two presses at once take one turn
+  const both = await Promise.all(["hatch", "luggage"].map((spot) => post(`/api/party/${fresh.code}/search`, { spot }, fresh.cookies[0])));
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await jsonAs(`/api/party/${fresh.code}`, fresh.cookies[0])).notebook.length, 1);
+});
+
+test("party: a turn left too long passes, and votes stay secret until they're counted", async () => {
+  const { PARTY_TURN_MS, PARTY_VOTE_MS } = await import("../shared/party.js");
+  const { PARTY_DEALS } = await import("./bounties.js");
+  const { code, cookies } = await makeParty(3);
+  await post(`/api/party/${code}/start`, {}, cookies[0]);
+  const bySeat = await cookieBySeat(code, cookies);
+  // Seat 1 walks away for two turns' worth: seats 1 and 2 pass, seat 3 is up
+  await setPartyRow(code, { turnStartedAt: Date.now() - 2 * PARTY_TURN_MS - 1000 });
+  const version = (await jsonAs(`/api/party/${code}/version`, cookies[1])).version;
+  const view = await jsonAs(`/api/party/${code}`, cookies[1]);
+  assert.equal(view.version, version);
+  assert.equal(view.turnSeat, 3);
+  assert.deepEqual(view.notebook.map((e: { kind: string; seat: number }) => [e.kind, e.seat]), [["pass", 1], ["pass", 2]]);
+  assert.ok(view.turnEndsAt > Date.now());
+  const mine = await jsonAs("/api/party/mine", bySeat.get(3));
+  assert.deepEqual(mine.parties, [{ code, status: "playing", yourTurn: true, seats: 3 }]);
+  assert.equal((await jsonAs("/api/party/mine", bySeat.get(1))).parties[0].yourTurn, false);
+
+  // Vote before the vote opens: refused
+  assert.equal((await post(`/api/party/${code}/vote`, { suspect: "lune", mole: null }, cookies[0])).status, 409);
+  for (const cookie of cookies) await post(`/api/party/${code}/ready`, { ready: true }, cookie);
+  const row = await partyRow(code);
+  const deal = PARTY_DEALS[row.caseId][row.variant];
+  const honest = [1, 2, 3].filter((s) => s !== row.moleSeat);
+  // Bad ballots
+  assert.equal((await post(`/api/party/${code}/vote`, { suspect: "nobody", mole: null }, bySeat.get(honest[0]))).status, 404);
+  assert.equal((await post(`/api/party/${code}/vote`, { suspect: deal.culprit, mole: honest[0] }, bySeat.get(honest[0]))).status, 404);
+  assert.equal((await post(`/api/party/${code}/vote`, { suspect: deal.culprit, mole: 9 }, bySeat.get(honest[0]))).status, 404);
+  // One honest vote in: the others see that a vote was cast, never what it was
+  assert.equal((await post(`/api/party/${code}/vote`, { suspect: deal.culprit, mole: row.moleSeat }, bySeat.get(honest[0]))).status, 200);
+  assert.equal((await post(`/api/party/${code}/vote`, { suspect: deal.culprit, mole: null }, bySeat.get(honest[0]))).status, 409);
+  for (const cookie of cookies) {
+    const v = await jsonAs(`/api/party/${code}`, cookie);
+    assert.equal(v.status, "voting");
+    assert.equal(v.outcome, null);
+    assert.deepEqual(v.seats.map((s: { voted: boolean }) => s.voted), [1, 2, 3].map((s) => s === honest[0]));
+    assert.equal(JSON.stringify(v).includes(`"mole"`), false);
+  }
+  // The others never vote: when time's up, the one vote cast is the answer
+  const before = await Promise.all(honest.map((s) => creditsOf(bySeat.get(s)!)));
+  await setPartyRow(code, { voteEndsAt: Date.now() - PARTY_VOTE_MS / 2 });
+  const done = await jsonAs(`/api/party/${code}`, cookies[0]);
+  assert.equal(done.status, "done");
+  assert.equal(done.outcome.culprit, deal.culprit);
+  assert.equal(done.outcome.named, deal.culprit);
+  assert.equal(done.outcome.honestWin, true);
+  assert.equal(done.outcome.unmasked, true);
+  assert.equal(done.outcome.moleSeat, row.moleSeat);
+  assert.deepEqual(done.outcome.votes.find((v: { seat: number }) => v.seat === honest[1]), { seat: honest[1], suspect: null, mole: null });
+  const after = await Promise.all(honest.map((s) => creditsOf(bySeat.get(s)!)));
+  assert.deepEqual(after.map((c, i) => c - before[i]), [250, 250]);
+  // Finished parties drop off the start menu, and an outsider still sees no outcome
+  assert.deepEqual((await jsonAs("/api/party/mine", cookies[0])).parties, []);
+  assert.equal((await jsonAs(`/api/party/${code}`, await partyHunter())).outcome, null);
+});
+
+test("party: the winning side's pay, a tie that names nobody, and three paid rounds a day", async () => {
+  const { PARTY_DEALS } = await import("./bounties.js");
+  const { PARTY_PAY } = await import("../shared/party.js");
+  // Round 1: the mole leads the party astray
+  const host = await partyHunter();
+  const round = async (others: string[]) => {
+    const made = await (await post("/api/party", {}, host)).json();
+    for (const c of others) await post(`/api/party/${made.code}/join`, {}, c);
+    await post(`/api/party/${made.code}/start`, {}, host);
+    const row = await partyRow(made.code);
+    return { code: made.code as string, row, deal: PARTY_DEALS[row.caseId][row.variant], bySeat: await cookieBySeat(made.code, [host, ...others]) };
+  };
+  const friends = [await partyHunter(), await partyHunter()];
+  const all = [host, ...friends];
+  const start = await Promise.all(all.map(creditsOf));
+  const one = await round(friends);
+  const wrong = one.deal.culprit === "vela" ? "dusty" : "vela";
+  await voteNow(one.code, one.bySeat, () => ({ suspect: wrong, mole: null }));
+  const lost = await jsonAs(`/api/party/${one.code}`, host);
+  assert.equal(lost.outcome.honestWin, false);
+  assert.equal(lost.outcome.named, wrong);
+  for (const [seat, cookie] of one.bySeat) {
+    const expected = seat === one.row.moleSeat ? PARTY_PAY.finish + PARTY_PAY.win : PARTY_PAY.finish;
+    assert.equal(lost.outcome.pay.find((p: { seat: number }) => p.seat === seat).amount, expected);
+    assert.equal((await creditsOf(cookie)) - start[all.indexOf(cookie)], expected);
+  }
+  // Round 2: three different names is no majority, so nobody's named and the mole wins
+  const two = await round(friends);
+  const names = ["vela", "dusty", "lune"];
+  await voteNow(two.code, two.bySeat, (seat) => ({ suspect: names[seat - 1], mole: null }));
+  const split = await jsonAs(`/api/party/${two.code}`, host);
+  assert.equal(split.outcome.named, null);
+  assert.equal(split.outcome.honestWin, false);
+  // Round 3 pays; round 4 the same day is played for nothing
+  const three = await round(friends);
+  await voteNow(three.code, three.bySeat, () => ({ suspect: three.deal.culprit, mole: null }));
+  const paid = await jsonAs(`/api/party/${three.code}`, host);
+  assert.equal(paid.outcome.honestWin, true);
+  assert.ok(paid.outcome.pay.every((p: { amount: number; capped: boolean }) => p.amount > 0 && !p.capped));
+  const before4 = await Promise.all(all.map(creditsOf));
+  const four = await round(friends);
+  await voteNow(four.code, four.bySeat, () => ({ suspect: four.deal.culprit, mole: null }));
+  const unpaid = await jsonAs(`/api/party/${four.code}`, host);
+  assert.ok(unpaid.outcome.pay.every((p: { amount: number; capped: boolean }) => p.amount === 0 && p.capped));
+  assert.deepEqual(await Promise.all(all.map(creditsOf)), before4);
+  // A newcomer at the same table is still paid
+  const newcomer = await partyHunter();
+  const five = await round([friends[0], newcomer]);
+  await voteNow(five.code, five.bySeat, () => ({ suspect: five.deal.culprit, mole: null }));
+  const mixed = await jsonAs(`/api/party/${five.code}`, host);
+  const newSeat = (await jsonAs(`/api/party/${five.code}/me`, newcomer)).seat;
+  for (const p of mixed.outcome.pay) assert.equal(p.capped, p.seat !== newSeat);
+});
+
+test("party: the party case stays off the Wanted board and the solo routes, and its answers never ship", async () => {
+  const { PARTY_CASES } = await import("../shared/party.js");
+  const { PARTY_DEALS } = await import("./bounties.js");
+  const { readdirSync, statSync } = await import("fs");
+  for (const c of PARTY_CASES) {
+    assert.equal(BOUNTIES.some((b) => b.id === c.id), false);
+    assert.equal(bountyById(c.id), undefined);
+  }
+  const cookie = await partyHunter();
+  assert.equal((await getAs("/api/bounties/gala-purse/progress", cookie)).status, 404);
+  assert.equal((await post("/api/bounties/gala-purse/clues/booth/search", {}, cookie)).status, 404);
+  assert.equal((await post("/api/bounties/gala-purse/suspects/lune/ask/night", {}, cookie)).status, 404);
+  assert.equal((await post("/api/bounties/gala-purse/accuse", { suspect: "lune" }, cookie)).status, 404);
+  assert.equal(JSON.stringify(await jsonAs("/api/player", cookie)).includes("gala-purse"), false);
+
+  // Everything that ships to the browser: shared/ and the client's source
+  const shipped: string[] = [];
+  const walk = (dir: string) => {
+    for (const name of readdirSync(dir)) {
+      const full = path.join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (/\.(ts|tsx|css|html|json)$/.test(name)) shipped.push(readFileSync(full, "utf8"));
+    }
+  };
+  walk(path.join(import.meta.dirname, "..", "shared"));
+  walk(path.join(import.meta.dirname, "..", "client", "src"));
+  const text = shipped.join("\n");
+  for (const deals of Object.values(PARTY_DEALS)) {
+    for (const deal of deals) {
+      const secrets = [deal.fake.text, deal.outro, ...Object.values(deal.clues)];
+      for (const topics of Object.values(deal.testimony)) {
+        for (const line of Object.values(topics)) secrets.push(line.text, ...(line.breakthrough ? [line.breakthrough] : []));
+      }
+      for (const secret of secrets) assert.equal(text.includes(secret.slice(0, 40)), false, secret.slice(0, 40));
+    }
+  }
+});
