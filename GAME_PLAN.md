@@ -92,8 +92,8 @@ missing lines like the others.
 | 4. Puzzles & RPG | Puzzles inside investigations (safes, circuits, coded telegrams, star charts), an inventory of found items used elsewhere, hunter rank, gadgets that help with puzzles, and conversations with suspects | **Started** — puzzles: coded telegram + decoder dial (Mars), combination lock from torn-note scraps (Venus), questioning suspects and catching lies with evidence (all five cases since 2026-11-07: the culprit's lie must be caught before naming on Mars, Venus, Saturn and Neptune, and is optional on Luna; Lady Ashgrove's and Captain Brine's lies are optional red herrings; a caught lie counts as proof; Saturn and Neptune need two pieces of evidence, one for each of two questions; the new lines are text-only until they are voiced), finding a hiding place on a sea chart (Neptune); a satchel of items kept between bounties (the Brass Orrery Key opens the receipt lock on Aurelia's contracts board), and hunter rank (Greenhorn → Legend of the Spaceways; clearing the five live contracts reads as Act I charted). A collected contract replays from an empty notebook, Venus (lock combination) and Neptune (hiding place) move to a new answer on each replay, and Luna's replay re-deals the culprit (Dr. Gearhart framing Cookie; his duel shows his portrait as a wanted poster until pose art exists); it does not pay again and does not change the Clean Case seal. Saturn cannot be named until Tuttle's own lie is caught, and the notebook stays shut until the server agrees. The guestbook recording stays silent until it matches the new line |
 | 5. More worlds | Tomorrowland-style planets: Mars ("Rustlers of the Red Sands"), Venus ("The Venus Fog Phantom"), each with scenes, puzzles, a fragment and a showdown | **Mars, Venus, Saturn and Neptune built** (800 CR / II, 1,200 CR / III, 1,600 CR / IV, 2,000 CR / V; Neptune's art made and the bounty released 2026-09-29) |
 | 6. Deeper gear | Suits (**live**: red/teal/gold, worn in the office and in showdowns), weapons that change showdowns, gadgets, ship paint | **Started** — the Red Bandana (2,050 CR) forgives one jumpy draw and does not widen the window. The full Outfitters now costs the 6,100 CR the five contracts pay. Ray-gun and holster add draw time in every showdown; in a Standoff (phase 8) the ray-gun also deals a fifth card, the holster plays first, and the bandana forgives one costly card. |
-| 7. Co-op | Team up with friends on a bounty (shared clues, split reward) | Planned as the mole bounty (phase 8, step 3): played in turns, not live |
-| 8. The Standoff | A card duel between naming the culprit and the quick-draw: the hunter's deck is their notebook (see "The Standoff" below) | **Steps 1 and 2 built** (2026-11-15, 2026-12-10): replays of every case, villain decks dealt from pools, one twist per case, Bluffs, the bandana take-back. Step 3 (the mole bounty, which is phase 7's co-op played in turns) is next in the build plan. |
+| 7. Co-op | Team up with friends on a bounty (shared clues, split reward) | **Built as the mole bounty** (2026-12-10, phase 8 step 3): "Play with friends" on the start menu, played in turns, not live |
+| 8. The Standoff | A card duel between naming the culprit and the quick-draw: the hunter's deck is their notebook (see "The Standoff" below) | **Steps 1 and 2 built** (2026-11-15, 2026-12-10): replays of every case, villain decks dealt from pools, one twist per case, Bluffs, the bandana take-back. Step 3's first part (the mole bounty, phase 7's co-op played in turns) is built; its team Standoff, where the mole slips a bad card into the hand, waits for the first play-test. |
 | 9. Arcade | A separate run-and-gun boss mode with its own start-menu button: each case's villain becomes a boss once that case is closed. Score only, with its own top-scores board; credits still come only from cases | **Playable, drawn in shapes** (2026-12-10): all five bosses with three phases each, a touch pad for upright phones and keys on a computer, server-scored runs and a board per boss. The drawn hero, bosses and effects (art batches A to C) and the sound effects wait for the owner's go-ahead on spending. Phaser 4, loaded only when a fight starts |
 
 ## The Standoff (owner's direction, 2026-11-13 to 2026-11-15)
@@ -154,10 +154,18 @@ replay; the Standoff reaches all five cases with one twist each (above); Bluff c
 the optional red-herring lies; the bandana take-back. The Bluff numbers are starting
 values for the owner's play-test.
 
-**Step 3 (not started).** The mole bounty: 3 to 5 hunters share a notebook, the server
-secretly makes one the mole, who can plant a false clue and slip a bad card into the
-shared deck; the team votes on the accusation. Played in turns, not live. The hunter code
-(2026-11-16) is the way to recognise a hunter across devices that this needed.
+**Step 3 (first part built 2026-12-10).** The mole bounty, "The Gala Purse": 3 to 5
+hunters who have closed Luna join by an invite code (`P-` and eight characters, never a
+hunter code). On a turn a hunter searches one spot or questions one suspect, and the whole
+party's notebook shows it. The server secretly makes one hunter the mole, tells only them
+(and whom they cover for), and lets them plant one false clue that reads exactly like a
+real find; one real clue contradicts it. After three laps, or sooner if everyone is ready,
+each hunter names the culprit (more than half the votes decides it; a tie names nobody)
+and may name the mole. Pay is flat (50 CR for finishing, +150 for the winning side, +50
+each to honest hunters who name the mole, three paid rounds a day). A turn left 12 hours
+passes; a vote closes after 24 hours. Three deals: Lune, Ashgrove or Dusty. Not built yet:
+the team Standoff, where the mole slips a bad card into the shared hand. The hunter code
+(2026-11-16) is how a hunter is recognised across devices.
 
 **Market check (2026-11-13/14, limited search).** No game found combining investigation,
 deckbuilding and a hidden traitor. Partial relatives: Card Detective (2023) and All Will
@@ -528,6 +536,8 @@ style reference; sources in the Drive folder.
   the full Outfitters costs 6,100. A hunter who buys everything finishes at
   zero. Replay does not pay again. The ray-gun and holster add draw time.
   The Red Bandana forgives one early shot (and, in a Standoff, one costly card) and does not change the painting.
+  Party rounds (the mole bounty) pay outside this sum: small flat amounts, at most three
+  paid rounds a day, so the Outfitters can be bought sooner by hunters who play with friends.
 
 ## Hosting (2026-09-29)
 

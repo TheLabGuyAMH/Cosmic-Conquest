@@ -73,6 +73,18 @@ npm run build
   sim by a test) and works out the score itself (`scoreRun`), once per run, behind
   `arcadeLimiter`. Score only: the arcade never pays credits. Boss art, when it exists,
   goes in `art/boss/` behind the same gate, never in `client/public`.
+- Play with friends (the mole bounty, `/party`): party cases live in `shared/party.ts`
+  (public shape only) and are kept out of `BOUNTIES`, so the Wanted board, contract order,
+  Act I sums and solo routes never see them. Clue text, testimony, the culprit, the mole's
+  false clue and the outro are server-only (`PARTY_DEALS` in `server/bounties.ts`); rules are
+  pure functions in `server/party.ts`, storage in `server/partyStorage.ts` (tables `parties`,
+  `party_members`, `party_turns`, `party_votes`, `party_claims`), routes in
+  `server/partyRoutes.ts`. Responses name seats, never visitors, and every member gets the
+  same view; only `/api/party/:code/me` tells a hunter their own role (the mole also learns
+  the culprit). A planted clue has the same shape as a real find. Each action is a
+  compare-and-swap on `parties.version`; timeouts are settled when anyone next reads.
+  Joining needs Luna closed and `ownPageOnly`; `partyLimiter` and `partyJoinLimiter` are in
+  the tests' `resetLimits`. Pay goes through `party_claims`, never `bounty_claims`.
 - Public feeds and errors: `/api/postcards`, `/api/predictions` and `/api/menu-items`
   return their newest `FEED_LIMIT` entries (`shared/game.ts`; the voted two are then put
   most-voted first), and pages re-read them every `FEED_REFRESH_MS`. A route's own

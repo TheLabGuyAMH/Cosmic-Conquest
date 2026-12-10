@@ -370,7 +370,12 @@ export async function partyMe(code: string, visitorId: string): Promise<PartyMe 
   const me = (await membersOf(party.id)).find((m) => m.visitorId === visitorId);
   if (!me) return null;
   const mole = party.moleSeat === me.seat && party.status !== "lobby";
-  return { seat: me.seat, mole, canPlant: mole && party.status === "playing" && party.planted === 0 };
+  return {
+    seat: me.seat,
+    mole,
+    canPlant: mole && party.status === "playing" && party.planted === 0,
+    culprit: mole ? dealOf(party).culprit : null,
+  };
 }
 
 // The parties this hunter is in that are still going, for the start menu's "your turn".

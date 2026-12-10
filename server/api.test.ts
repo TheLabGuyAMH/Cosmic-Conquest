@@ -3118,7 +3118,7 @@ test("party: only the mole learns the role, the plant reads like any find, and t
   const { PARTY_DEALS } = await import("./bounties.js");
   const { code, cookies } = await makeParty(3);
   // The lobby has no mole yet
-  for (const cookie of cookies) assert.deepEqual(Object.keys(await jsonAs(`/api/party/${code}/me`, cookie)).sort(), ["canPlant", "mole", "seat"]);
+  for (const cookie of cookies) assert.deepEqual(Object.keys(await jsonAs(`/api/party/${code}/me`, cookie)).sort(), ["canPlant", "culprit", "mole", "seat"]);
   assert.equal((await post(`/api/party/${code}/start`, {}, cookies[0])).status, 200);
   const row = await partyRow(code);
   const deal = PARTY_DEALS[row.caseId][row.variant];
@@ -3129,6 +3129,9 @@ test("party: only the mole learns the role, the plant reads like any find, and t
   assert.equal(mes.filter((m) => m.mole).length, 1);
   assert.equal(mes.find((m) => m.mole).seat, row.moleSeat);
   assert.ok(mes.every((m) => m.canPlant === m.mole));
+  // The mole knows whom they're covering for; nobody else is told
+  assert.ok(mes.every((m) => m.culprit === (m.mole ? deal.culprit : null)));
+  assert.deepEqual(Object.keys(mes[0]).sort(), Object.keys(mes[1]).sort());
   const sameForAll = async () => {
     const views = await Promise.all(cookies.map((c) => jsonAs(`/api/party/${code}`, c)));
     const stripped = views.map(({ you: _you, ...rest }) => rest);

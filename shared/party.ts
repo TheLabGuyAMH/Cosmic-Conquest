@@ -193,12 +193,14 @@ export interface PartyView {
   outcome: PartyOutcome | null;
 }
 
-// Only for the asker: their own role. The mole's is the same shape with `mole: true`.
+// Only for the asker: their own role. The mole's is the same shape with `mole: true`,
+// and names the suspect they're covering for; everyone else's `culprit` is null.
 export interface PartyMe {
   seat: number;
   mole: boolean;
   // The mole's false clue is still to plant
   canPlant: boolean;
+  culprit: string | null;
 }
 
 export interface PartySummary {

@@ -26,6 +26,8 @@ import { ArtImage } from "@/components/ArtImage";
 import { SceneBackdrop } from "@/components/SceneBackdrop";
 import { RestoreHunter } from "@/components/KeepHunter";
 import { HunterHonors } from "@/components/HunterHonors";
+import { useMyParties } from "@/lib/party";
+import { PARTY_REQUIRES } from "@shared/party";
 
 // The front of the game, hosted by the radio announcer:
 //   first launch: turn on the radio > the announcer's intro > start menu
@@ -328,6 +330,7 @@ function StartMenu({ onStart, onContinue, onGuide }: { onStart: () => void; onCo
             Top hunters
           </button>
           <ArcadeButton closed={player?.completedBounties.length ?? 0} />
+          <PartyButton canPlay={!!player?.completedBounties.includes(PARTY_REQUIRES)} />
         </div>
         {player && !returning && (
           <button className="menu-code-link" onClick={() => setSheet("code")} data-testid="button-have-code">
@@ -360,6 +363,32 @@ function ArcadeButton({ closed }: { closed: number }) {
   return (
     <button className="retro-btn menu-arcade" onClick={() => navigate("/arcade")} data-testid="button-arcade">
       Arcade
+    </button>
+  );
+}
+
+// Play with friends, opened by closing the first case. Says so when a party is
+// waiting on this hunter.
+function PartyButton({ canPlay }: { canPlay: boolean }) {
+  const [, navigate] = useLocation();
+  const { data } = useMyParties(canPlay);
+  const waiting = data?.parties.filter((p) => p.yourTurn).length ?? 0;
+  if (!canPlay) {
+    return (
+      <button className="retro-btn teal menu-arcade is-locked" disabled aria-describedby="party-locked" data-testid="button-party">
+        Play with friends
+        <span id="party-locked" className="menu-arcade-note">Close your first case to play</span>
+      </button>
+    );
+  }
+  return (
+    <button className="retro-btn teal menu-arcade" onClick={() => navigate("/party")} data-testid="button-party">
+      Play with friends
+      {waiting > 0 && (
+        <span className="menu-party-turn" data-testid="text-party-waiting">
+          {waiting === 1 ? "Your turn" : `Your turn in ${waiting} parties`}
+        </span>
+      )}
     </button>
   );
 }

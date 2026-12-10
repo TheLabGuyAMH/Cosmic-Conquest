@@ -28,6 +28,17 @@ function ArcadeRoute() {
   );
 }
 
+// Play with friends: its own chunk, fetched when a party page opens
+const Party = lazy(() => import("@/pages/party"));
+
+function PartyRoute({ code }: { code?: string }) {
+  return (
+    <Suspense fallback={<p className="party-loading marker-text">Finding your table…</p>}>
+      <Party code={code} />
+    </Suspense>
+  );
+}
+
 // Reads the hunter's profile once when the game loads, whichever page the player lands
 // on (Aurelia and the not-found page don't read it themselves). The server renews the
 // hunter's cookie on that read, and the pages that show the profile share this one answer.
@@ -50,6 +61,9 @@ function AppRouter() {
       </Route>
       <Route path="/aurelia" component={Aurelia} />
       <Route path="/arcade" component={ArcadeRoute} />
+      <Route path="/party">{() => <PartyRoute />}</Route>
+      {/* Keyed by code so following another invite starts that party fresh */}
+      <Route path="/party/:code">{(params) => <PartyRoute key={params.code} code={params.code} />}</Route>
       <Route component={NotFound} />
     </Switch>
   );
