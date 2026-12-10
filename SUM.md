@@ -10,8 +10,9 @@ Session: https://claude.ai/code/session_01GF8wU55SbeGv6SRpHgCVZu
 
 1. > I don't really want to hear anything but that the Cuphead-style-shooter is possible.
 2. > Along with finishing the rest of "Not Built"
+3. > Yes or no, do you have a constructive plan for all 4 items?
 
-Message 1 answered: "Reply opinion or facts for the shooter: my take on whether to pursue it, or just what it would take." The owner was told it is possible, and nothing more. Message 2 continued that sentence; "Not Built" was the list in the previous reply (Standoff step 2, the mole bounty, the new opening in draft PR #26, the shooter). The working agent read it as asking to hear that all of these can be done, not as an instruction to build, and answered yes.
+Message 1 answered: "Reply opinion or facts for the shooter: my take on whether to pursue it, or just what it would take." The owner was told it is possible, and nothing more. Message 2 continued that sentence; "Not Built" was the list in the previous reply (Standoff step 2, the mole bounty, the new opening in draft PR #26, the shooter). The working agent read it as asking to hear that all of these can be done, not as an instruction to build, and answered yes. Message 3 answered "Did you mean for me to start building them now?" with its own question; the agent answered no: Standoff step 2 and the mole bounty have outlines in GAME_PLAN.md but no build plan, PR #26 needs only bringing up to date with `main` and retesting, and the shooter has no plan.
 
 ### Standing guidance (the working agent's reading of message 1, not the owner's words)
 
