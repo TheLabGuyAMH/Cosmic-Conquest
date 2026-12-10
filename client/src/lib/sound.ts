@@ -222,6 +222,36 @@ export function useMusic(track: Track | null) {
   }, [track]);
 }
 
+// Little sound effects made on the spot (the arcade's hits, parries and knockouts), so
+// they need no files. Quiet, and only while sound is on.
+export type Blip = "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost";
+const BLIPS: Record<Blip, { wave: OscillatorType; from: number; to: number; s: number; vol: number }> = {
+  hit: { wave: "square", from: 220, to: 160, s: 0.04, vol: 0.025 },
+  hurt: { wave: "sawtooth", from: 180, to: 60, s: 0.25, vol: 0.09 },
+  parry: { wave: "triangle", from: 880, to: 1320, s: 0.18, vol: 0.12 },
+  special: { wave: "square", from: 300, to: 900, s: 0.22, vol: 0.06 },
+  phase: { wave: "triangle", from: 200, to: 600, s: 0.5, vol: 0.09 },
+  won: { wave: "triangle", from: 520, to: 1040, s: 0.7, vol: 0.12 },
+  lost: { wave: "sawtooth", from: 300, to: 70, s: 0.8, vol: 0.08 },
+};
+export function playBlip(kind: Blip) {
+  if (!enabled) return;
+  const ac = audioContext();
+  if (!ac) return;
+  const b = BLIPS[kind];
+  const t = ac.currentTime;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = b.wave;
+  osc.frequency.setValueAtTime(b.from, t);
+  osc.frequency.exponentialRampToValueAtTime(b.to, t + b.s);
+  gain.gain.setValueAtTime(b.vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + b.s);
+  osc.connect(gain).connect(ac.destination);
+  osc.start(t);
+  osc.stop(t + b.s + 0.02);
+}
+
 // A moment of silence, played during the tap that turns sound on
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 

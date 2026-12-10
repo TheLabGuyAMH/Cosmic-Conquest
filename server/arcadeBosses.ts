@@ -10,6 +10,7 @@ import type { ArcadeBoss } from "../shared/arcade.js";
 export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
   "heart-of-luna": {
     bounty: "heart-of-luna",
+    scene: "./game/showdown-street.webp",
     name: "\"Cookie\" Carmichael",
     taunt: "Cookie slaps his spatula blaster on the counter. \"Kitchen's open, hunter. You want it well done?\"",
     color: "#f2ede0",
@@ -50,6 +51,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
   },
   "red-sands": {
     bounty: "red-sands",
+    scene: "./game/showdown-street-mars.webp",
     name: "Rigby Quill",
     taunt: "Quill cracks his knuckles over his stamp-blaster. \"Your complaint has been received, hunter. And denied.\"",
     color: "#d9c9a3",
@@ -89,6 +91,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
   },
   "venus-fog": {
     bounty: "venus-fog",
+    scene: "./game/showdown-deck-venus.webp",
     name: "Captain Teddy Vance",
     taunt: "Vance swirls his fog-grey cape. \"Nobody catches the Fog Phantom, hunter. Not even in an arcade.\"",
     color: "#e7e2d4",
@@ -129,6 +132,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
   },
   "saturn-orrery": {
     bounty: "saturn-orrery",
+    scene: "./game/showdown-platform-saturn.webp",
     name: "Professor Orson Tuttle",
     taunt: "Tuttle levels his brass spyglass-pistol. \"A lecture, hunter. On orbital mechanics. Take notes.\"",
     color: "#e9dcc0",
@@ -169,6 +173,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
   },
   "neptune-deep": {
     bounty: "neptune-deep",
+    scene: "./game/showdown-promenade-neptune.webp",
     name: "Coralie Finn",
     taunt: "Coralie peels off her swim cap and levels a pearl-handled harpoon pistol. \"Hold your breath, darling.\"",
     color: "#cfe6df",

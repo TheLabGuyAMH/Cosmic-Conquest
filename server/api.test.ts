@@ -2799,3 +2799,196 @@ test("hunter cookie: opening the game gives it a fresh year, so a hunter who kee
   assert.equal(visitorCookies(mended).length, 1);
   assert.notEqual(cookieOf(mended), mine);
 });
+
+// --- The arcade -----------------------------------------------------------------------
+
+// A run's clock, wound back as if the fight had lasted this long.
+async function backdateRun(id: number, ms: number) {
+  const { db } = await import("./storage.js");
+  const { arcadeRuns } = await import("../shared/schema.js");
+  const { eq } = await import("drizzle-orm");
+  await db.update(arcadeRuns).set({ startedAt: Date.now() - ms }).where(eq(arcadeRuns.id, id));
+}
+
+async function closeCase(bountyId: string, cookie: string) {
+  const { claimBounty } = await import("./gameStorage.js");
+  await unlock(bountyId, cookie);
+  await claimBounty(visitorOf(cookie), bountyId, 0);
+}
+
+test("arcade: a boss's name and fighting style stay on the server until its case is closed", async () => {
+  const { ARCADE_BOSSES } = await import("./arcadeBosses.js");
+  const shippedFiles = [
+    path.join("shared", "arcade.ts"),
+    path.join("shared", "game.ts"),
+    path.join("client", "src", "pages", "arcade.tsx"),
+    path.join("client", "src", "arcade", "sim.ts"),
+    path.join("client", "src", "arcade", "FightScene.ts"),
+    path.join("client", "src", "arcade", "PhaserGame.tsx"),
+    path.join("client", "src", "arcade", "controls.ts"),
+  ].map((f) => readFileSync(path.join(import.meta.dirname, "..", f), "utf8"));
+  const arcadeFiles = shippedFiles.filter((_, i) => i !== 1).join("\n");
+  const all = shippedFiles.join("\n");
+  assert.equal(all.includes("ARCADE_BOSSES"), false);
+  assert.equal(all.includes("parMs"), false);
+  for (const boss of Object.values(ARCADE_BOSSES)) {
+    // A suspect's name is public; which suspect is the boss is not
+    assert.equal(arcadeFiles.includes(boss.name), false, boss.name);
+    assert.equal(all.includes(quoted(boss.taunt)), false, boss.taunt.slice(0, 30));
+    for (const phase of boss.phases) assert.equal(all.includes(quoted(phase.line)), false, phase.line);
+  }
+  assert.equal(existsSync(path.join(import.meta.dirname, "..", "client", "public", "arcade")), false);
+
+  const cookie = cookieOf(await fetch(base + "/api/player"));
+  const locked = await (await fetch(base + "/api/arcade/bosses", { headers: { Cookie: cookie } })).json();
+  assert.deepEqual(locked.bosses.map((b: { bounty: string }) => b.bounty), Object.keys(ARCADE_BOSSES));
+  assert.ok(locked.bosses.every((b: Record<string, unknown>) => b.unlocked === false && !("name" in b)));
+  const lockedText = JSON.stringify(locked);
+  for (const boss of Object.values(ARCADE_BOSSES)) assert.equal(lockedText.includes(boss.name), false);
+  assert.equal((await fetch(base + "/api/arcade/boss/heart-of-luna", { headers: { Cookie: cookie } })).status, 404);
+  const refused = await post("/api/arcade/runs", { bounty: "heart-of-luna", mode: "normal" }, cookie);
+  assert.equal(refused.status, 404);
+  assert.match((await refused.json()).error, /Close that case/);
+
+  await closeCase("heart-of-luna", cookie);
+  const open = await (await fetch(base + "/api/arcade/bosses", { headers: { Cookie: cookie } })).json();
+  assert.deepEqual(open.bosses[0], { bounty: "heart-of-luna", unlocked: true, name: ARCADE_BOSSES["heart-of-luna"].name });
+  assert.ok(open.bosses.slice(1).every((b: Record<string, unknown>) => b.unlocked === false && !("name" in b)));
+  const boss = await (await fetch(base + "/api/arcade/boss/heart-of-luna", { headers: { Cookie: cookie } })).json();
+  assert.equal(boss.name, ARCADE_BOSSES["heart-of-luna"].name);
+  assert.equal(boss.phases.length, 3);
+  assert.equal("parMs" in boss, false);
+  assert.equal((await fetch(base + "/api/arcade/boss/red-sands", { headers: { Cookie: cookie } })).status, 404);
+  assert.equal((await fetch(base + "/api/arcade/boss/nowhere", { headers: { Cookie: cookie } })).status, 404);
+  assert.equal((await post("/api/arcade/runs", { bounty: "red-sands", mode: "normal" }, cookie)).status, 404);
+  assert.equal((await post("/api/arcade/runs", { bounty: "heart-of-luna", mode: "hard" }, cookie)).status, 400);
+});
+
+test("arcade: the server scores a run once, refuses one that can't add up, and the board keeps each hunter's best", async () => {
+  const report = (r: Partial<{ defeated: boolean; hitsTaken: number; parries: number; shotsHit: number; specials: number; phase: number }>) => ({
+    defeated: false, hitsTaken: 3, parries: 0, shotsHit: 0, specials: 0, phase: 1, ...r,
+  });
+  const start = async (cookie: string, mode = "normal") => {
+    const res = await post("/api/arcade/runs", { bounty: "heart-of-luna", mode }, cookie);
+    assert.equal(res.status, 200);
+    const run = await res.json();
+    assert.ok(Number.isInteger(run.id) && Number.isInteger(run.seed));
+    return run.id as number;
+  };
+  const finish = (id: number, body: unknown, cookie: string) => post(`/api/arcade/runs/${id}/finish`, body, cookie);
+
+  const ace = cookieOf(await fetch(base + "/api/player"));
+  await send("PATCH", "/api/player", { callsign: "Arcade Ace", suit: "silver" }, ace);
+  await closeCase("heart-of-luna", ace);
+
+  // Too quick to be true: nobody downs Cookie in a second
+  const quick = await start(ace);
+  const tooFast = await finish(quick, report({ defeated: true, hitsTaken: 0, shotsHit: 480, phase: 3 }), ace);
+  assert.equal(tooFast.status, 422);
+  assert.match((await tooFast.json()).error, /doesn't add up/);
+
+  // An honest loss after a minute: scored from the damage done
+  const loss = await start(ace);
+  await backdateRun(loss, 60_000);
+  const lossRes = await finish(loss, report({ shotsHit: 300, parries: 2, specials: 1, phase: 2 }), ace);
+  assert.equal(lossRes.status, 200);
+  const lossScore = await lossRes.json();
+  assert.equal(lossScore.defeated, false);
+  assert.equal(lossScore.score, Math.round(6000 * (310 / 480) + 200));
+  assert.equal(lossScore.newBest, true);
+  // Scored once, and only by its own hunter
+  assert.equal((await finish(loss, report({ shotsHit: 300, phase: 2 }), ace)).status, 409);
+  const rival = cookieOf(await fetch(base + "/api/player"));
+  await closeCase("heart-of-luna", rival);
+  assert.equal((await finish(loss, report({}), rival)).status, 404);
+  assert.equal((await finish(999_999, report({}), ace)).status, 404);
+
+  // Reports that can't be true
+  const liar = await start(ace);
+  await backdateRun(liar, 30_000);
+  const lies = [
+    report({ shotsHit: 400, phase: 2 }), // more shots than 30 seconds allow
+    report({ defeated: true, hitsTaken: 0, shotsHit: 100, phase: 3 }), // too little damage to win
+    report({ defeated: true, hitsTaken: 3, shotsHit: 480, phase: 3 }), // downed and won
+    report({ shotsHit: 100, specials: 9, phase: 1 }), // cards never earned
+    report({ shotsHit: 10, phase: 3 }), // a phase the damage never reached
+  ];
+  for (const lie of lies) assert.equal((await finish(liar, lie, ace)).status, 422, JSON.stringify(lie));
+  assert.equal((await finish(liar, { ...report({}), hitsTaken: -1 }, ace)).status, 400);
+
+  // A win: far above any loss, with the time under par, the parries and the hits kept
+  const win = await start(ace);
+  await backdateRun(win, 80_000);
+  const winRes = await (await finish(win, report({ defeated: true, hitsTaken: 1, parries: 3, shotsHit: 470, specials: 2, phase: 3 }), ace)).json();
+  assert.equal(winRes.score, Math.round(10_000 + (95_000 - 80_000) / 10 + 3 * 300 + 2 * 1000));
+  assert.equal(winRes.newBest, true);
+  assert.equal(winRes.best, winRes.score);
+  // A worse run keeps the best
+  const worse = await start(ace);
+  await backdateRun(worse, 20_000);
+  const worseRes = await (await finish(worse, report({ shotsHit: 50 }), ace)).json();
+  assert.equal(worseRes.newBest, false);
+  assert.equal(worseRes.best, winRes.score);
+  // Easy mode: a weaker boss, half the score
+  const easy = await start(ace, "easy");
+  await backdateRun(easy, 80_000);
+  const easyRes = await (await finish(easy, report({ defeated: true, hitsTaken: 1, parries: 3, shotsHit: 330, specials: 2, phase: 3 }), ace)).json();
+  assert.equal(easyRes.score, Math.round(winRes.score / 2));
+
+  // The rival's loss ranks below the ace's win; one line per hunter, no visitor ids
+  const rivalRun = await start(rival);
+  await backdateRun(rivalRun, 40_000);
+  assert.equal((await finish(rivalRun, report({ shotsHit: 200, phase: 2 }), rival)).status, 200);
+  const board = await (await fetch(base + "/api/arcade/scores/heart-of-luna")).json();
+  const ace1 = board.scores.filter((e: { callsign: string }) => e.callsign === "Arcade Ace");
+  assert.equal(ace1.length, 1);
+  assert.deepEqual(ace1[0], { callsign: "Arcade Ace", score: winRes.score, defeated: true, starred: false });
+  const order = board.scores.map((e: { score: number }) => e.score);
+  assert.deepEqual(order, [...order].sort((a: number, b: number) => b - a));
+  assert.ok(board.scores.length <= 50);
+  const text = JSON.stringify(board);
+  assert.equal(text.includes(visitorOf(ace)), false);
+  assert.equal(text.includes(visitorOf(rival)), false);
+  assert.equal(text.includes("visitorId"), false);
+  assert.equal((await fetch(base + "/api/arcade/scores/nowhere")).status, 404);
+
+  // The hunter's own best shows on their bout
+  const bosses = await (await fetch(base + "/api/arcade/bosses", { headers: { Cookie: ace } })).json();
+  assert.equal(bosses.bosses[0].best, winRes.score);
+});
+
+test("arcade: an honest fight in the browser's simulation always passes the server's checks", async () => {
+  const { newSim, step, reportOf } = await import("../client/src/arcade/sim.js");
+  const { ARCADE_BOSSES, arcadeBossFor } = await import("./arcadeBosses.js");
+  const { implausible, minKillMs } = await import("./arcade.js");
+  const { ARCADE_STEP_MS } = await import("../shared/arcade.js");
+  const idle = { left: false, right: false, fire: true, jump: false, dash: false, special: false };
+  for (const bounty of Object.keys(ARCADE_BOSSES)) {
+    for (const mode of ["normal", "easy"] as const) {
+      // The quickest fight there is: every shot lands, every card is thrown, nothing hurts
+      const boss = arcadeBossFor(bounty)!;
+      const best = newSim(boss, mode, 7, false);
+      while (!best.over && best.t < 30 * 60_000) {
+        best.hero.hurtMs = 1_000_000;
+        step(best, { ...idle, special: best.meter > 0 });
+      }
+      assert.equal(best.over, "won", `${bounty} ${mode}`);
+      const won = reportOf(best);
+      assert.ok(best.t >= minKillMs(bounty, mode, won.specials), `${bounty} ${mode}: no quicker than the server allows`);
+      assert.equal(implausible(bounty, mode, best.t, won), null, `${bounty} ${mode} win`);
+      // Standing still: the boss wins, and that report is believed too
+      const loss = newSim(boss, mode, 11, true);
+      while (!loss.over) step(loss, idle);
+      assert.equal(loss.over, "lost");
+      const lost = reportOf(loss);
+      assert.equal(lost.hitsTaken, 3);
+      assert.equal(implausible(bounty, mode, loss.t, lost), null, `${bounty} ${mode} loss`);
+      // The same seed and inputs always play out the same way
+      const again = newSim(boss, mode, 11, true);
+      while (!again.over) step(again, idle);
+      assert.deepEqual(reportOf(again), lost);
+      assert.equal(again.t, loss.t);
+    }
+  }
+  assert.ok(ARCADE_STEP_MS > 16 && ARCADE_STEP_MS < 17);
+});

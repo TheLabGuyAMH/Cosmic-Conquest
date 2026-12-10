@@ -327,6 +327,7 @@ function StartMenu({ onStart, onContinue, onGuide }: { onStart: () => void; onCo
           <button className="retro-btn teal" onClick={() => setSheet("board")} data-testid="button-top-hunters">
             Top hunters
           </button>
+          <ArcadeButton closed={player?.completedBounties.length ?? 0} />
         </div>
         {player && !returning && (
           <button className="menu-code-link" onClick={() => setSheet("code")} data-testid="button-have-code">
@@ -342,6 +343,24 @@ function StartMenu({ onStart, onContinue, onGuide }: { onStart: () => void; onCo
       )}
       {sheet === "code" && <HunterCodeSheet onClose={() => setSheet(null)} />}
     </section>
+  );
+}
+
+// The arcade, opened by closing a first case (its villain is the first boss).
+function ArcadeButton({ closed }: { closed: number }) {
+  const [, navigate] = useLocation();
+  if (closed === 0) {
+    return (
+      <button className="retro-btn teal menu-arcade is-locked" disabled aria-describedby="arcade-locked" data-testid="button-arcade">
+        Arcade
+        <span id="arcade-locked" className="menu-arcade-note">Close a case to face its villain</span>
+      </button>
+    );
+  }
+  return (
+    <button className="retro-btn menu-arcade" onClick={() => navigate("/arcade")} data-testid="button-arcade">
+      Arcade
+    </button>
   );
 }
 

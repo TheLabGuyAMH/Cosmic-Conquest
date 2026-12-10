@@ -1,3 +1,4 @@
+import { Suspense, lazy } from "react";
 import { Switch, Route, Router } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
 import { queryClient } from "./lib/queryClient";
@@ -15,6 +16,17 @@ import NotFound from "@/pages/not-found";
 import { SoundToggle } from "@/components/SoundToggle";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { usePlayer } from "@/lib/game";
+
+// The arcade carries its own game engine, so it loads only when opened
+const Arcade = lazy(() => import("@/pages/arcade"));
+
+function ArcadeRoute() {
+  return (
+    <Suspense fallback={<p className="arcade-loading marker-text">Setting up the ring…</p>}>
+      <Arcade />
+    </Suspense>
+  );
+}
 
 // Reads the hunter's profile once when the game loads, whichever page the player lands
 // on (Aurelia and the not-found page don't read it themselves). The server renews the
@@ -37,6 +49,7 @@ function AppRouter() {
         {(params) => <BountyPage key={params.id} />}
       </Route>
       <Route path="/aurelia" component={Aurelia} />
+      <Route path="/arcade" component={ArcadeRoute} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -1698,3 +1698,197 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after, .border.active-elevate:not(.no-active-interaction-elevate)::after,
   .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after, .border.active-elevate-2:not(.no-active-interaction-elevate)::after { inset: -1px; }
 }
+
+/* ---- The arcade (pages/arcade.tsx) -------------------------------------------
+   The bouts are a fight-night poster; the fight is the arena over a dark pad. */
+@layer components {
+  .arcade-page { position: relative; min-height: 100svh; color: hsl(38 30% 88%); }
+  .arcade-page > :where(:not(.scene-backdrop, .sheet)) { position: relative; z-index: 1; }
+  .arcade-top { padding: calc(0.4rem + env(safe-area-inset-top, 0px)) 1rem 0; }
+  .arcade-loading { min-height: 60svh; display: grid; place-items: center; color: hsl(45 80% 62%); }
+
+  /* The poster: printed paper, ink rules between the bouts */
+  .fight-card {
+    width: min(100% - 2rem, 34rem);
+    margin: 0.5rem auto calc(5rem + env(safe-area-inset-bottom, 0px));
+    padding: 1.4rem 1.25rem 1.5rem;
+    background: hsl(40 45% 90%);
+    color: hsl(25 40% 12%);
+    border: 3px solid hsl(25 40% 14%);
+    box-shadow: 6px 6px 0 hsl(25 40% 6% / 0.55);
+    text-align: center;
+  }
+  .fight-card-title { font-size: clamp(2.6rem, 11vw, 3.6rem); color: hsl(0 72% 44%); letter-spacing: 0.05em; }
+  .fight-card-sub { margin: 0.4rem auto 1rem; max-width: 26rem; font-size: 0.95rem; line-height: 1.45; }
+  .fight-card-note { margin-top: 1rem; font-size: 0.92rem; }
+
+  .mode-switch { display: inline-flex; border: 2px solid hsl(25 40% 14%); border-radius: 6px; overflow: hidden; margin-bottom: 1rem; }
+  .mode-switch-option { min-height: 44px; padding: 0 0.9rem; font-size: 1.05rem; background: transparent; color: hsl(25 40% 18%); }
+  .mode-switch-option + .mode-switch-option { border-left: 2px solid hsl(25 40% 14%); }
+  .mode-switch-option.is-on { background: hsl(25 40% 14%); color: hsl(45 80% 60%); }
+  .mode-switch-option:focus-visible { outline: 3px solid hsl(195 65% 38%); outline-offset: -3px; }
+
+  .bouts { list-style: none; margin: 0; padding: 0; text-align: left; }
+  .bout {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.15rem 0.75rem;
+    padding: 0.85rem 0;
+    border-top: 3px solid hsl(25 40% 14%);
+  }
+  .bout:last-child { border-bottom: 3px solid hsl(25 40% 14%); }
+  .bout-number { grid-column: 1 / -1; font-size: 0.95rem; color: hsl(0 72% 44%); }
+  .bout-name { font-size: 1.7rem; line-height: 1.05; }
+  .bout-case { grid-column: 1; font-size: 0.85rem; color: hsl(25 25% 32%); }
+  .bout-best { grid-column: 1; font-size: 0.85rem; font-weight: 600; }
+  .bout-actions { grid-column: 2; grid-row: 2 / span 3; display: flex; flex-direction: column; gap: 0.4rem; align-self: center; }
+  .bout-actions .retro-btn { font-size: 1.1rem; padding: 6px 16px; }
+  .bout.is-locked .bout-name { color: hsl(25 15% 55%); letter-spacing: 0.3em; }
+  .bout.is-locked .bout-case { grid-column: 1 / -1; }
+
+  .arcade-taunt { margin: 0.6rem auto 1rem; max-width: 28rem; font-size: 1.02rem; line-height: 1.45; }
+  .how-to-fight { margin: 0 auto 1.1rem; max-width: 28rem; padding-left: 1.1rem; text-align: left; font-size: 0.9rem; line-height: 1.45; list-style: disc; }
+  .how-to-fight li + li { margin-top: 0.3rem; }
+  .arcade-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+  .arcade-go { font-size: 1.5rem; padding: 8px 30px; }
+
+  .arcade-score { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; margin: 0.2rem 0 0.8rem; }
+  .arcade-score-figure { font-size: 3.4rem; color: hsl(25 40% 12%); }
+  .arcade-new-best {
+    padding: 2px 12px;
+    background: hsl(45 80% 52%);
+    border: 2px solid hsl(25 40% 14%);
+    transform: rotate(-3deg);
+    font-size: 1.1rem;
+  }
+  .arcade-stats { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.3rem 1rem; margin-bottom: 1.1rem; font-size: 0.88rem; }
+
+  /* Start menu: the arcade's button, waiting for a first closed case */
+  .menu-arcade { grid-column: 1 / -1; flex-direction: column; gap: 0.1rem; }
+  .menu-arcade.is-locked { opacity: 0.75; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0 hsl(25 40% 18% / 0.3); }
+  .menu-arcade-note { font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 0.72rem; letter-spacing: 0; }
+
+  /* The fight: arena on top, the pad below in thumb reach */
+  .arcade-fight {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    background: hsl(25 35% 7%);
+    color: hsl(38 30% 88%);
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .arcade-stage { position: relative; width: 100%; }
+  .arcade-arena { width: 100%; aspect-ratio: 360 / 420; max-height: 62svh; }
+  .arcade-fight.is-wide .arcade-arena { aspect-ratio: 640 / 360; max-height: calc(100svh - 3.5rem); }
+  .arcade-fight.is-wide.is-touch .arcade-arena { max-height: 100svh; }
+  .arcade-arena canvas { display: block; }
+  .arcade-pause {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid hsl(38 30% 88%);
+    background: hsl(25 40% 10% / 0.7);
+    color: hsl(38 30% 88%);
+    font-size: 1.1rem;
+    z-index: 2;
+  }
+  /* The corner sound button would sit on the pad: during a fight it's in the pause card */
+  body:has(.arcade-fight) .sound-toggle { display: none; }
+  .arcade-paused {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    background: hsl(25 40% 6% / 0.78);
+  }
+  .arcade-paused-title { font-size: 2.6rem; color: hsl(45 80% 60%); }
+  .arcade-keys { padding: 0.8rem 1rem; text-align: center; font-size: 0.9rem; color: hsl(38 20% 70%); }
+  .arcade-keys kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: 0 0.3em;
+    border: 1.5px solid hsl(38 20% 60%);
+    border-radius: 4px;
+    font: 600 0.8rem 'Space Grotesk', system-ui, sans-serif;
+  }
+
+  .arcade-pad {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    min-height: 11rem;
+    padding: 0.5rem 0.75rem 0.75rem;
+    touch-action: none;
+  }
+  /* Landscape phones: the pad lies over the arena's lower corners */
+  .arcade-fight.is-wide.is-touch .arcade-pad {
+    position: fixed;
+    left: env(safe-area-inset-left, 0px);
+    right: env(safe-area-inset-right, 0px);
+    bottom: env(safe-area-inset-bottom, 0px);
+    height: 46svh;
+    min-height: 0;
+    background: none;
+    pointer-events: none;
+  }
+  .arcade-fight.is-wide.is-touch .arcade-pad > * { pointer-events: auto; }
+  .arcade-fight.is-wide.is-touch .pad-stick-zone { background: none; border-color: transparent; }
+  .arcade-fight.is-wide.is-touch .pad-btn { opacity: 0.8; }
+  .pad-stick-zone {
+    position: relative;
+    border: 2px dashed hsl(38 20% 35%);
+    border-radius: 14px;
+    background: hsl(25 30% 11%);
+    touch-action: none;
+    overflow: hidden;
+  }
+  .pad-hint { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.9rem; color: hsl(38 20% 52%); }
+  .pad-stick {
+    position: absolute;
+    width: 84px;
+    height: 84px;
+    margin: -42px 0 0 -42px;
+    border-radius: 50%;
+    border: 2px solid hsl(38 30% 70% / 0.6);
+    display: grid;
+    place-items: center;
+  }
+  .pad-knob { width: 40px; height: 40px; border-radius: 50%; background: hsl(45 80% 52%); border: 3px solid hsl(25 40% 14%); }
+  .pad-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr auto;
+    gap: 0.5rem;
+    touch-action: none;
+  }
+  .pad-btn {
+    min-height: 48px;
+    border: 3px solid hsl(25 40% 14%);
+    border-radius: 12px;
+    font-size: 1.25rem;
+    color: hsl(40 40% 95%);
+    box-shadow: 0 4px 0 hsl(25 40% 4%);
+    touch-action: none;
+  }
+  .pad-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 hsl(25 40% 4%); }
+  .pad-btn.is-jump { grid-row: 1 / span 2; grid-column: 2; background: hsl(0 72% 48%); font-size: 1.6rem; }
+  .pad-btn.is-dash { background: hsl(195 65% 38%); }
+  .pad-btn.is-card { background: hsl(45 80% 48%); color: hsl(25 40% 12%); }
+  .pad-btn.is-card:disabled { background: hsl(30 15% 30%); color: hsl(38 20% 60%); box-shadow: none; }
+  .pad-btn.is-fire { grid-column: 1 / -1; min-height: 44px; font-size: 1rem; background: hsl(25 30% 16%); color: hsl(38 20% 70%); }
+  .pad-btn.is-fire.is-on { color: hsl(45 80% 60%); }
+  .pad-btn:focus-visible, .arcade-pause:focus-visible { outline: 3px solid hsl(45 80% 60%); outline-offset: 2px; }
+}
+@layer components {
+  .arcade-sound { min-height: 44px; padding: 0 1rem; color: hsl(38 30% 80%); text-decoration: underline; text-underline-offset: 3px; }
+}

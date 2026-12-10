@@ -63,6 +63,8 @@ export interface ArcadeBoss {
   bounty: string;
   name: string;
   taunt: string;
+  // The arena's backdrop: the case's showdown street
+  scene: string;
   // Ink for the stand-in shapes until the drawn art arrives
   color: string;
   trim: string;
