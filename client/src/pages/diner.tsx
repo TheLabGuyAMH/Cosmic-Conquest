@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest, FEED_REFRESH_MS } from "@/lib/queryClient";
 import { feedCount } from "@shared/game";
-import { BackButton } from "@/components/BackButton";
+import { OfficeLink } from "@/components/OfficeLink";
 import { getVotedIds, rememberVote } from "@/lib/visitor";
 import { errorMessage, useCallsignName } from "@/lib/game";
 import { keepDraft, showEmptyError, trackVote } from "@/lib/votes";
@@ -164,7 +164,7 @@ export default function Diner() {
       {/* Scene header */}
       <header className="game-header bg-[hsl(350,30%,14%)]/80 border-[hsl(45,80%,45%)]">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <BackButton />
+          <OfficeLink />
           <h1 className="pulp-title text-xl md:text-2xl text-[hsl(45,80%,55%)] tracking-wider">
             Astro Diner
           </h1>

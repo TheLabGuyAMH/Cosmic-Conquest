@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { ContractLink } from "@/components/ContractLink";
 import { queryClient, apiRequest, FEED_REFRESH_MS } from "@/lib/queryClient";
-import { BackButton } from "@/components/BackButton";
+import { OfficeLink } from "@/components/OfficeLink";
 import { errorMessage, useCallsignName, usePlayer } from "@/lib/game";
 import { cosmoLine, feedCount } from "@shared/game";
 import { keepDraft, showEmptyError } from "@/lib/votes";
@@ -130,7 +130,7 @@ export default function Voyages() {
       {/* Scene header */}
       <header className="game-header bg-[hsl(220,30%,14%)]/80 border-[hsl(195,65%,38%)]">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <BackButton />
+          <OfficeLink />
           <h1 className="pulp-title text-xl md:text-2xl text-[hsl(45,80%,55%)] tracking-wider">
             Cosmic Voyages
           </h1>

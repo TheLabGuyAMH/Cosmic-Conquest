@@ -21,8 +21,11 @@ let available: Set<string> | null = null; // music files that exist (audio.json)
 let hasVoices = false;
 let wanted: Track | null = null;
 let current: { track: Track; el: HTMLAudioElement; gain: GainNode | null } | null = null;
-let voice: HTMLAudioElement | null = null;
-let voiceHeld = false;
+// Every line plays through one element: iPhones let an element play only after a tap,
+// and once allowed it stays allowed, so later lines can start on a timer.
+let voiceEl: HTMLAudioElement | null = null;
+let voice: { el: HTMLAudioElement; stop: () => void } | null = null; // the line playing now
+let voiceHeld = false; // paused because the page was hidden
 let ctx: AudioContext | null = null;
 const listeners = new Set<() => void>();
 
@@ -144,10 +147,10 @@ for (const type of ["pointerdown", "keydown"]) {
 // A locked phone or a switched app pauses the track and any line being spoken.
 document.addEventListener("visibilitychange", () => {
   const hidden = document.visibilityState === "hidden";
-  const voiceAction = voiceOnVisibility(hidden, hidden ? !!voice && !voice.paused : voiceHeld);
+  const voiceAction = voiceOnVisibility(hidden, hidden ? !!voice && !voice.el.paused : voiceHeld);
   const action = musicOnVisibility(hidden, current !== null);
   if (voiceAction === "pause" && voice) {
-    voice.pause();
+    voice.el.pause();
     voiceHeld = true;
   }
   if (action === "pause") {
@@ -157,7 +160,7 @@ document.addEventListener("visibilitychange", () => {
   if (voiceAction === "resume" && voice) {
     voiceHeld = false;
     const line = voice;
-    line.play().catch(() => {
+    line.el.play().catch(() => {
       if (!dropVoiceOnPlayError(voiceHeld) && voice === line) return;
       if (voice === line) stopVoice();
     });
@@ -184,8 +187,10 @@ export function setSoundOn(on: boolean) {
   } catch {
     // ignore
   }
-  if (on) audioContext(); // created during the click, so browsers allow it
-  else stopVoice();
+  if (on) {
+    audioContext(); // created during the click, so browsers allow it
+    unlockVoice();
+  } else stopVoice();
   sync();
   notify();
 }
@@ -217,31 +222,62 @@ export function useMusic(track: Track | null) {
   }, [track]);
 }
 
+// A moment of silence, played during the tap that turns sound on
+const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+
+function voiceElement(): HTMLAudioElement {
+  if (!voiceEl) voiceEl = new Audio();
+  return voiceEl;
+}
+
+// Allow the voice element to play later; must run during a click or key press.
+function unlockVoice() {
+  if (voice) return; // already speaking, so already allowed
+  const el = voiceElement();
+  el.src = SILENCE;
+  el.play().catch(() => {});
+}
+
 export function stopVoice() {
   voiceHeld = false;
   if (voice) {
-    voice.pause();
+    const v = voice;
     voice = null;
+    v.stop();
     level(MUSIC_VOLUME);
   }
 }
 
 // Speak a line (the server decides whether this hunter may hear it yet).
-// Missing lines are simply silent.
-export function playVoice(path: string) {
+// Missing lines are simply silent. `onEnd` runs when the line finishes on its own or
+// fails to load, not when another line or a screen change cuts it off, and not at all
+// while sound is off.
+export function playVoice(path: string, onEnd?: () => void) {
   if (!enabled) return;
   stopVoice();
-  // "?v=2" skips recordings cached for a day by older builds; the server now revalidates each play.
-  const el = new Audio(`${API_BASE}/api/voice/${path}?v=2`);
-  voice = el;
-  const done = () => {
-    if (voice === el) stopVoice();
+  const el = voiceElement();
+  const listening = new AbortController();
+  const me = {
+    el,
+    stop: () => {
+      listening.abort();
+      el.pause();
+    },
   };
-  el.addEventListener("playing", () => voice === el && level(DUCKED_VOLUME)); // dip only once it really plays
-  el.addEventListener("ended", done);
-  el.addEventListener("error", done);
+  voice = me;
+  const done = () => {
+    if (voice !== me) return;
+    stopVoice();
+    onEnd?.();
+  };
+  const opts = { signal: listening.signal };
+  el.addEventListener("playing", () => voice === me && level(DUCKED_VOLUME), opts); // dip only once it really plays
+  el.addEventListener("ended", done, opts);
+  el.addEventListener("error", done, opts);
+  // "?v=2" skips recordings cached for a day by older builds; the server now revalidates each play.
+  el.src = `${API_BASE}/api/voice/${path}?v=2`;
   el.play().catch(() => {
-    if (!dropVoiceOnPlayError(voiceHeld) && voice === el) return;
+    if (!dropVoiceOnPlayError(voiceHeld) && voice === me) return; // paused by a hidden page, not broken
     done();
   });
 }

@@ -11,25 +11,10 @@ import { useMusic } from "@/lib/sound";
 import { SterlingBroadcast, hasHeardBroadcast, markBroadcastHeard } from "@/components/SterlingBroadcast";
 import { usePlayer, useLeaderboard, useUpdatePlayer, useBuyItem, errorMessage } from "@/lib/game";
 import { KeepHunter } from "@/components/KeepHunter";
+import { HunterHonors } from "@/components/HunterHonors";
 import { BOUNTIES, SHOP_ITEMS, SUITS, SUIT_IDS, ITEMS, ownsSuit, hunterRank, rankLine, fragmentsFor, isBountyUnlocked, lockedLabel, AURELIA_INVITE_FRAGMENTS, creditsLabel, shopButtonLabel } from "@shared/game";
 
 const INK = "hsl(25,40%,15%)";
-const GOLD = "hsl(45,80%,42%)";
-
-// The Guild Gold Star and Clean Case count shown beside a hunter's callsign.
-function HunterHonors({ starred, cleanCount }: { starred: boolean; cleanCount: number }) {
-  if (!starred && cleanCount === 0) return null;
-  return (
-    <>
-      {starred && <span className="ml-1" style={{ color: GOLD }} title="Guild Gold Star" aria-label="Guild Gold Star" data-testid="icon-guild-star">★</span>}
-      {cleanCount > 0 && (
-        <span className="text-[10px] ml-1 pulp-title" style={{ color: GOLD }} title={`${cleanCount} Clean Case${cleanCount === 1 ? "" : "s"}`}>
-          {cleanCount}× Clean
-        </span>
-      )}
-    </>
-  );
-}
 
 function CreditsBadge({ credits }: { credits: number | null }) {
   return (
@@ -191,6 +176,11 @@ function BountyBoard() {
       </section>
     );
   }
+  // A hunter who hasn't started or closed a case yet is pointed at the first open one.
+  const fresh = player && player.completedBounties.length === 0 && player.startedBounties.length === 0;
+  const firstJob = fresh
+    ? BOUNTIES.find((b) => b.available && isBountyUnlocked(b, player.completedBounties, player.startedBounties))?.id
+    : undefined;
   return (
     <section className="space-y-3" data-testid="panel-bounty-board">
       <h2 className="pulp-title text-2xl text-[hsl(45,80%,55%)] tracking-wider">Wanted</h2>
@@ -200,10 +190,11 @@ function BountyBoard() {
         return (
           <div
             key={b.id}
-            className="comic-panel bg-[hsl(38,35%,88%)] p-4 flex gap-4 items-start"
+            className={`comic-panel bg-[hsl(38,35%,88%)] p-4 flex gap-4 items-start${b.id === firstJob ? " is-first-job" : ""}`}
             style={{ opacity: b.available ? 1 : 0.6 }}
             data-testid={`card-bounty-${b.id}`}
           >
+            {b.id === firstJob && <span className="first-job-tag pulp-title" data-testid="tag-start-here">Start here</span>}
             <div className="starburst-badge shrink-0" style={{ width: 64, height: 64, fontSize: "0.7rem" }}>
               {b.reward}<br />CR
             </div>
@@ -232,6 +223,33 @@ function BountyBoard() {
           </div>
         );
       })}
+    </section>
+  );
+}
+
+// The places from the old front page, now somewhere to wander between jobs.
+const AROUND_TOWN = [
+  { path: "/voyages", name: "Cosmic Voyages", art: "./scenes/voyages-scene.webp", line: "The travel bureau, with posters for the open contracts." },
+  { path: "/expo", name: "The Atomic Expo", art: "./scenes/expo-scene.webp", line: "The World's Fair of Tomorrow. The Heart of Luna was stolen here." },
+  { path: "/diner", name: "Astro Diner", art: "./scenes/diner-scene.webp", line: "Cookie's diner, on the Luna job. Rocket burgers and moon malts." },
+];
+
+function AroundTown() {
+  return (
+    <section data-testid="panel-around-town">
+      <h2 className="pulp-title text-2xl text-[hsl(45,80%,55%)] tracking-wider">Around town</h2>
+      <p className="marker-text text-xs text-[hsl(38,30%,70%)] mt-1">Off duty? Have a look around between jobs.</p>
+      <div className="grid gap-3 mt-3 sm:grid-cols-3">
+        {AROUND_TOWN.map((p) => (
+          <Link key={p.path} href={p.path} className="town-card comic-panel" data-testid={`link-town-${p.path.slice(1)}`}>
+            <ArtImage src={p.art} alt="" className="town-card-art" imgClassName="town-card-img" />
+            <span className="town-card-text">
+              <span className="pulp-title town-card-name">{p.name}</span>
+              <span className="town-card-line">{p.line}</span>
+            </span>
+          </Link>
+        ))}
+      </div>
     </section>
   );
 }
@@ -418,6 +436,7 @@ export default function BountyOffice() {
           <StarMap />
           <AureliaCard />
           <Shop />
+          <AroundTown />
         </div>
         <div className="space-y-6 md:order-1">
           <HeroCard />

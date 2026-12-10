@@ -6,7 +6,7 @@ import { getVotedIds, rememberVote } from "@/lib/visitor";
 import { errorMessage, useCallsignName } from "@/lib/game";
 import { keepDraft, showEmptyError, trackVote } from "@/lib/votes";
 import { useDiscovered, useRestoreFocus } from "@/lib/discovered";
-import { BackButton } from "@/components/BackButton";
+import { OfficeLink } from "@/components/OfficeLink";
 import type { Prediction } from "@shared/schema";
 import { ContractLink } from "@/components/ContractLink";
 import { HotspotHint } from "@/components/HotspotHint";
@@ -164,7 +164,7 @@ export default function Expo() {
       {/* Scene header */}
       <header className="game-header bg-[hsl(42,35%,16%)]/80 border-[hsl(45,80%,48%)]">
         <div className="max-w-5xl mx-auto flex items-center justify-between">
-          <BackButton />
+          <OfficeLink />
           <h1 className="pulp-title text-xl md:text-2xl text-[hsl(45,80%,55%)] tracking-wider">
             The Atomic Expo
           </h1>

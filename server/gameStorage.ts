@@ -25,6 +25,7 @@ import { db, type Db } from "./storage.js";
 import type { StandoffState } from "./standoff.js";
 
 // Stable per visitor, so the name shown before their first action is the one that gets saved.
+// Its shape is what `isDefaultCallsign` (shared/game.ts) recognises.
 function defaultCallsign(visitorId: string): string {
   const n = parseInt(createHash("sha256").update(visitorId).digest("hex").slice(0, 8), 16);
   return `Hunter #${1000 + (n % 9000)}`;

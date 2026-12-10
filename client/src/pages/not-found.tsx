@@ -21,7 +21,7 @@ export default function NotFound() {
           </p>
         </div>
         <Link href="/" className="retro-btn gold text-lg" data-testid="button-404-home">
-          ★ Return to Hub ★
+          ★ Back to the menu ★
         </Link>
         <p className="text-[hsl(38,20%,40%)] text-xs mt-6 marker-text tracking-widest uppercase">
           ★ The future isn't what it used to be ★

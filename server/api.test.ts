@@ -13,7 +13,7 @@ import type { StandoffState } from "./standoff.js";
 const dbDir = mkdtempSync(path.join(tmpdir(), "cosmic-conquest-test-"));
 process.env.DATABASE_PATH = path.join(dbDir, "test.db");
 process.env.AUDIO_DIR = path.join(dbDir, "voice");
-for (const f of ["briefing/red-sands/line.mp3", "testimony/saturn-orrery/tuttle--night.mp3", "clue/red-sands/telegram.mp3", "taunt/red-sands/line.mp3", "taunt/heart-of-luna/line.mp3", "outro/heart-of-luna/line.mp3", "aurora/broadcast/line.mp3", "aurelia/tower/lilies.mp3", "testimony/saturn-orrery/ashgrove--money.mp3", "breakthrough/saturn-orrery/breakthrough-1.mp3", "clue/venus-fog/case.mp3", "clue/venus-fog/bandstand.mp3"]) {
+for (const f of ["host/intro-tune/line.mp3", "briefing/red-sands/line.mp3", "testimony/saturn-orrery/tuttle--night.mp3", "clue/red-sands/telegram.mp3", "taunt/red-sands/line.mp3", "taunt/heart-of-luna/line.mp3", "outro/heart-of-luna/line.mp3", "aurora/broadcast/line.mp3", "aurelia/tower/lilies.mp3", "testimony/saturn-orrery/ashgrove--money.mp3", "breakthrough/saturn-orrery/breakthrough-1.mp3", "clue/venus-fog/case.mp3", "clue/venus-fog/bandstand.mp3"]) {
   mkdirSync(path.dirname(path.join(dbDir, "voice", f)), { recursive: true });
   writeFileSync(path.join(dbDir, "voice", f), "fake mp3");
 }
@@ -718,6 +718,8 @@ test("voice lines are only served when the hunter may read the same text", async
   const hear = async (p: string) => (await fetch(`${base}/api/voice/${p}`, { headers: { Cookie: cookie } })).status;
 
   assert.equal(await hear("aurora/broadcast"), 200);
+  assert.equal(await hear("host/intro-tune"), 200); // the host's lines are for everyone
+  assert.equal(await hear("host/not-a-line"), 404);
   assert.equal(await hear("clue/red-sands/telegram"), 404); // not decoded yet
   assert.equal(await hear("taunt/red-sands"), 404); // culprit not named yet
   assert.equal(await hear("aurelia/tower/lilies"), 404); // not invited
@@ -1141,12 +1143,12 @@ test("game: hotspots stay inside the border, and the sidewalk opens its own exhi
     }
   }
 
-  const pages = ["diner.tsx", "expo.tsx", "voyages.tsx", "hub.tsx"];
+  const pages = ["diner.tsx", "expo.tsx", "voyages.tsx"];
   const hotspot = /id: "([^"]+)"(?:(?!id:)[\s\S])*?top: "([\d.]+)%",\s*left: "([\d.]+)%",\s*width: "([\d.]+)%",\s*height: "([\d.]+)%"/g;
   for (const page of pages) {
     const source = readFileSync(path.join("client/src/pages", page), "utf8");
     const boxes = [...source.matchAll(hotspot)].map((m) => boxOf(`${page}/${m[1]}`, m[2], m[3], m[4], m[5]));
-    assert.ok(boxes.length >= (page === "hub.tsx" ? 3 : 4), page);
+    assert.ok(boxes.length >= 4, page);
     for (const box of boxes) assertInside(box);
     for (let i = 0; i < boxes.length; i++) {
       for (let j = i + 1; j < boxes.length; j++) {
@@ -2184,7 +2186,7 @@ test("feeds: the public pages get the newest 50 entries, and a new post is alway
 test("feeds: open pages refresh every 25 seconds, not every 5", async () => {
   const client = readFileSync("client/src/lib/queryClient.ts", "utf8");
   assert.match(client, /export const FEED_REFRESH_MS = 25_000;/);
-  for (const page of ["voyages.tsx", "expo.tsx", "diner.tsx", "hub.tsx"]) {
+  for (const page of ["voyages.tsx", "expo.tsx", "diner.tsx", "title.tsx"]) {
     const source = readFileSync(path.join("client/src/pages", page), "utf8");
     assert.match(source, /refetchInterval: FEED_REFRESH_MS/, page);
     for (const interval of source.matchAll(/refetchInterval: (\d+)/g)) assert.ok(Number(interval[1]) >= 25000, `${page} polls every ${interval[1]} ms`);
