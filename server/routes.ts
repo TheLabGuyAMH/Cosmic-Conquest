@@ -6,6 +6,7 @@ import { registerGameRoutes } from "./gameRoutes.js";
 import { registerVoiceRoutes } from "./voice.js";
 import { registerArtRoutes } from "./art.js";
 import { registerArcadeRoutes } from "./arcadeRoutes.js";
+import { registerPartyRoutes } from "./partyRoutes.js";
 
 // visitorId is the visitor's rf_vid cookie value; never expose it publicly.
 function publicVisitor({ visitorId: _visitorId, ...rest }: Visitor): PublicVisitor {
@@ -104,4 +105,5 @@ export function registerRoutes(app: Express): void {
   registerVoiceRoutes(app);
   registerArtRoutes(app);
   registerArcadeRoutes(app);
+  registerPartyRoutes(app);
 }

@@ -184,6 +184,81 @@ export const arcadeRuns = sqliteTable("arcade_runs", {
   index("arcade_runs_visitor").on(table.visitorId),
 ]);
 
+// The mole bounty: one party per invite code, its seats, every turn taken (the shared
+// notebook), the votes and what each hunter was paid. Who the mole is and which entry
+// was planted are only ever read by the server.
+export const parties = sqliteTable("parties", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  code: text("code").notNull(),
+  caseId: text("case_id").notNull(),
+  variant: integer("variant").notNull().default(0),
+  status: text("status").notNull().default("lobby"),
+  turnSeat: integer("turn_seat"),
+  turnStartedAt: integer("turn_started_at"),
+  turnsTaken: integer("turns_taken").notNull().default(0),
+  moleSeat: integer("mole_seat"),
+  planted: integer("planted").notNull().default(0),
+  version: integer("version").notNull().default(1),
+  voteEndsAt: integer("vote_ends_at"),
+  result: text("result"),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [
+  uniqueIndex("parties_code_unique").on(table.code),
+]);
+
+export const partyMembers = sqliteTable("party_members", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  partyId: integer("party_id").notNull(),
+  seat: integer("seat").notNull(),
+  visitorId: text("visitor_id").notNull(),
+  name: text("name").notNull(),
+  ready: integer("ready").notNull().default(0),
+  joinedAt: integer("joined_at").notNull(),
+}, (table) => [
+  uniqueIndex("party_members_party_seat_unique").on(table.partyId, table.seat),
+  uniqueIndex("party_members_party_visitor_unique").on(table.partyId, table.visitorId),
+  index("party_members_visitor").on(table.visitorId),
+]);
+
+export const partyTurns = sqliteTable("party_turns", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  partyId: integer("party_id").notNull(),
+  n: integer("n").notNull(),
+  seat: integer("seat").notNull(),
+  kind: text("kind").notNull(),
+  target: text("target"),
+  topic: text("topic"),
+  text: text("text"),
+  fake: integer("fake").notNull().default(0),
+  cracked: integer("cracked").notNull().default(0),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [
+  uniqueIndex("party_turns_party_n_unique").on(table.partyId, table.n),
+]);
+
+export const partyVotes = sqliteTable("party_votes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  partyId: integer("party_id").notNull(),
+  seat: integer("seat").notNull(),
+  suspect: text("suspect").notNull(),
+  mole: integer("mole"),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [
+  uniqueIndex("party_votes_party_seat_unique").on(table.partyId, table.seat),
+]);
+
+export const partyClaims = sqliteTable("party_claims", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  partyId: integer("party_id").notNull(),
+  visitorId: text("visitor_id").notNull(),
+  amount: integer("amount").notNull(),
+  day: text("day").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [
+  uniqueIndex("party_claims_party_visitor_unique").on(table.partyId, table.visitorId),
+  index("party_claims_visitor_day").on(table.visitorId, table.day),
+]);
+
 // A hunter's code: typed into another browser or device, it brings this hunter back there.
 // One per hunter; making a new one replaces it, and the old code stops working.
 export const hunterCodes = sqliteTable("hunter_codes", {

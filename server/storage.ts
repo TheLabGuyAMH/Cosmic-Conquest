@@ -177,6 +177,68 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS \`arcade_runs_bounty_score\` ON \`arcade_runs\` (\`bounty_id\`,\`score\`);
   CREATE INDEX IF NOT EXISTS \`arcade_runs_visitor\` ON \`arcade_runs\` (\`visitor_id\`);
+  CREATE TABLE IF NOT EXISTS \`parties\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`code\` text NOT NULL,
+    \`case_id\` text NOT NULL,
+    \`variant\` integer DEFAULT 0 NOT NULL,
+    \`status\` text DEFAULT 'lobby' NOT NULL,
+    \`turn_seat\` integer,
+    \`turn_started_at\` integer,
+    \`turns_taken\` integer DEFAULT 0 NOT NULL,
+    \`mole_seat\` integer,
+    \`planted\` integer DEFAULT 0 NOT NULL,
+    \`version\` integer DEFAULT 1 NOT NULL,
+    \`vote_ends_at\` integer,
+    \`result\` text,
+    \`created_at\` integer NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS \`parties_code_unique\` ON \`parties\` (\`code\`);
+  CREATE TABLE IF NOT EXISTS \`party_claims\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`party_id\` integer NOT NULL,
+    \`visitor_id\` text NOT NULL,
+    \`amount\` integer NOT NULL,
+    \`day\` text NOT NULL,
+    \`created_at\` integer NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS \`party_claims_party_visitor_unique\` ON \`party_claims\` (\`party_id\`,\`visitor_id\`);
+  CREATE INDEX IF NOT EXISTS \`party_claims_visitor_day\` ON \`party_claims\` (\`visitor_id\`,\`day\`);
+  CREATE TABLE IF NOT EXISTS \`party_members\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`party_id\` integer NOT NULL,
+    \`seat\` integer NOT NULL,
+    \`visitor_id\` text NOT NULL,
+    \`name\` text NOT NULL,
+    \`ready\` integer DEFAULT 0 NOT NULL,
+    \`joined_at\` integer NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS \`party_members_party_seat_unique\` ON \`party_members\` (\`party_id\`,\`seat\`);
+  CREATE UNIQUE INDEX IF NOT EXISTS \`party_members_party_visitor_unique\` ON \`party_members\` (\`party_id\`,\`visitor_id\`);
+  CREATE INDEX IF NOT EXISTS \`party_members_visitor\` ON \`party_members\` (\`visitor_id\`);
+  CREATE TABLE IF NOT EXISTS \`party_turns\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`party_id\` integer NOT NULL,
+    \`n\` integer NOT NULL,
+    \`seat\` integer NOT NULL,
+    \`kind\` text NOT NULL,
+    \`target\` text,
+    \`topic\` text,
+    \`text\` text,
+    \`fake\` integer DEFAULT 0 NOT NULL,
+    \`cracked\` integer DEFAULT 0 NOT NULL,
+    \`created_at\` integer NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS \`party_turns_party_n_unique\` ON \`party_turns\` (\`party_id\`,\`n\`);
+  CREATE TABLE IF NOT EXISTS \`party_votes\` (
+    \`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+    \`party_id\` integer NOT NULL,
+    \`seat\` integer NOT NULL,
+    \`suspect\` text NOT NULL,
+    \`mole\` integer,
+    \`created_at\` integer NOT NULL
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS \`party_votes_party_seat_unique\` ON \`party_votes\` (\`party_id\`,\`seat\`);
   CREATE TABLE IF NOT EXISTS \`hunter_codes\` (
     \`visitor_id\` text NOT NULL,
     \`code\` text NOT NULL,

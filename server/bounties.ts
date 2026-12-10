@@ -557,3 +557,146 @@ export const STANDOFF_DECKS: Record<string, (readonly VillainCard[] | undefined)
 export function standoffDeckFor(bountyId: string, run = 0): readonly VillainCard[] | undefined {
   return STANDOFF_DECKS[bountyId]?.[variantIndex(bountyId, run)];
 }
+
+// --- Party cases (the mole bounty) -----------------------------------------------------
+// Server-only, like every case's answers. Each deal is a version of the case with its own
+// culprit: what each spot turns up, what each suspect says (the culprit lies about the
+// night, and the listed clues catch it), and the mole's false clue. The false clue frames
+// an innocent and is written to fit any spot; one real clue (`contradictedBy`) shows it is
+// false. The mole can't plant it on that spot, nor on the spot that first catches the
+// culprit's lie, so the case can always be solved.
+export interface PartyDeal {
+  culprit: string;
+  clues: Record<string, string>;
+  testimony: Record<string, Record<string, { text: string; caughtBy?: string[]; breakthrough?: string }>>;
+  fake: { text: string; frames: string; contradictedBy: string };
+  outro: string;
+}
+
+const GALA_VELA = {
+  night: { text: "On the line to Mars, darling, from half past eleven until one. My sister. The light delay makes every argument twice as long." },
+  call: { text: "I saw nothing, but I heard plenty. Something heavy rolled past my booth on squeaky wheels, right as the clock struck twelve." },
+};
+const GALA_BOOTH = "Booth 3's call log: Madame Vela Quasar, one call to Mars, 11:28 PM to 1:02 AM, without a break. The operator listened in, as operators do. \"Forty minutes on her sister's husband alone.\"";
+const GALA_COATCHECK_EARLY = "The coat-check ledger: Lady Ashgrove's mink, checked at 8:02 PM and collected at 11:41 PM, twenty minutes before the purse went missing. The attendant saw her driver hand her into the car.";
+const GALA_HATCH_BAND = "The cook at the service hatch had a clear view of the bandstand all night. \"Twelve numbers, no break, and the Maestro never put his baton down. Sweated through his tails by the waltz.\"";
+const GALA_LUGGAGE_FUEL = "The luggage cart holds a racing helmet and a crate stencilled RACING FUEL, tagged for the morning shuttle to Mars. It sloshes when you tip it, and smells like a skiff's exhaust.";
+
+export const PARTY_DEALS: Record<string, readonly PartyDeal[]> = {
+  "gala-purse": [
+    {
+      culprit: "lune",
+      clues: {
+        bandstand: "The velvet stand is empty. Pressed into the velvet beside it: three small round dents, the feet of a drum stand that sat there during the last number. The band packed up at ten past twelve.",
+        coatcheck: GALA_COATCHECK_EARLY,
+        hatch: "The cook at the service hatch: \"At five to twelve the Maestro sent his drummer for a crate of ice, 'for the timpani.' I've worked forty galas. Timpani don't take ice.\"",
+        booth: GALA_BOOTH,
+        desk: "The 1 AM freighter manifest: one bass drum case, FRAGILE, DO NOT OPEN, consigned by F. Lune to the Venus resort. Weighed at the desk: twice what a bass drum weighs.",
+        luggage: GALA_LUGGAGE_FUEL,
+      },
+      testimony: {
+        vela: GALA_VELA,
+        dusty: {
+          night: { text: "At the Voyages desk, arguing about my fuel crate till they shut at half past eleven. Then I sat on that crate till midnight so nobody'd touch it." },
+          crate: { text: "That's fuel for my skiff. Big race at dawn. Sniff it if you want. Smells like winning." },
+        },
+        lune: {
+          night: {
+            text: "The band played until half past twelve without a break, and I never left the podium. Ask any dancer.",
+            caughtBy: ["desk", "bandstand"],
+            breakthrough: "Lune straightens his cuffs. \"Very well. I stepped down for the encore. A maestro sees to his instruments himself.\" One of his instruments left on the 1 AM freighter, weighing as much as a strongbox full of credits.",
+          },
+          stand: { text: "A drum stand by the purse? My percussionist moves it about like furniture. Artists, hunter. Artists." },
+        },
+        ashgrove: {
+          night: { text: "I left at a quarter to twelve. My driver can tell you. Galas are tedious after the second speech." },
+          coat: { text: "Mink, darling, and vintage. I never let it out of my sight for long. Unlike some people's purses." },
+        },
+      },
+      fake: {
+        text: "Caught in a seam: a silver hairpin set with the initials V. A. in paste diamonds, and a fresh smear of strongbox polish on its tip.",
+        frames: "ashgrove",
+        contradictedBy: "coatcheck",
+      },
+      outro: "The purse came back from Venus in a bass drum case, and Maestro Lune is conducting the Lunar lock-up's choir.",
+    },
+    {
+      culprit: "ashgrove",
+      clues: {
+        bandstand: "The velvet stand is empty. Caught on its clasp: a long, silky white hair. Mink, by the feel of it.",
+        coatcheck: "The coat-check ledger: Lady Ashgrove's mink, checked at 8:02 PM and collected at 12:06 AM, five minutes after the purse went missing. The attendant: \"It hung heavier going out than coming in.\"",
+        hatch: GALA_HATCH_BAND,
+        booth: GALA_BOOTH,
+        desk: "Sterling Voyages sold one first-class berth to Titan on the 1 AM liner, at 12:20 AM, paid in crisp Guild credits. Name on the booking: V. Ashgrove.",
+        luggage: GALA_LUGGAGE_FUEL,
+      },
+      testimony: {
+        vela: GALA_VELA,
+        dusty: {
+          night: { text: "At the Voyages desk, arguing about my fuel crate till they shut at half past eleven. Then I sat on that crate till midnight so nobody'd touch it." },
+          crate: { text: "That's fuel for my skiff. Big race at dawn. Sniff it if you want. Smells like winning." },
+        },
+        lune: {
+          night: { text: "Twelve numbers without a pause, and my baton never rested. The dancers will tell you. So will my shirt." },
+          stand: { text: "Someone came close to the stand during the waltz. A lady in fur. I notice fur, hunter. It is very bad for the brass." },
+        },
+        ashgrove: {
+          night: {
+            text: "I left at a quarter to twelve. My driver can tell you. Galas are tedious after the second speech.",
+            caughtBy: ["coatcheck", "desk"],
+            breakthrough: "Lady Ashgrove's smile slips. \"I may have lingered. One does, for the raffle.\" There was no raffle. There was only the purse, and the mink that carried it out.",
+          },
+          coat: { text: "My mink is vintage, and heavy. All the best things are." },
+        },
+      },
+      fake: {
+        text: "A sheet of band music, folded small: on the back, a pencil map of the Expo hall with the velvet stand circled, and MIDNIGHT written in a conductor's flourish.",
+        frames: "lune",
+        contradictedBy: "hatch",
+      },
+      outro: "The Titan liner was turned around mid-orbit, the purse was in the mink's lining, and Lady Ashgrove's clocks are being auctioned for charity.",
+    },
+    {
+      culprit: "dusty",
+      clues: {
+        bandstand: "The velvet stand is empty, and the floor around it is dusted with fine red grit. Mars sand. It crunches underfoot all the way to the side door.",
+        coatcheck: GALA_COATCHECK_EARLY,
+        hatch: GALA_HATCH_BAND,
+        booth: GALA_BOOTH,
+        desk: "The Voyages clerk shut the desk at 11:05 PM, not half past. \"Quietest close I've had. Nobody argued with me tonight, hunter. Nobody at all.\"",
+        luggage: "The crate stencilled RACING FUEL on the luggage cart is far too light to hold fuel, and it rattles like a tin of coins. The tag: Morning shuttle, Ares Valley. KEEP UPRIGHT.",
+      },
+      testimony: {
+        vela: GALA_VELA,
+        dusty: {
+          night: {
+            text: "At the Voyages desk, arguing about my fuel crate till they shut at half past eleven. Then I sat on that crate till midnight so nobody'd touch it.",
+            caughtBy: ["desk", "luggage"],
+            breakthrough: "Dusty scuffs a boot. \"Okay, the desk was shut. I was out back with the crate. Somebody's got to load it.\" A crate of fuel doesn't rattle like a strongbox full of coins.",
+          },
+          crate: { text: "It's fuel. Premium. Light premium. New formula. Don't shake it." },
+        },
+        lune: {
+          night: { text: "Twelve numbers without a pause, and my baton never rested. The dancers will tell you. So will my shirt." },
+          stand: { text: "The stand? Someone tracked sand across my dance floor during the foxtrot. Red sand. Barbarians." },
+        },
+        ashgrove: {
+          night: { text: "I left at a quarter to twelve. My driver can tell you. Galas are tedious after the second speech." },
+          coat: { text: "Mink, darling, and vintage. I never let it out of my sight for long. Unlike some people's purses." },
+        },
+      },
+      fake: {
+        text: "A Quasar Videophone sales card, the corner torn off. On the back, in Madame Vela's purple ink: the strongbox's combination, and \"call me when it's done.\"",
+        frames: "vela",
+        contradictedBy: "booth",
+      },
+      outro: "The purse never made the Mars shuttle. Dusty is racing laps of the Lunar lock-up's exercise yard instead.",
+    },
+  ],
+};
+
+// The spots where the mole can't plant the false clue in this deal.
+export function protectedSpots(deal: PartyDeal): string[] {
+  const catches = deal.testimony[deal.culprit]?.night?.caughtBy ?? [];
+  return [deal.fake.contradictedBy, ...catches.slice(0, 1)];
+}

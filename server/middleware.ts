@@ -73,6 +73,29 @@ export const arcadeLimiter = rateLimit({
   },
 });
 
+// The mole bounty's turns, votes and lobby. Five hunters on one Wi-Fi share an address.
+export const partyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 150,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (_req: Request, res: Response) => {
+    res.status(429).json({ error: "Easy there, hunter. Too many moves. Try again in a few minutes." });
+  },
+});
+
+// Making and joining parties: only refusals count, so guessing invite codes stops fast.
+export const partyJoinLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  handler: (_req: Request, res: Response) => {
+    res.status(429).json({ error: "Too many tries. Wait a few minutes before joining again." });
+  },
+});
+
 declare module "http" {
   interface IncomingMessage {
     visitorId?: string;

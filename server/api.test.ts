@@ -31,9 +31,9 @@ before(async () => {
   server = createServer(app);
   registerRoutes(app);
   // The suite plays many more bounties than one visitor would in 15 minutes.
-  const { gameLimiter, clueLimiter, apiLimiter, codeLimiter, arcadeLimiter } = await import("./middleware.js");
+  const { gameLimiter, clueLimiter, apiLimiter, codeLimiter, arcadeLimiter, partyLimiter, partyJoinLimiter } = await import("./middleware.js");
   resetLimits = () => {
-    for (const limiter of [gameLimiter, clueLimiter, apiLimiter, codeLimiter, arcadeLimiter]) limiter.resetKey("127.0.0.1");
+    for (const limiter of [gameLimiter, clueLimiter, apiLimiter, codeLimiter, arcadeLimiter, partyLimiter, partyJoinLimiter]) limiter.resetKey("127.0.0.1");
   };
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
