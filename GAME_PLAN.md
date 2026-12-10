@@ -91,9 +91,9 @@ missing lines like the others.
 | 3. The Sterling Legacy | The story hook (below), map fragments earned from bounties, a community tracker showing how close everyone is | **Built** — Aurora's broadcast (first Bounty Office visit, replay on the desk radio), a 12-piece star map with fragment I from the Heart of Luna, and the community count. Player-facing counts say "N of 5 on this chart"; sectors VI–XII stay blank. |
 | 4. Puzzles & RPG | Puzzles inside investigations (safes, circuits, coded telegrams, star charts), an inventory of found items used elsewhere, hunter rank, gadgets that help with puzzles, and conversations with suspects | **Started** — puzzles: coded telegram + decoder dial (Mars), combination lock from torn-note scraps (Venus), questioning suspects and catching lies with evidence (all five cases since 2026-11-07: the culprit's lie must be caught before naming on Mars, Venus, Saturn and Neptune, and is optional on Luna; Lady Ashgrove's and Captain Brine's lies are optional red herrings; a caught lie counts as proof; Saturn and Neptune need two pieces of evidence, one for each of two questions; the new lines are text-only until they are voiced), finding a hiding place on a sea chart (Neptune); a satchel of items kept between bounties (the Brass Orrery Key opens the receipt lock on Aurelia's contracts board), and hunter rank (Greenhorn → Legend of the Spaceways; clearing the five live contracts reads as Act I charted). A collected contract replays from an empty notebook, Venus (lock combination) and Neptune (hiding place) move to a new answer on each replay, and Luna's replay re-deals the culprit (Dr. Gearhart framing Cookie; his duel shows his portrait as a wanted poster until pose art exists); it does not pay again and does not change the Clean Case seal. Saturn cannot be named until Tuttle's own lie is caught, and the notebook stays shut until the server agrees. The guestbook recording stays silent until it matches the new line |
 | 5. More worlds | Tomorrowland-style planets: Mars ("Rustlers of the Red Sands"), Venus ("The Venus Fog Phantom"), each with scenes, puzzles, a fragment and a showdown | **Mars, Venus, Saturn and Neptune built** (800 CR / II, 1,200 CR / III, 1,600 CR / IV, 2,000 CR / V; Neptune's art made and the bounty released 2026-09-29) |
-| 6. Deeper gear | Suits (**live**: red/teal/gold, worn in the office and in showdowns), weapons that change showdowns, gadgets, ship paint | **Started** — the Red Bandana (2,050 CR) forgives one jumpy draw and does not widen the window. The full Outfitters now costs the 6,100 CR the five contracts pay. Ray-gun and holster add draw time in every showdown; in a Standoff (phase 8) the ray-gun also deals a fifth card and the holster plays first. |
+| 6. Deeper gear | Suits (**live**: red/teal/gold, worn in the office and in showdowns), weapons that change showdowns, gadgets, ship paint | **Started** — the Red Bandana (2,050 CR) forgives one jumpy draw and does not widen the window. The full Outfitters now costs the 6,100 CR the five contracts pay. Ray-gun and holster add draw time in every showdown; in a Standoff (phase 8) the ray-gun also deals a fifth card, the holster plays first, and the bandana forgives one costly card. |
 | 7. Co-op | Team up with friends on a bounty (shared clues, split reward) | Planned as the mole bounty (phase 8, step 3): played in turns, not live |
-| 8. The Standoff | A card duel between naming the culprit and the quick-draw: the hunter's deck is their notebook (see "The Standoff" below) | **Step 1 built** (2026-11-15): replays of the Heart of Luna only. Step 2 (every case, re-dealt villain decks, one twist per case) and step 3 (the mole bounty, which is phase 7's co-op played in turns) wait for the owner's play-test. |
+| 8. The Standoff | A card duel between naming the culprit and the quick-draw: the hunter's deck is their notebook (see "The Standoff" below) | **Steps 1 and 2 built** (2026-11-15, 2026-12-10): replays of every case, villain decks dealt from pools, one twist per case, Bluffs, the bandana take-back. Step 3 (the mole bounty, which is phase 7's co-op played in turns) is next in the build plan. |
 | 9. Arcade | A separate run-and-gun boss mode with its own start-menu button: each case's villain becomes a boss once that case is closed. Score only, with its own top-scores board; credits still come only from cases | **Planned** (owner, 2026-12-10). Phaser 4, loaded only on the arcade page; playable upright on a phone |
 
 ## The Standoff (owner's direction, 2026-11-13 to 2026-11-15)
@@ -107,22 +107,34 @@ free of action combat.)
 **Step 1 (built): Luna replays.** After naming the culprit on a replay of the Heart of
 Luna, the hunter plays cards against them before the quick-draw.
 
-- The hunter's cards: each clue found is an Evidence card, a caught lie is a Gotcha, and
-  everyone holds three basics (Stare Down, Steady Hand, Tip of the Hat). Hand of four,
-  draw one after each play.
-- The culprit plays five cards face up, one a turn: Alibi, Bluster, Alibi, Bluster,
-  Alibi. An Alibi's wording hints at the clue that contradicts it.
+- The hunter's cards: each clue found is an Evidence card, the culprit's own caught lie is
+  a Gotcha, anyone else's caught lie is a Bluff, and everyone holds three basics (Stare
+  Down, Steady Hand, Tip of the Hat). Hand of four, draw one after each play.
+- The culprit plays five cards, one a turn: Alibi, Bluster, Alibi, Bluster, Alibi, dealt
+  from a larger pool (about five Alibis and four Bluster per case variant), so a replay
+  meets different lines. An Alibi's wording hints at the clue that contradicts it.
 - Nerve 5, Composure 3. Against an Alibi: the right Evidence is Nerve −2, a Gotcha is
   Nerve −3, anything else costs 1 Composure. Against Bluster: Stare Down or a Gotcha is
   Nerve −1, Steady Hand wins back 1 Composure, Tip of the Hat draws 2 more, Evidence
-  costs 1 Composure.
+  costs 1 Composure. A Bluff works like a Stare Down: Nerve −1 against Bluster, a free
+  jab before the culprit speaks, and 1 Composure lost against an Alibi.
 - How it ends changes the draw window: Nerve broken +200 ms, cards run out with neither
   broken no change, Composure broken −100 ms (never below 400 ms). Losing never blocks
   the draw (owner's call).
 - Gear: the Lucky Ray-Gun deals a fifth card; the Hair-Trigger Holster gets a free card
-  before the culprit speaks. The Red Bandana's take-back is not built yet.
-- A first play of Luna and every other case are unchanged (owner's call). First replay
-  is Gearhart's deck, the next is Cookie's.
+  before the culprit speaks; the Red Bandana forgives the first card that would cost
+  Composure (nothing lost, the card goes back to the hand, the culprit's next card comes up).
+- One twist per case, from its own puzzle (step 2, built 2026-12-10):
+  - Moon: none; its variety is the pool. First replay is Gearhart's pool, the next Cookie's.
+  - Mars: Quill answers in coded telegrams. Each Standoff picks a cipher; the decoder ring
+    dial on the card reads it, and stays set for his later cards.
+  - Venus: fog lies over the culprit's second to fourth cards. Cards drawn then land face
+    down; they can be played blind and turn up when the fog lifts.
+  - Saturn: most of Tuttle's alibis make two claims. Break each with its own clue (either
+    order, Nerve −1 then −2); his own caught lie breaks both.
+  - Neptune: one of Coralie's five cards is played face down, and turns over when a card
+    is played into it.
+- Every first play is unchanged (owner's call): the Standoff runs on replays only.
 - An Alibi states one or two facts that can be checked, and every clue whose own words
   say otherwise must break it (`brokenBy`): a hunter is never punished for a right answer.
   A clue that only points at the culprit, without speaking to those facts, does not.
@@ -137,10 +149,10 @@ shot, so the wider or narrower window is felt by honest players but could be dod
 tampering with the browser. Acceptable while the Standoff is only on replays, which pay
 nothing. Revisit before it reaches first plays.
 
-**Step 2 (not started).** Villain decks become larger pools dealt differently each
-replay; the Standoff reaches all five cases with one twist each (Mars coded cards, Venus
-fog over the hand, Saturn two-card alibis, Neptune a hidden villain card); Bluff cards
-from the optional red-herring lies; the bandana take-back.
+**Step 2 (built 2026-12-10).** Villain decks are larger pools dealt differently each
+replay; the Standoff reaches all five cases with one twist each (above); Bluff cards from
+the optional red-herring lies; the bandana take-back. The Bluff numbers are starting
+values for the owner's play-test.
 
 **Step 3 (not started).** The mole bounty: 3 to 5 hunters share a notebook, the server
 secretly makes one the mole, who can plant a false clue and slip a bad card into the
@@ -515,7 +527,7 @@ style reference; sources in the Drive folder.
 - **Act I spends what it pays.** Five live contracts pay 6,100 credits, and
   the full Outfitters costs 6,100. A hunter who buys everything finishes at
   zero. Replay does not pay again. The ray-gun and holster add draw time.
-  The Red Bandana forgives one early shot and does not change the painting.
+  The Red Bandana forgives one early shot (and, in a Standoff, one costly card) and does not change the painting.
 
 ## Hosting (2026-09-29)
 

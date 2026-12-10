@@ -46,6 +46,7 @@ Message 5 was answered: no local session is needed. Nano Banana 3 (`gemini-nano-
 
 ### Delivered
 
+- 2, Standoff step 2: every case's replay now ends in the card duel. Villain decks are dealt from pools (three Alibis and two Bluster from about nine cards), so a replay meets different lines. One twist per case: Mars lines in code read with the decoder ring dial; Venus fog lays newly drawn cards face down until it lifts; Saturn's two-part alibis need a clue for each claim; Neptune keeps one card face down. Other people's caught lies are Bluff cards, and the Red Bandana forgives the first card that would cost Composure. First plays are unchanged. Checked: 81 tests pass, build passes, and each case's replay was played through in a browser at phone size (desktop layout checked on the opening card).
 - 1, the new opening: on `main` at 363916a (radio intro, start menu with the jobs badge and Guild Wire ticker, hunter's license with "Bring your hunter here", how to play). CI and the Vercel deploy passed, and the live site shows the radio gate. PR #26 was closed as superseded. Until the host lines are recorded, the opening runs on reading time.
 
 ### Open questions for the owner

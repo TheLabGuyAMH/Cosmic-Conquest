@@ -35,7 +35,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: "suit-red", name: "Pulp Red Suit", price: 150, description: "Loud, proud, and visible from orbit." },
   { id: "suit-teal", name: "Atomic Teal Suit", price: 150, description: "Cool as the far side of the Moon." },
   { id: "suit-gold", name: "Gold Rush Suit", price: 250, description: "For hunters who want the whole saloon to know they've arrived." },
-  { id: "bandana", name: "Red Bandana", price: 2050, description: "A red bandana with a gold star, knotted at the collar. In a showdown it forgives one jumpy draw. The painting does not change, and it does not buy extra time." },
+  { id: "bandana", name: "Red Bandana", price: 2050, description: "A red bandana with a gold star, knotted at the collar. In a showdown it forgives one jumpy draw, and in a Standoff the first card that would cost you Composure. The painting does not change, and it does not buy extra time." },
 ];
 
 // Only items that can actually be bought right now

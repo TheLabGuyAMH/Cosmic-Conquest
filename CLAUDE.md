@@ -52,12 +52,15 @@ npm run build
   served by `/api/art/showdown/:bounty` only after a correct accusation (a public file
   named after a suspect would reveal the culprit by existing; a test checks this).
 - The Standoff (the card duel between naming the culprit and the quick-draw): rules in
-  `server/standoff.ts` (pure functions, no database), the villains' decks and which clue
-  breaks each alibi (`brokenBy`) in `server/bounties.ts` (`STANDOFF_DECKS`), state in the
-  `standoffs` table. The browser only ever gets `viewOf(state)`: the face-up card, never
-  the deck or `brokenBy` (tests check this). `standoffApplies(bountyId, run)` is the one
-  gate: today only replays of `heart-of-luna`. The result changes the draw window through
-  `duelWindowMs` (shared), used by the duel screen and by `/shot`.
+  `server/standoff.ts` (pure functions, no database), the villains' pools, which clue
+  breaks each alibi (`brokenBy`, and `andBrokenBy` for a two-part alibi's second claim)
+  and each case's twist (`STANDOFF_TWISTS`) in `server/bounties.ts` (`STANDOFF_DECKS`),
+  state in the `standoffs` table. The browser only ever gets `viewOf(state)`: the face-up
+  card, never the deck, `brokenBy`, a face-down card, a fogged card or the cipher key
+  (tests check this). A card face down in the fog is played by its place in the hand
+  (`slot`); by name it is refused. `standoffApplies(bountyId, run)` is the one gate: every
+  case's replays (run 1 and later), never a first play. The result changes the draw window
+  through `duelWindowMs` (shared), used by the duel screen and by `/shot`.
 - Public feeds and errors: `/api/postcards`, `/api/predictions` and `/api/menu-items`
   return their newest `FEED_LIMIT` entries (`shared/game.ts`; the voted two are then put
   most-voted first), and pages re-read them every `FEED_REFRESH_MS`. A route's own
