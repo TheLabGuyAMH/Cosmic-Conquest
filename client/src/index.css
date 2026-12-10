@@ -1362,7 +1362,7 @@
     padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 1rem calc(4.75rem + env(safe-area-inset-bottom, 0px));
   }
   .menu-cover-art {
-    width: min(100%, calc(60svh * 2 / 3));
+    width: 100%;
     aspect-ratio: 2 / 3;
     border-radius: 6px;
     box-shadow: 0 24px 60px hsl(0 0% 0% / 0.6);
@@ -1375,8 +1375,8 @@
   .menu-welcome { font-size: 0.95rem; color: hsl(45 80% 62%); }
   .menu-tagline { margin-top: 0.3rem; font-size: 0.75rem; color: hsl(38 20% 55%); }
   /* The jobs count rides the cover's corner like a price flash */
-  .menu-cover { position: relative; }
-  .menu-badge { position: absolute; top: -10px; right: -10px; width: 58px; height: 58px; z-index: 2; transform: rotate(8deg); }
+  .menu-cover { position: relative; width: min(100%, calc(60svh * 2 / 3)); }
+  .menu-badge { position: absolute; top: -8px; right: -6px; width: 58px; height: 58px; z-index: 2; transform: rotate(8deg); }
   button.menu-badge { cursor: pointer; }
   .menu-ticker { margin-top: 0.85rem; max-width: min(100%, 24rem); }
   .menu-ticker-error { margin-top: 0.85rem; font-size: 0.75rem; color: hsl(0 65% 70%); text-align: center; }

@@ -25,7 +25,7 @@ are charted, and sectors VI–XII stay blank.
 - **Hero:** one main character whose face is always hidden behind a mirrored
   helmet visor. Players make them their own with suits, bandanas, hats and
   weapons.
-- **Social:** the Voyages posters and Captain Cosmo react to the cases a hunter has closed; a public leaderboard and the Guild Wire (the hub ticker shows real hunters closing cases beside world arrivals) now; co-op bounties with friends later.
+- **Social:** the Voyages posters and Captain Cosmo react to the cases a hunter has closed; a public leaderboard and the Guild Wire (the start menu's ticker shows real hunters closing cases beside world arrivals) now; co-op bounties with friends later.
 
 ## The core loop
 
@@ -51,8 +51,12 @@ intro; the announcer does the *game* intro.
 2. **The announcer's intro** (first launch only, skippable): the radio tunes in,
    then the "Sterling Atomic presents... Cosmic Conquest!" title card and the
    tagline.
-3. **Start menu:** the magazine cover, **Start** (or **Continue** with "Welcome
-   back" for a returning hunter), **How to play** and **Top hunters**.
+3. **Start menu:** the magazine cover with the open-jobs badge in its corner, the
+   ticker (world arrivals and the Guild Wire), **Start** (or **Continue** with
+   "Welcome back" and the hunter's rank, credits and chart for a returning hunter),
+   **How to play** and **Top hunters**. A new device also gets "Played on another
+   device? Bring your hunter here", which takes a hunter code before any name is
+   signed (also under the license).
 4. **Meet your hunter:** Start opens a Bounty Hunter's License. The player signs
    their name (their name on the leaderboard) and it gets stamped "Licensed".
    "Back" (or the phone's back button) returns to the menu from here on; a player
@@ -62,10 +66,14 @@ intro; the announcer does the *game* intro.
 6. **How to play:** seven picture panels the announcer reads (take a job, search,
    puzzles, name the culprit, the quick-draw, credits and the star map, your first
    job). Skippable; also on the start menu.
-7. **Bounty Office:** the first job carries a "Start here" tag. The broadcast
+7. **Bounty Office:** the first open contract carries a "Start here" tag
+   (contracts open in order). The broadcast
    doesn't play again (the radio on the desk still replays it).
 
-Players who already chose a name or solved a case go straight to Continue. The
+Players who already chose a name, or have credits, a case, gear or an item, go
+straight to Continue (the same test the server uses before replacing a hunter).
+The announcer's lines are text until the owner signs off their words and they are
+recorded; the opening waits for reading time instead. The
 three old places now live in the Bounty Office under **Around town** ("Off duty?
 Have a look around between jobs."); each has a way back to the office.
 
