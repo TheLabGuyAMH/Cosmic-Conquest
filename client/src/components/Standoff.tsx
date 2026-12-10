@@ -4,12 +4,16 @@ import { Sheet } from "@/components/Sheet";
 import { errorMessage, playStandoffCard } from "@/lib/game";
 import {
   STANDOFF_BASICS,
+  STANDOFF_BLUFF_RULE,
   STANDOFF_COMPOSURE,
   STANDOFF_NERVE,
+  shiftLetters,
   type StandoffBasicId,
   type StandoffCardKind,
+  type StandoffHandCard,
   type StandoffOutcome,
   type StandoffPlay,
+  type StandoffVillainCard,
   type StandoffView,
 } from "@shared/game";
 
@@ -18,42 +22,58 @@ import {
 
 type Entry = { id: string; label: string; text: string };
 
-const KIND_NAME: Record<StandoffCardKind, string> = { evidence: "Evidence", gotcha: "Gotcha", basic: "Basic" };
-// The same three inks as the spines on the cards
-const KIND_TONE: Record<StandoffCardKind, { tone: string; title?: string }> = {
+const KIND_NAME: Record<StandoffCardKind | "fogged", string> = { evidence: "Evidence", gotcha: "Gotcha", bluff: "Bluff", basic: "Basic", fogged: "Face down" };
+// The same inks as the spines on the cards
+const KIND_TONE: Record<StandoffCardKind | "fogged", { tone: string; title?: string }> = {
   evidence: { tone: "hsl(195 65% 38%)" },
   gotcha: { tone: "hsl(45 80% 52%)", title: "hsl(25 40% 12%)" },
+  bluff: { tone: "hsl(280 32% 42%)" },
   basic: { tone: "hsl(0 72% 48%)" },
+  fogged: { tone: "hsl(210 12% 46%)" },
 };
 
-// A hand card's face: the notebook entry it came from, or a basic card's rule.
-function faceOf(card: { id: string; kind: StandoffCardKind }, entries: Entry[]): { title: string; text: string } {
+// A hand card's face: the notebook entry it came from, a basic card's rule, or nothing
+// at all for a card face down in the fog.
+function faceOf(card: StandoffHandCard, entries: Entry[]): { title: string; text: string } {
+  if (card.kind === "fogged") return { title: "Lost in the fog", text: "You drew this card in the fog and can't see it. Play it blind, or wait for the fog to lift." };
   if (card.kind === "basic") {
     const basic = STANDOFF_BASICS[card.id as StandoffBasicId];
     return { title: basic?.name ?? card.id, text: basic?.rule ?? "" };
   }
   const entry = entries.find((e) => e.id === card.id);
-  return { title: (entry?.label ?? card.id).replace(/^Breakthrough: /, ""), text: entry?.text ?? "" };
+  const title = (entry?.label ?? card.id).replace(/^Breakthrough: /, "");
+  const text = entry?.text ?? "";
+  return { title, text: card.kind === "bluff" ? `${text}\n\n${STANDOFF_BLUFF_RULE}` : text };
 }
 
 const minus = (n: number) => `−${Math.abs(n)}`;
+const KIND_WORD = { alibi: "an Alibi", bluster: "Bluster" } as const;
 
 // What the last card did, in a line.
 function lastLine(last: StandoffPlay): string {
   const nerve = last.nerve < 0 ? ` Nerve ${minus(last.nerve)}.` : "";
   const composure = last.composure < 0 ? ` Composure ${minus(last.composure)}.` : last.composure > 0 ? ` Composure +${last.composure}.` : "";
+  // A Standoff saved before cards carried their kind: a caught lie is the only card that hits this hard
+  const kind = last.kind ?? (last.card in STANDOFF_BASICS ? "basic" : last.nerve <= -3 ? "gotcha" : "evidence");
+  if (last.forgiven) return "Your red bandana steadies you. No Composure lost, and the card goes back in your hand.";
   if (last.against === "opening") return last.hit ? `A jab before they can speak.${nerve}` : "You set that card aside and take another.";
   if (last.against === "alibi") {
-    if (!last.hit) return `That doesn't touch the alibi.${composure}`;
-    // Only a caught lie hits this hard
-    return last.nerve <= -3 ? `Their own lie breaks the alibi.${nerve}` : `That breaks the alibi.${nerve}`;
+    if (last.split) return `That knocks out half the alibi. The other half still stands.${nerve}`;
+    if (!last.hit) return kind === "bluff" ? `A bluff won't shake an alibi.${composure}` : `That doesn't touch the alibi.${composure}`;
+    return kind === "gotcha" ? `Their own lie breaks the alibi.${nerve}` : `That breaks the alibi.${nerve}`;
   }
   if (!last.hit) return `Bluster doesn't care about evidence.${composure}`;
-  // Evidence never answers Bluster, so a card that did and isn't a basic is a caught lie
-  if (!(last.card in STANDOFF_BASICS)) return `You throw their own lie back at them.${nerve}`;
+  if (kind === "gotcha") return `You throw their own lie back at them.${nerve}`;
+  if (kind === "bluff") return `You bluff right back.${nerve}`;
   if (last.card === "steady-hand") return `You let it roll off you.${composure || " Composure is already full."}`;
   if (last.card === "tip-of-the-hat") return "You tip your hat and take two more cards.";
   return `You stare it down.${nerve}`;
+}
+
+// The words on the villain's face-up card, read through the decoder ring where they're in code.
+function wordsOf(villain: StandoffVillainCard, dial: number): string {
+  if (villain.kind === "hidden") return "";
+  return villain.coded ? shiftLetters(villain.text, -dial) : villain.text;
 }
 
 const VERDICT: Record<StandoffOutcome, { title: string; line: (name: string) => string }> = {
@@ -96,8 +116,11 @@ export function Standoff({
   baseMs: number;
   onDone: () => void;
 }) {
-  const [selected, setSelected] = useState<string | null>(null);
+  // The place in the hand of the card picked (a card face down in the fog has no name)
+  const [selected, setSelected] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
+  // The decoder ring's setting. It stays put between cards: once the code is cracked, it reads.
+  const [dial, setDial] = useState(0);
   const [error, setError] = useState<string | null>(null);
   // The accusation above was a long page; the cards start at the top of the screen,
   // and the keyboard starts at the heading.
@@ -121,18 +144,23 @@ export function Standoff({
   // (Escape closes the sheet and hands focus back to the card).
   const playRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (selected) playRef.current?.focus({ preventScroll: true });
+    if (selected !== null) playRef.current?.focus({ preventScroll: true });
   }, [selected]);
 
-  const picked = view.hand.find((c) => c.id === selected) ?? null;
+  // A new turn deals a new hand: nothing stays picked.
+  useEffect(() => setSelected(null), [view.turn]);
+
+  const picked = selected === null ? null : view.hand[selected] ?? null;
   const pickedFace = picked ? faceOf(picked, entries) : null;
+  const cardTestId = (card: StandoffHandCard, slot: number) =>
+    card.kind === "fogged" ? `button-standoff-card-fogged-${slot}` : `button-standoff-card-${card.id}`;
 
   const play = async () => {
-    if (!picked || pending) return;
+    if (selected === null || !picked || pending) return;
     setPending(true);
     setError(null);
     try {
-      await playStandoffCard(bountyId, picked.id, view.turn);
+      await playStandoffCard(bountyId, selected, view.turn);
       setSelected(null);
     } catch (err) {
       setError(`That card didn't reach the table: ${errorMessage(err)}`);
@@ -169,6 +197,11 @@ export function Standoff({
       <p ref={lastRef} tabIndex={-1} className="standoff-last text-sm text-center" role="status" aria-live="polite" data-testid="text-standoff-last">
         {view.last ? lastLine(view.last) : ""}
       </p>
+      {view.last?.revealed && (
+        <p className="standoff-revealed text-sm text-center" data-testid="text-standoff-revealed">
+          The face-down card was {KIND_WORD[view.last.revealed.kind]}: {view.last.revealed.text}
+        </p>
+      )}
 
       {verdict ? (
         <div className="comic-panel bg-[hsl(38,35%,90%)] p-4 animate-slide-up" style={{ color: "hsl(25,40%,15%)" }} data-testid="panel-standoff-result">
@@ -183,31 +216,7 @@ export function Standoff({
           </button>
         </div>
       ) : (
-        <div key={`${view.round}-${view.opening ? "open" : "said"}`} className="standoff-said animate-slide-up" data-testid="panel-standoff-villain-card" data-kind={view.villain?.kind ?? "opening"}>
-          {view.villain ? (
-            <>
-              <span className={`standoff-stamp ${view.villain.kind === "bluster" ? "is-bluster" : ""}`}>
-                {view.villain.kind === "alibi" ? "Alibi" : "Bluster"}
-              </span>
-              <p className="standoff-words">{view.villain.text}</p>
-              <p className="marker-text text-xs mt-2 text-[hsl(25,15%,38%)]">
-                {view.villain.kind === "alibi"
-                  ? "Needs the clue that contradicts it, or a lie you caught."
-                  : "Clues are no use. Needs a basic card, or a lie you caught."}
-              </p>
-            </>
-          ) : (
-            <>
-              <span className="standoff-stamp is-opening">Your move</span>
-              <p className="standoff-words">
-                Your Hair-Trigger Holster gets a card on the table before {opponent} can speak.
-              </p>
-              <p className="marker-text text-xs mt-2 text-[hsl(25,15%,38%)]">
-                A Stare Down or a lie you caught lands a jab. Any other card is swapped for a new one.
-              </p>
-            </>
-          )}
-        </div>
+        <VillainCard view={view} opponent={opponent} dial={dial} setDial={setDial} />
       )}
 
       {!view.outcome && (
@@ -218,22 +227,33 @@ export function Standoff({
               {view.deckLeft === 0 ? "No cards left to draw" : `${view.deckLeft} more in your notebook`}
             </span>
           </div>
+          {view.bandana && (
+            <p className="standoff-bandana marker-text text-xs" data-testid="text-standoff-bandana">
+              Red bandana: the first card that would cost you Composure costs nothing.
+            </p>
+          )}
+          {view.fog && (
+            <p className="standoff-fog marker-text text-xs" data-testid="text-standoff-fog">
+              Fog over the table. Cards you draw land face down until it lifts.
+            </p>
+          )}
 
           <div className="standoff-hand" role="group" aria-label="Your hand">
-            {view.hand.map((card) => {
+            {view.hand.map((card, slot) => {
               const face = faceOf(card, entries);
               return (
                 <button
-                  key={card.id}
+                  key={card.id ?? `fogged-${slot}`}
                   className={`standoff-card is-${card.kind}`}
-                  aria-pressed={card.id === selected}
+                  aria-pressed={slot === selected}
                   disabled={pending}
                   onClick={() => {
-                    setSelected(card.id === selected ? null : card.id);
+                    setSelected(slot === selected ? null : slot);
                     setError(null);
                   }}
-                  data-testid={`button-standoff-card-${card.id}`}
+                  data-testid={cardTestId(card, slot)}
                   data-kind={card.kind}
+                  data-slot={slot}
                 >
                   <span className="standoff-card-kind">{KIND_NAME[card.kind]}</span>
                   <span className="standoff-card-title">{face.title}</span>
@@ -255,13 +275,19 @@ export function Standoff({
               tone={KIND_TONE[picked.kind].tone}
               titleColor={KIND_TONE[picked.kind].title}
               testId="sheet-standoff-card"
-              returnFocusTo={`button-standoff-card-${picked.id}`}
+              returnFocusTo={cardTestId(picked, selected!)}
             >
-              <p className="text-sm leading-relaxed" data-testid="text-standoff-card">{pickedFace.text}</p>
+              <p className="text-sm leading-relaxed whitespace-pre-line" data-testid="text-standoff-card">{pickedFace.text}</p>
               {view.villain && (
                 // On a small phone this sheet covers the table, so their words come along
                 <p className="standoff-against" data-testid="text-standoff-against">
-                  <strong>Against their {view.villain.kind === "alibi" ? "Alibi" : "Bluster"}:</strong> {view.villain.text}
+                  {view.villain.kind === "hidden" ? (
+                    <strong>Against a card face down.</strong>
+                  ) : (
+                    <>
+                      <strong>Against their {view.villain.kind === "alibi" ? "Alibi" : "Bluster"}:</strong> {wordsOf(view.villain, dial)}
+                    </>
+                  )}
                 </p>
               )}
               {/* Stays at the foot of the sheet however long the card's words run */}
@@ -284,5 +310,57 @@ export function Standoff({
         </>
       )}
     </section>
+  );
+}
+
+// The villain's face-up card: what they said, stamped with its kind; a card face down; or,
+// before a Holster's free play, the hunter's move. Coded words come with a decoder dial.
+function VillainCard({ view, opponent, dial, setDial }: { view: StandoffView; opponent: string; dial: number; setDial: (fn: (d: number) => number) => void }) {
+  const villain = view.villain;
+  const key = `${view.round}-${view.opening ? "open" : "said"}-${villain && "twoPart" in villain ? villain.twoPart?.broken : ""}`;
+  if (!villain) {
+    return (
+      <div key={key} className="standoff-said animate-slide-up" data-testid="panel-standoff-villain-card" data-kind="opening">
+        <span className="standoff-stamp is-opening">Your move</span>
+        <p className="standoff-words">Your Hair-Trigger Holster gets a card on the table before {opponent} can speak.</p>
+        <p className="marker-text text-xs mt-2 text-[hsl(25,15%,38%)]">A Stare Down or a lie you caught lands a jab. Any other card is swapped for a new one.</p>
+      </div>
+    );
+  }
+  if (villain.kind === "hidden") {
+    return (
+      <div key={key} className="standoff-said is-hidden animate-slide-up" data-testid="panel-standoff-villain-card" data-kind="hidden">
+        <span className="standoff-stamp is-hidden">Face down</span>
+        <p className="standoff-words">{opponent} slides a card across the table and keeps a hand on it.</p>
+        <p className="marker-text text-xs mt-2 text-[hsl(25,15%,38%)]">It could be an Alibi or Bluster. You'll find out when you play into it.</p>
+      </div>
+    );
+  }
+  const twoPart = villain.kind === "alibi" ? villain.twoPart : undefined;
+  return (
+    <div key={key} className="standoff-said animate-slide-up" data-testid="panel-standoff-villain-card" data-kind={villain.kind}>
+      <span className={`standoff-stamp ${villain.kind === "bluster" ? "is-bluster" : ""}`}>
+        {villain.kind === "alibi" ? (twoPart ? "Two-part alibi" : "Alibi") : "Bluster"}
+      </span>
+      <p className={`standoff-words ${villain.coded ? "is-coded" : ""}`} data-testid="text-standoff-words">{wordsOf(villain, dial)}</p>
+      {villain.coded && (
+        <div className="flex flex-wrap items-center gap-3 mt-3" role="group" aria-label="Decoder ring">
+          <button className="retro-btn teal text-sm px-3" onClick={() => setDial((d) => (d + 25) % 26)} aria-label="Turn the decoder ring back" data-testid="button-standoff-dial-down">◀</button>
+          <span className="pulp-title text-lg w-20 text-center" data-testid="text-standoff-dial">Key {dial}</span>
+          <button className="retro-btn teal text-sm px-3" onClick={() => setDial((d) => (d + 1) % 26)} aria-label="Turn the decoder ring forward" data-testid="button-standoff-dial-up">▶</button>
+          <span className="marker-text text-xs text-[hsl(25,15%,38%)]">He answers in code. Turn your decoder ring until it reads.</span>
+        </div>
+      )}
+      {twoPart && (
+        <p className="standoff-claims marker-text text-xs mt-2" data-testid="text-standoff-two-part" data-broken={twoPart.broken}>
+          {twoPart.broken === 0 ? "Two claims in one. Break each with the clue that contradicts it." : "One claim broken. Break the other."}
+        </p>
+      )}
+      <p className="marker-text text-xs mt-2 text-[hsl(25,15%,38%)]">
+        {villain.kind === "alibi"
+          ? "Needs the clue that contradicts it, or their own lie you caught."
+          : "Clues are no use. Needs a basic card, or any lie you caught."}
+      </p>
+    </div>
   );
 }

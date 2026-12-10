@@ -188,6 +188,9 @@ const LUNA_GEARHART: Record<string, Partial<ClueSecret>> = {
 
 export const VARIANTS: Record<string, Record<string, Partial<ClueSecret>>[]> = {
   "heart-of-luna": [{}, LUNA_GEARHART],
+  // One variant each: a replay deals the villain's cards afresh, but the case reads the same.
+  "red-sands": [{}],
+  "saturn-orrery": [{}],
   "venus-fog": [{}, venusScraps(7, 3, 5), venusScraps(2, 9, 6)],
   "neptune-deep": [{}, NEPTUNE_BEACON_ROW, NEPTUNE_DOME],
 };
@@ -381,14 +384,29 @@ export const TESTIMONY: Record<string, Testimony> = {
 };
 
 // The Standoff: the culprit's cards in the duel between the accusation and the draw.
-// An Alibi falls to one of its `brokenBy` clues (or to any caught lie); Bluster needs a
-// basic card. Server-only: which clue breaks which alibi is an answer, and the cards
-// name the culprit. A card reaches the browser only when it is played.
+// An Alibi falls to one of its `brokenBy` clues (or to any of the culprit's own caught
+// lies); Bluster needs a basic card, a caught lie or a Bluff. A two-part alibi
+// (`andBrokenBy`) makes two claims: one clue from each list, in either order, breaks it.
+// Server-only: which clue breaks which alibi is an answer, and the cards name the culprit.
+// A card reaches the browser only when it is face up.
 export type VillainCard =
-  | { kind: "alibi"; text: string; brokenBy: readonly string[] }
+  | { kind: "alibi"; text: string; brokenBy: readonly string[]; andBrokenBy?: readonly string[] }
   | { kind: "bluster"; text: string };
 
-// One deck per variant of the case, at the same index as the clue words and the culprit.
+// Each case's own trick at the table, taken from its puzzle:
+// - coded: the culprit's lines are in a cipher; the decoder ring reads them (Mars).
+// - fog: while the fog is over the table, cards the hunter draws land face down (Venus).
+// - hidden: one of the culprit's cards is played face down (Neptune).
+// Saturn's two-part alibis are in its cards. The Moon has no trick: its variety is the pool.
+export type StandoffTwist = "coded" | "fog" | "hidden";
+export const STANDOFF_TWISTS: Record<string, StandoffTwist> = {
+  "red-sands": "coded",
+  "venus-fog": "fog",
+  "neptune-deep": "hidden",
+};
+
+// One pool per variant, at the same index as the clue words and the culprit. Each Standoff
+// deals three Alibis and two Bluster from it, so a replay meets different lines.
 //
 // Writing an Alibi: it states one or two facts that can be checked, and `brokenBy` lists
 // every clue of that variant whose own words say otherwise. No clue that says otherwise may be left
@@ -396,38 +414,144 @@ export type VillainCard =
 // without speaking to the fact the line claims, does not break it. Keep each line true to
 // what the culprit has already said when questioned (and, where the lie must be caught
 // before naming them, to what they then admitted). Recheck every Alibi against every clue
-// of its variant whenever either is reworded.
+// of its variant whenever either is reworded. A coded case's lines are in capitals, with
+// no apostrophes, because the cipher only turns the letters A to Z.
+const LUNA_COOKIE: readonly VillainCard[] = [
+  // The claim: nothing links the diner's kitchen and the dome. Malt syrup is on the
+  // dome's screws, moon dust is in his mixer and on his cap, and a man in a diner cap,
+  // smelling of fry oil, was let into the Expo. (Servo speaks to his hours, not to the dome.)
+  { kind: "alibi", text: "\"There's not one thing tying my kitchen to that dome, hunter. Not one.\"", brokenBy: ["dome", "mixer", "jukebox", "robot"] },
+  { kind: "bluster", text: "\"You want to accuse a working man on an empty stomach? Sit down. Have a burger. Think it over.\"" },
+  // The claim: his cap is where it always is. It was behind the jukebox, and one like
+  // it was on the Expo's late visitor.
+  { kind: "alibi", text: "\"My cap's on its hook in the kitchen, where it hangs every night. I haven't lost a cap in twenty years.\"", brokenBy: ["jukebox", "robot"] },
+  { kind: "bluster", text: "\"Twenty years I've fed this colony, hunter. Who are they going to believe? Me, or a drifter in a fishbowl?\"" },
+  // The claim: he worked today. Servo says he never came in.
+  { kind: "alibi", text: "\"I was at my grill today, same as every day. Does that sound like a guilty man to you?\"", brokenBy: ["servo"] },
+  // The claim: he never leaves early, and Servo would say so. Servo says he clocked out early.
+  { kind: "alibi", text: "\"Twenty years, and I have never once clocked out early. Ask Servo. Not once.\"", brokenBy: ["servo"] },
+  { kind: "bluster", text: "\"I've flipped burgers for mayors and moon miners alike. A drifter with a notebook doesn't scare me.\"" },
+  // The claim: his malt syrup never leaves the diner. It is on the dome's screws.
+  { kind: "alibi", text: "\"My malt syrup stays locked in my kitchen. Not one drop of it has ever left this diner.\"", brokenBy: ["dome"] },
+  { kind: "bluster", text: "\"Go on, write it in your little book. I'll still be making malts long after you've caught the last rocket home.\"" },
+];
+
+// Gearhart did it and framed Cookie. By now he has admitted wiping RB-9's tape
+// ("routine"), so his cards shrink that admission and point at the cook.
+const LUNA_GEARHART_CARDS: readonly VillainCard[] = [
+  // The claim: he wiped ten minutes. The tape is blank for twelve hours.
+  { kind: "alibi", text: "\"So I wiped a little tape. Ten minutes of an empty hall, a test loop. Hardly a crime, hunter.\"", brokenBy: ["robot"] },
+  { kind: "bluster", text: "\"Thirty years of patents, hunter, and you come at me with a notebook? Put it away before you embarrass yourself.\"" },
+  // The claims: the cap is the cook's, and the glitter is moon dust. The cap is new and
+  // machine-stitched; the glitter is gift-shop sparkle.
+  { kind: "alibi", text: "\"That is the cook's own cap behind the jukebox, and that is moon dust in his mixer. Explain those away.\"", brokenBy: ["jukebox", "mixer"] },
+  { kind: "bluster", text: "\"They gave a rock a dome and my butler a corner. You would understand, if you had ever built anything.\"" },
+  // The claims: he used the front door, and he kept away from the dome. He asked Servo
+  // about the service door; his robot oil is on the dome's screws.
+  { kind: "alibi", text: "\"I came in by the front door with my own key, saw to my butler, and left. I never went near that dome.\"", brokenBy: ["servo", "dome"] },
+  // The claim: he never goes into the diner. Servo sold him a coffee there at 11:48.
+  { kind: "alibi", text: "\"I haven't set foot in that greasy diner in years. The coffee alone would kill a man.\"", brokenBy: ["servo"] },
+  { kind: "bluster", text: "\"I designed half the machines in this Expo, hunter. Including the sign that told you where the exit is.\"" },
+  // The claim: the cap has lain there for weeks. It is brand new, still creased from the packet.
+  { kind: "alibi", text: "\"That cap has been lying behind the jukebox for weeks. Ask anyone who eats there.\"", brokenBy: ["jukebox"] },
+  { kind: "bluster", text: "\"Do you know what RB-9 cost? More than you will earn in a lifetime of chasing cooks.\"" },
+];
+
+// Quill did it. He has admitted staying late to see off the 2:10 to Phobos. He answers
+// in coded telegrams, in capitals.
+const MARS_QUILL: readonly VillainCard[] = [
+  // The claim: every crate holds Canned Sunshine. One holds a Rain-Maker, and the
+  // telegram says to crate them as Canned Sunshine.
+  { kind: "alibi", text: "EVERY CRATE ON THAT PLATFORM HOLDS CANNED SUNSHINE STOP CHECKED TWICE STAMPED ONCE STOP", brokenBy: ["crates", "telegram"] },
+  { kind: "bluster", text: "FORMS IN TRIPLICATE HUNTER STOP YOU HAVE NOT FILED A SINGLE ONE STOP" },
+  // The claim: nobody here writes in code. The telegram is in code (and he says so in code).
+  { kind: "alibi", text: "NOBODY ON MARS WRITES IN CODE STOP WHAT WOULD BE THE POINT STOP", brokenBy: ["telegram"] },
+  { kind: "bluster", text: "THE SYSTEM IS NEVER WRONG STOP THEREFORE I AM NEVER WRONG STOP" },
+  // The claim: a Rain-Maker cannot be moved without a crane. Its bolts were undone with a
+  // wrench and a freight dolly wheeled it off.
+  { kind: "alibi", text: "A RAIN MAKER IS BOLTED DOWN TIGHT STOP NO CLERK COULD SHIFT ONE WITHOUT A CRANE STOP", brokenBy: ["pad"] },
+  // The claim: his money came from an aunt, and no buyer paid him. The telegram he signed
+  // promises a Phobos buyer paying double.
+  { kind: "alibi", text: "MY AUNT ON PHOBOS LEFT ME THAT MONEY STOP NO BUYER EVER PAID ME A CENT STOP", brokenBy: ["telegram"] },
+  { kind: "bluster", text: "NINE THOUSAND MANIFESTS STAMPED STOP YOURS WILL BE NINE THOUSAND AND ONE STOP" },
+  // The claim: the dome's freight door stays shut all weekend. Dolly tracks run from the
+  // empty pad to that door.
+  { kind: "alibi", text: "THE DOME FREIGHT DOOR STAYS SEALED FROM FRIDAY SIX TO MONDAY STOP NOTHING ROLLS THROUGH IT STOP", brokenBy: ["pad"] },
+  { kind: "bluster", text: "ROOT BEER IS ON ME HUNTER STOP UNLESS YOU KEEP ASKING QUESTIONS STOP" },
+];
+
+// Vance did it. He has admitted slipping up to the terrace in the fog and coming back.
+// The same cards fit all three of the case's variants: none of them names a digit.
+const VENUS_VANCE: readonly VillainCard[] = [
+  // The claim: he never touched the fog schedule. His own logbook says he moved it.
+  { kind: "alibi", text: "\"I never laid a finger on that fog schedule, sweetheart. Not my department.\"", brokenBy: ["locker"] },
+  { kind: "bluster", text: "\"Folks who ask too many questions miss the last gondola down, hunter. Just a friendly word.\"" },
+  // The claim: nobody in uniform went near the front desk. The night clerk saw one of the
+  // uniforms leaning over it at 11:30.
+  { kind: "alibi", text: "\"Nobody in a uniform went near that front desk last night. I'd have heard about it.\"", brokenBy: ["keys"] },
+  { kind: "bluster", text: "\"Smile for the society pages, sweetheart. This is the closest you'll ever get to a famous man.\"" },
+  // The claim: the fog show ran at midnight. It was moved to 11:40: the fog log, the
+  // dimmed lights at 11:40, and his own logbook all say so.
+  { kind: "alibi", text: "\"That fog show ran at midnight, same as every night. Ask the good doctor.\"", brokenBy: ["fog-machine", "case", "locker"] },
+  // The claim: "Dock Control" only signs for the dock's machines. It signed the change to
+  // the resort's fog show.
+  { kind: "alibi", text: "\"Dock Control signs for the dock's machines, sweetheart. The resort's fog is somebody else's business.\"", brokenBy: ["fog-machine"] },
+  { kind: "bluster", text: "\"I've flown through a thousand fogs, hunter. You're just the first one that talks back.\"" },
+  // The claim: he came back down empty-handed. The Star was in his locker, with his logbook.
+  { kind: "alibi", text: "\"Up for the view and straight back down, sweetheart. Empty-handed both ways.\"", brokenBy: ["locker"] },
+  { kind: "bluster", text: "\"I've got a gondola leaving in five minutes, and you're standing on my dock.\"" },
+];
+
+// Tuttle did it. He has admitted the dome was shut and that he stepped out to the baggage
+// car "for some air". Most of his alibis make two claims, and each must be broken.
+const SATURN_TUTTLE: readonly VillainCard[] = [
+  // Two claims: the case was forced, and nothing from it is in his luggage. It was opened
+  // cleanly with its own key; his case bulges around something round and heavy.
+  { kind: "alibi", text: "\"Some brute forced the orrery's case, hunter, and nothing from it is anywhere near my luggage.\"", brokenBy: ["orrery"], andBrokenBy: ["luggage"] },
+  { kind: "bluster", text: "\"I have lectured on Saturn's rings at four universities. You could not find Saturn with a map and a lantern.\"" },
+  // Two claims: Lady Ashgrove was at the orrery at ten, and he was back under his dome by a
+  // quarter past. She never left her table; at a quarter past ten nobody was there.
+  { kind: "alibi", text: "\"I saw Lady Ashgrove at the orrery at ten o'clock, and I was back under my dome by a quarter past.\"", brokenBy: ["table"], andBrokenBy: ["galley", "guestbook"] },
+  { kind: "bluster", text: "\"Thirty years I have tended Aurora's machines, hunter. Thirty years. And this is my thanks.\"" },
+  // Two claims: nobody came up to the observatory, and the case was pried open. Lady
+  // Ashgrove signed its guestbook at 8:30 and Pip brought cocoa at 10:15; the case was
+  // opened with its own key.
+  { kind: "alibi", text: "\"Not a soul came up to my observatory all evening, and that orrery was pried open while we all slept.\"", brokenBy: ["galley", "guestbook"], andBrokenBy: ["orrery"] },
+  // One claim: his case is light. It bulges around something round and heavy.
+  { kind: "alibi", text: "\"My velvet case holds a few lecture slides. It's light as a feather. Lift it yourself.\"", brokenBy: ["luggage"] },
+  { kind: "bluster", text: "\"You'd accuse a professor on the word of a porter and a pawn ticket? Remarkable.\"" },
+  { kind: "bluster", text: "\"Do mind the orrery's glass on your way out. Some of us respect fine instruments.\"" },
+];
+
+// Coralie did it. She has admitted a midnight swim, without saying where. The same cards
+// fit all three variants: none of them names the square or the sonar's bearing.
+const NEPTUNE_CORALIE: readonly VillainCard[] = [
+  // The claim: she has never been aboard. Her sequinned mask and "C.F." are on board.
+  { kind: "alibi", text: "\"I've never set foot aboard the Tomorrow, darling. I've never even seen her up close.\"", brokenBy: ["chart"] },
+  { kind: "bluster", text: "\"I hold my breath for four minutes, twice nightly. I can certainly outlast you, darling.\"" },
+  // The claim: her tail has hung dry since the evening show. It is dripping seawater.
+  { kind: "alibi", text: "\"My tail has hung bone dry in my dressing room since the evening show.\"", brokenBy: ["stage-door"] },
+  { kind: "bluster", text: "\"You're dripping on my costume, hunter. Do you know what sequins cost on Neptune?\"" },
+  // The claim: she cares nothing for Aurora's fortune. Her book is dog-eared, and her note
+  // aboard the sub is about the map.
+  { kind: "alibi", text: "\"Aurora's silly fortune? I haven't the faintest interest in it, darling.\"", brokenBy: ["stage-door", "chart"] },
+  // The claim: the thief went past the Beacon. Nothing else came into its light all night.
+  { kind: "alibi", text: "\"Whoever took that sub sailed right out past the Beacon, bold as brass. Ask the keeper.\"", brokenBy: ["beacon"] },
+  { kind: "bluster", text: "\"Every mermaid in the Aquacade has a secret, darling. Mine is that you bore me.\"" },
+  // The claim: the sub was gone before midnight. Sonar heard it leave the Pen at 2:12.
+  { kind: "alibi", text: "\"That sub slipped her moorings before midnight, darling. Everyone at the Pen says so.\"", brokenBy: ["sonar"] },
+  { kind: "bluster", text: "\"Smile, darling. The audience is watching, and you're losing.\"" },
+];
+
 export const STANDOFF_DECKS: Record<string, (readonly VillainCard[] | undefined)[]> = {
-  "heart-of-luna": [
-    // Cookie did it.
-    [
-      // The claim: nothing links the diner's kitchen and the dome. Malt syrup is on the
-      // dome's screws, moon dust is in his mixer and on his cap, and a man in a diner cap,
-      // smelling of fry oil, was let into the Expo. (Servo speaks to his hours, not to the dome.)
-      { kind: "alibi", text: "\"There's not one thing tying my kitchen to that dome, hunter. Not one.\"", brokenBy: ["dome", "mixer", "jukebox", "robot"] },
-      { kind: "bluster", text: "\"You want to accuse a working man on an empty stomach? Sit down. Have a burger. Think it over.\"" },
-      // The claim: his cap is where it always is. It was behind the jukebox, and one like
-      // it was on the Expo's late visitor.
-      { kind: "alibi", text: "\"My cap's on its hook in the kitchen, where it hangs every night. I haven't lost a cap in twenty years.\"", brokenBy: ["jukebox", "robot"] },
-      { kind: "bluster", text: "\"Twenty years I've fed this colony, hunter. Who are they going to believe? Me, or a drifter in a fishbowl?\"" },
-      // The claim: he worked today. Servo says he never came in.
-      { kind: "alibi", text: "\"I was at my grill today, same as every day. Does that sound like a guilty man to you?\"", brokenBy: ["servo"] },
-    ],
-    // Gearhart did it and framed Cookie. By now he has admitted wiping RB-9's tape
-    // ("routine"), so his cards shrink that admission and point at the cook.
-    [
-      // The claim: he wiped ten minutes. The tape is blank for twelve hours.
-      { kind: "alibi", text: "\"So I wiped a little tape. Ten minutes of an empty hall, a test loop. Hardly a crime, hunter.\"", brokenBy: ["robot"] },
-      { kind: "bluster", text: "\"Thirty years of patents, hunter, and you come at me with a notebook? Put it away before you embarrass yourself.\"" },
-      // The claims: the cap is the cook's, and the glitter is moon dust. The cap is new and
-      // machine-stitched; the glitter is gift-shop sparkle.
-      { kind: "alibi", text: "\"That is the cook's own cap behind the jukebox, and that is moon dust in his mixer. Explain those away.\"", brokenBy: ["jukebox", "mixer"] },
-      { kind: "bluster", text: "\"They gave a rock a dome and my butler a corner. You would understand, if you had ever built anything.\"" },
-      // The claims: he used the front door, and he kept away from the dome. He asked Servo
-      // about the service door; his robot oil is on the dome's screws.
-      { kind: "alibi", text: "\"I came in by the front door with my own key, saw to my butler, and left. I never went near that dome.\"", brokenBy: ["servo", "dome"] },
-    ],
-  ],
+  // Variant 0: Cookie did it. Variant 1: Gearhart did it and framed Cookie.
+  "heart-of-luna": [LUNA_COOKIE, LUNA_GEARHART_CARDS],
+  "red-sands": [MARS_QUILL],
+  // The culprit and his story are the same in every variant: only the note's digits change.
+  "venus-fog": [VENUS_VANCE, VENUS_VANCE, VENUS_VANCE],
+  "saturn-orrery": [SATURN_TUTTLE],
+  // Only the chart square and the sonar's bearing change between variants.
+  "neptune-deep": [NEPTUNE_CORALIE, NEPTUNE_CORALIE, NEPTUNE_CORALIE],
 };
 
 export function standoffDeckFor(bountyId: string, run = 0): readonly VillainCard[] | undefined {

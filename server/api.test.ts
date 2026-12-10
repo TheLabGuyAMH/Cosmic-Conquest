@@ -74,8 +74,11 @@ async function unlock(bountyId: string, cookie: string) {
 // Play a bounty the honest way: search every spot, decode coded clues, name the suspect.
 async function investigate(bountyId: string, cookie: string) {
   await unlock(bountyId, cookie);
-  const { CLUES } = await import("./bounties.js");
-  const clues = Object.entries(CLUES[bountyId]);
+  const { CLUES, secretFor } = await import("./bounties.js");
+  const { caseRun } = await import("./gameStorage.js");
+  // This run's codes: a replay can change a lock's combination or a chart's square.
+  const run = await caseRun(visitorOf(cookie), bountyId);
+  const clues = Object.keys(CLUES[bountyId]).map((clueId) => [clueId, secretFor(bountyId, clueId, run)!] as const);
   for (const [clueId] of clues) await post(`/api/bounties/${bountyId}/clues/${clueId}/search`, {}, cookie);
   // Puzzles last, once everything they depend on is found
   for (const [clueId, clue] of clues) {
@@ -87,8 +90,7 @@ async function investigate(bountyId: string, cookie: string) {
   }
   // Catch every lie with the first clue that exposes it (this run's testimony: a replay can change it)
   const { testimonyFor } = await import("./bounties.js");
-  const { caseRun } = await import("./gameStorage.js");
-  for (const [suspect, topics] of Object.entries(testimonyFor(bountyId, await caseRun(visitorOf(cookie), bountyId)) ?? {})) {
+  for (const [suspect, topics] of Object.entries(testimonyFor(bountyId, run) ?? {})) {
     for (const [topic, said] of Object.entries(topics)) {
       if (!said.breakthrough) continue;
       const res = await post(`/api/bounties/${bountyId}/suspects/${suspect}/ask/${topic}/present`, { clue: said.caughtBy![0] }, cookie);
@@ -128,13 +130,14 @@ const quoted = (text: string) => JSON.stringify(text).slice(1, -1);
 const progressOf = async (bountyId: string, cookie: string) =>
   (await fetch(`${base}/api/bounties/${bountyId}/progress`, { headers: { Cookie: cookie } })).json();
 
-// Where this run has a Standoff, play it out (the first card in hand each turn) so the
+// Where this run has a Standoff, play it out (the first card in hand each turn, by its place,
+// since a card face down in the fog has no name) so the
 // draw can open. Returns how it ended, or undefined where there was none.
 async function finishStandoff(bountyId: string, cookie: string): Promise<string | undefined> {
   for (let plays = 0; plays < 12; plays++) {
     const { standoff } = await progressOf(bountyId, cookie);
     if (!standoff || standoff.outcome) return standoff?.outcome;
-    const res = await post(`/api/bounties/${bountyId}/standoff/play`, { card: standoff.hand[0].id, turn: standoff.turn }, cookie);
+    const res = await post(`/api/bounties/${bountyId}/standoff/play`, { slot: 0, turn: standoff.turn }, cookie);
     assert.equal(res.status, 200, `${bountyId} standoff play`);
   }
   assert.fail(`${bountyId} standoff never ended`);
@@ -1801,15 +1804,21 @@ test("game: every variant's changed words really differ from the first run", asy
 test("standoff: the rules engine deals the notebook and scores every card the same way each time", async () => {
   const { dealStandoff, playCard, viewOf, standoffApplies } = await import("./standoff.js");
   const { standoffDeckFor } = await import("./bounties.js");
-  const villain = standoffDeckFor("heart-of-luna", 1)!; // alibi, bluster, alibi, bluster, alibi
+  const pool = standoffDeckFor("heart-of-luna", 1)!;
+  // The pool's first five cards, in the villain's order: alibi, bluster, alibi, bluster, alibi
+  const villain = pool.slice(0, 5);
+  assert.deepEqual(villain.map((c) => c.kind), ["alibi", "bluster", "alibi", "bluster", "alibi"]);
   const clues = ["dome", "robot", "videophone", "mixer", "servo", "jukebox"];
-  const deal = (owned: string[] = [], seed = 7) => dealStandoff({ clues, gotchas: ["breakthrough-1"], villain, owned, seed, run: 1 });
+  const deal = (owned: string[] = [], seed = 7) => dealStandoff({ clues, gotchas: ["breakthrough-1"], villain: pool, owned, seed, run: 1 });
   assert.equal(deal().run, 1);
 
-  assert.equal(standoffApplies("heart-of-luna", 0), false);
-  assert.equal(standoffApplies("heart-of-luna", 1), true);
-  assert.equal(standoffApplies("heart-of-luna", 2), true);
-  assert.equal(standoffApplies("red-sands", 1), false);
+  // Every case's replays, never a first play.
+  for (const id of ["heart-of-luna", "red-sands", "venus-fog", "saturn-orrery", "neptune-deep"]) {
+    assert.equal(standoffApplies(id, 0), false, id);
+    assert.equal(standoffApplies(id, 1), true, id);
+    assert.equal(standoffApplies(id, 2), true, id);
+  }
+  assert.equal(standoffApplies("no-such-case", 1), false);
 
   // The same seed deals the same cards; the whole notebook plus the three basics is in play.
   assert.deepEqual(deal(), deal());
@@ -1820,26 +1829,31 @@ test("standoff: the rules engine deals the notebook and scores every card the sa
   assert.equal(deal(["raygun"]).hand.length, 5);
   assert.equal(deal(["raygun"]).draw.length, 5);
   assert.equal(fresh.opening, false);
+  assert.equal(fresh.bandana, undefined);
+  // The villain's five come from the pool: three Alibis and two Bluster, in that order.
+  assert.deepEqual(fresh.villain.map((c) => c.kind), ["alibi", "bluster", "alibi", "bluster", "alibi"]);
+  for (const card of fresh.villain) assert.ok(pool.some((c) => c.text === card.text), card.text);
+  assert.equal(new Set(fresh.villain.map((c) => c.text)).size, 5);
   assert.equal(viewOf(fresh).villain?.kind, "alibi");
   assert.equal(viewOf(fresh).round, 1);
   assert.equal(viewOf(fresh).rounds, 5);
 
-  // A known hand, so each row of the rules can be checked on its own.
+  // A known hand and villain, so each row of the rules can be checked on its own.
   const hand = ["robot", "videophone", "breakthrough-1", "stare-down", "steady-hand", "tip-of-the-hat"];
-  const set = (over: Partial<StandoffState> = {}): StandoffState => ({ ...deal(), hand, draw: ["dome", "mixer", "servo", "jukebox"], ...over });
+  const set = (over: Partial<StandoffState> = {}): StandoffState => ({ ...deal(), villain: [...villain], hand, draw: ["dome", "mixer", "servo", "jukebox"], ...over });
   const play = (card: string, over: Partial<StandoffState> = {}) => playCard(set(over), card)!;
 
-  // Against an Alibi (broken by the robot's tape or Servo's word).
-  assert.deepEqual(play("robot").last, { card: "robot", against: "alibi", hit: true, nerve: -2, composure: 0 });
-  assert.deepEqual(play("videophone").last, { card: "videophone", against: "alibi", hit: false, nerve: 0, composure: -1 });
-  assert.deepEqual(play("breakthrough-1").last, { card: "breakthrough-1", against: "alibi", hit: true, nerve: -3, composure: 0 });
+  // Against an Alibi (broken by the robot's tape).
+  assert.deepEqual(play("robot").last, { card: "robot", kind: "evidence", against: "alibi", hit: true, nerve: -2, composure: 0 });
+  assert.deepEqual(play("videophone").last, { card: "videophone", kind: "evidence", against: "alibi", hit: false, nerve: 0, composure: -1 });
+  assert.deepEqual(play("breakthrough-1").last, { card: "breakthrough-1", kind: "gotcha", against: "alibi", hit: true, nerve: -3, composure: 0 });
   for (const basic of ["stare-down", "steady-hand", "tip-of-the-hat"]) {
-    assert.deepEqual(play(basic).last, { card: basic, against: "alibi", hit: false, nerve: 0, composure: -1 }, basic);
+    assert.deepEqual(play(basic).last, { card: basic, kind: "basic", against: "alibi", hit: false, nerve: 0, composure: -1 }, basic);
   }
   // Against Bluster.
-  assert.deepEqual(play("robot", { at: 1 }).last, { card: "robot", against: "bluster", hit: false, nerve: 0, composure: -1 });
-  assert.deepEqual(play("breakthrough-1", { at: 1 }).last, { card: "breakthrough-1", against: "bluster", hit: true, nerve: -1, composure: 0 });
-  assert.deepEqual(play("stare-down", { at: 1 }).last, { card: "stare-down", against: "bluster", hit: true, nerve: -1, composure: 0 });
+  assert.deepEqual(play("robot", { at: 1 }).last, { card: "robot", kind: "evidence", against: "bluster", hit: false, nerve: 0, composure: -1 });
+  assert.deepEqual(play("breakthrough-1", { at: 1 }).last, { card: "breakthrough-1", kind: "gotcha", against: "bluster", hit: true, nerve: -1, composure: 0 });
+  assert.deepEqual(play("stare-down", { at: 1 }).last, { card: "stare-down", kind: "basic", against: "bluster", hit: true, nerve: -1, composure: 0 });
   assert.equal(play("steady-hand", { at: 1, composure: 2 }).composure, 3);
   assert.equal(play("steady-hand", { at: 1 }).composure, 3); // never above the start
   assert.equal(play("steady-hand", { at: 1 }).last!.hit, true);
@@ -1857,11 +1871,11 @@ test("standoff: the rules engine deals the notebook and scores every card the sa
   assert.equal(viewOf(quick).villain, null);
   assert.equal(viewOf(quick).opening, true);
   const jab = play("stare-down", { opening: true });
-  assert.deepEqual(jab.last, { card: "stare-down", against: "opening", hit: true, nerve: -1, composure: 0 });
+  assert.deepEqual(jab.last, { card: "stare-down", kind: "basic", against: "opening", hit: true, nerve: -1, composure: 0 });
   assert.equal(jab.at, 0);
   assert.equal(jab.opening, false);
   assert.equal(viewOf(jab).villain?.kind, "alibi");
-  assert.deepEqual(play("robot", { opening: true }).last, { card: "robot", against: "opening", hit: false, nerve: 0, composure: 0 });
+  assert.deepEqual(play("robot", { opening: true }).last, { card: "robot", kind: "evidence", against: "opening", hit: false, nerve: 0, composure: 0 });
 
   // The three endings.
   assert.equal(play("robot").outcome, undefined);
@@ -1881,6 +1895,157 @@ test("standoff: the rules engine deals the notebook and scores every card the sa
   const over = viewOf(play("robot", { nerve: 2 }));
   assert.equal(over.outcome, "broke");
   assert.equal(over.villain, null);
+});
+
+test("standoff: every case deals three Alibis and two Bluster from a larger pool, so replays differ", async () => {
+  const { dealStandoff } = await import("./standoff.js");
+  const { STANDOFF_DECKS } = await import("./bounties.js");
+  for (const [id, pools] of Object.entries(STANDOFF_DECKS)) {
+    for (const [variant, pool] of pools.entries()) {
+      assert.ok(pool, `${id} variant ${variant} has a pool`);
+      assert.ok(pool.filter((c) => c.kind === "alibi").length > 3, `${id} has spare Alibis`);
+      assert.ok(pool.filter((c) => c.kind === "bluster").length > 2, `${id} has spare Bluster`);
+      const decks = new Set<string>();
+      for (let seed = 1; seed <= 40; seed++) {
+        const dealt = dealStandoff({ clues: [], gotchas: [], villain: pool, owned: [], seed, run: 1 }).villain;
+        assert.deepEqual(dealt.map((c) => c.kind), ["alibi", "bluster", "alibi", "bluster", "alibi"], id);
+        decks.add(dealt.map((c) => c.text).join("|"));
+      }
+      assert.ok(decks.size > 5, `${id}: replays meet different lines (${decks.size} decks in 40 deals)`);
+    }
+  }
+});
+
+test("standoff: each case's twist plays fair and never shows the browser what it hides", async () => {
+  const { dealStandoff, playCard, playSlot, viewOf } = await import("./standoff.js");
+  const { standoffDeckFor, STANDOFF_TWISTS } = await import("./bounties.js");
+  const { shiftLetters } = await import("../shared/game.js");
+  assert.deepEqual(STANDOFF_TWISTS, { "red-sands": "coded", "venus-fog": "fog", "neptune-deep": "hidden" });
+  const basics = ["stare-down", "steady-hand", "tip-of-the-hat"];
+
+  // Mars: the villain's lines arrive in code, and the decoder ring's right setting reads them.
+  const marsPool = standoffDeckFor("red-sands", 1)!;
+  for (const card of marsPool) assert.equal(/[a-z']/.test(card.text), false, `coded lines are capitals only: ${card.text}`);
+  const keys = new Set<number>();
+  for (let seed = 1; seed <= 30; seed++) {
+    const mars = dealStandoff({ clues: ["pad", "crates"], gotchas: [], villain: marsPool, twist: "coded", owned: [], seed, run: 1 });
+    assert.ok(mars.key! >= 1 && mars.key! <= 25, `key ${mars.key}`);
+    keys.add(mars.key!);
+    const view = viewOf(mars);
+    const plain = mars.villain[0].text;
+    assert.equal(view.villain?.kind, "alibi");
+    assert.ok(view.villain && "coded" in view.villain && view.villain.coded);
+    const coded = (view.villain as { text: string }).text;
+    assert.notEqual(coded, plain);
+    assert.equal(shiftLetters(coded, -mars.key!), plain);
+    const seen = JSON.stringify(view);
+    assert.equal(seen.includes(plain), false);
+    assert.equal(seen.includes('"key"'), false);
+  }
+  assert.ok(keys.size > 5, "the cipher changes between deals");
+
+  // Venus: while the fog is over the table, cards drawn land face down; by name they can't be
+  // played (or guessed at), by place they can; when the fog lifts they all turn up.
+  const venus = dealStandoff({ clues: ["case", "keys", "orchids", "fog-machine", "bandstand"], gotchas: [], villain: standoffDeckFor("venus-fog", 1)!, twist: "fog", owned: [], seed: 3, run: 1 });
+  assert.deepEqual(venus.fog, [1, 3]);
+  assert.equal(viewOf(venus).fog, undefined); // the first card is clear
+  const first = playSlot(venus, 0)!;
+  assert.deepEqual(first.fogged, []); // drawn before the fog rolled in
+  assert.equal(viewOf(first).fog, true);
+  const second = playSlot(first, 0)!;
+  const drawn = second.hand[second.hand.length - 1];
+  assert.deepEqual(second.fogged, [drawn]);
+  const view = viewOf(second);
+  assert.deepEqual(view.hand[view.hand.length - 1], { kind: "fogged" });
+  assert.equal(JSON.stringify(view.hand).includes(`"${drawn}"`), false);
+  assert.equal(playCard(second, drawn), null); // a name can't reach a face-down card
+  const blind = playSlot(second, second.hand.length - 1)!;
+  assert.equal(blind.last!.card, drawn);
+  assert.equal(blind.fogged!.includes(drawn), false);
+  let lifted = second;
+  while (lifted.at <= 3 && !lifted.outcome) lifted = playSlot(lifted, 0)!;
+  if (!lifted.outcome) {
+    assert.deepEqual(lifted.fogged, []);
+    assert.equal(viewOf(lifted).fog, undefined);
+    assert.ok(viewOf(lifted).hand.every((c) => c.kind !== "fogged"));
+  }
+
+  // Neptune: one villain card is face down until a card is played into it.
+  const nepPool = standoffDeckFor("neptune-deep", 1)!;
+  const spots = new Set<number>();
+  for (let seed = 1; seed <= 30; seed++) {
+    const nep = dealStandoff({ clues: [], gotchas: [], villain: nepPool, twist: "hidden", owned: [], seed, run: 1 });
+    assert.ok(nep.hidden! >= 0 && nep.hidden! < 5);
+    spots.add(nep.hidden!);
+  }
+  assert.ok(spots.size > 2, "the face-down card moves between deals");
+  const nep = { ...dealStandoff({ clues: [], gotchas: [], villain: nepPool, twist: "hidden", owned: [], seed: 1, run: 1 }), hidden: 0 };
+  const face = nep.villain[0];
+  const hiddenView = viewOf(nep);
+  assert.deepEqual(hiddenView.villain, { kind: "hidden" });
+  assert.equal(JSON.stringify(hiddenView).includes(quoted(face.text)), false);
+  const turned = playSlot(nep, 0)!;
+  assert.deepEqual(turned.last!.revealed, { kind: face.kind, text: face.text });
+  assert.equal(turned.last!.against, face.kind);
+  assert.equal(turned.hidden, undefined);
+  assert.notDeepEqual(viewOf(turned).villain, { kind: "hidden" });
+
+  // Saturn: a two-part alibi needs a clue for each claim, in either order; a caught lie
+  // of the culprit's own breaks both at once.
+  const saturn = standoffDeckFor("saturn-orrery", 1)!;
+  const twoPart = saturn.find((c) => c.kind === "alibi" && c.andBrokenBy)!;
+  assert.ok(twoPart.kind === "alibi" && twoPart.andBrokenBy);
+  const [a, b] = [twoPart.brokenBy[0], twoPart.andBrokenBy[0]];
+  const blank = dealStandoff({ clues: [a, b, "table"], gotchas: ["breakthrough-2"], bluffs: ["breakthrough-1"], villain: saturn, owned: [], seed: 1, run: 1 });
+  const tp = { ...blank, villain: [twoPart, ...blank.villain.slice(1)], hand: [a, b, "breakthrough-2", "breakthrough-1", ...basics] };
+  assert.deepEqual(viewOf(tp).villain, { kind: "alibi", text: twoPart.text, twoPart: { broken: 0 } });
+  const half = playCard(tp, a)!;
+  assert.deepEqual(half.last, { card: a, kind: "evidence", against: "alibi", hit: true, nerve: -1, composure: 0, split: true });
+  assert.equal(half.at, 0); // the rest of the alibi still stands
+  assert.deepEqual(viewOf(half).villain, { kind: "alibi", text: twoPart.text, twoPart: { broken: 1 } });
+  const whole = playCard(half, b)!;
+  assert.deepEqual(whole.last, { card: b, kind: "evidence", against: "alibi", hit: true, nerve: -2, composure: 0 });
+  assert.equal(whole.at, 1);
+  assert.equal(playCard(tp, b)!.last!.split, true); // either claim first
+  assert.equal(playCard(half, a), null); // that card is spent
+  assert.deepEqual(playCard(tp, "breakthrough-2")!.last, { card: "breakthrough-2", kind: "gotcha", against: "alibi", hit: true, nerve: -3, composure: 0 });
+  assert.equal(JSON.stringify(viewOf(tp)).includes("andBrokenBy"), false);
+
+  // Bluffs: someone else's caught lie shakes Bluster, lands an opening jab, and bounces off an Alibi.
+  assert.equal(viewOf(tp).hand.find((c) => c.id === "breakthrough-1")?.kind, "bluff");
+  assert.deepEqual(playCard(tp, "breakthrough-1")!.last, { card: "breakthrough-1", kind: "bluff", against: "alibi", hit: false, nerve: 0, composure: -1 });
+  assert.deepEqual(playCard({ ...tp, at: 1 }, "breakthrough-1")!.last, { card: "breakthrough-1", kind: "bluff", against: "bluster", hit: true, nerve: -1, composure: 0 });
+  assert.deepEqual(playCard({ ...tp, opening: true }, "breakthrough-1")!.last, { card: "breakthrough-1", kind: "bluff", against: "opening", hit: true, nerve: -1, composure: 0 });
+});
+
+test("standoff: the red bandana takes the first costly card, once, and keeps the card", async () => {
+  const { dealStandoff, playCard, viewOf } = await import("./standoff.js");
+  const { standoffDeckFor } = await import("./bounties.js");
+  const pool = standoffDeckFor("heart-of-luna", 1)!;
+  const dealt = dealStandoff({ clues: ["videophone", "robot"], gotchas: [], villain: pool, owned: ["bandana"], seed: 2, run: 1 });
+  assert.equal(dealt.bandana, true);
+  const state = { ...dealt, villain: pool.slice(0, 5), hand: ["videophone", "robot", "stare-down"], draw: ["steady-hand", "tip-of-the-hat"] };
+  assert.equal(viewOf(state).bandana, true);
+  // A miss against the Alibi: forgiven. Composure stays, the card comes back, the villain moves on.
+  const saved = playCard(state, "videophone")!;
+  assert.deepEqual(saved.last, { card: "videophone", kind: "evidence", against: "alibi", hit: false, nerve: 0, composure: 0, forgiven: true });
+  assert.equal(saved.composure, 3);
+  assert.deepEqual(saved.hand, ["videophone", "robot", "stare-down"]);
+  assert.deepEqual(saved.draw, ["steady-hand", "tip-of-the-hat"]);
+  assert.equal(saved.at, 1);
+  assert.equal(saved.turn, 1);
+  assert.equal(saved.bandana, false);
+  assert.equal(viewOf(saved).bandana, undefined);
+  // Only once.
+  const after = playCard(saved, "videophone")!;
+  assert.equal(after.last!.forgiven, undefined);
+  assert.equal(after.composure, 2);
+  // A card that costs nothing doesn't spend it.
+  const hit = playCard(state, "robot")!;
+  assert.equal(hit.bandana, true);
+  assert.equal(hit.last!.forgiven, undefined);
+  // Without the bandana, the same miss costs Composure.
+  assert.equal(playCard({ ...state, bandana: undefined }, "videophone")!.composure, 2);
 });
 
 test("standoff: winning the cards widens the draw, losing narrows it, and never below 400 ms", async () => {
@@ -1918,6 +2083,8 @@ test("standoff: the villain's cards and what breaks them stay on the server", as
   const source = readFileSync(path.join(import.meta.dirname, "..", "shared", "game.ts"), "utf8");
   assert.equal(source.includes("STANDOFF_DECKS"), false);
   assert.equal(source.includes("brokenBy"), false);
+  assert.equal(source.includes("andBrokenBy"), false);
+  assert.equal(source.includes("STANDOFF_TWISTS"), false);
   const shipped = JSON.stringify(BOUNTIES);
   for (const [id, decks] of Object.entries(STANDOFF_DECKS)) {
     assert.equal(decks.length, VARIANTS[id]?.length, `${id} decks match its variants`);
@@ -1934,7 +2101,8 @@ test("standoff: the villain's cards and what breaks them stay on the server", as
         assert.equal(shipped.includes(opening), false, opening);
         if (card.kind !== "alibi") continue;
         assert.ok(card.brokenBy.length > 0, `${id}: every alibi can be broken`);
-        for (const clue of card.brokenBy) {
+        if (card.andBrokenBy) assert.ok(card.andBrokenBy.length > 0, `${id}: both claims of a two-part alibi can be broken`);
+        for (const clue of [...card.brokenBy, ...(card.andBrokenBy ?? [])]) {
           assert.ok(CLUES[id][clue], `${id}: ${clue} is a real clue`);
           assert.equal(clue in STANDOFF_BASICS, false, clue);
         }
@@ -1949,10 +2117,10 @@ test("standoff: the villain's cards and what breaks them stay on the server", as
   }
 });
 
-test("standoff: a Luna replay plays cards before the draw; a first play and other cases never do", async () => {
+test("standoff: a Luna replay plays cards before the draw; a first play never does", async () => {
   const { standoffOf } = await import("./gameStorage.js");
-  const { STANDOFF_DECKS } = await import("./bounties.js");
   const cookie = cookieOf(await fetch(base + "/api/player"));
+  const visitor = visitorOf(cookie);
   const play = (body: unknown) => post("/api/bounties/heart-of-luna/standoff/play", body, cookie);
 
   // First play of Luna: exactly as before.
@@ -1964,7 +2132,7 @@ test("standoff: a Luna replay plays cards before the draw; a first play and othe
   assert.equal((await play({ card: "dome", turn: 0 })).status, 404);
   await winDuel("heart-of-luna", cookie);
   assert.equal((await post("/api/bounties/heart-of-luna/claim", { suspect: "cookie" }, cookie)).status, 200);
-  assert.equal(await standoffOf(visitorOf(cookie), "heart-of-luna"), null);
+  assert.equal(await standoffOf(visitor, "heart-of-luna"), null);
 
   // The replay: Gearhart, and his cards. The first payout buys a Lucky Ray-Gun: a fifth card.
   resetLimits();
@@ -1984,7 +2152,9 @@ test("standoff: a Luna replay plays cards before the draw; a first play and othe
   assert.equal(standoff.opening, undefined);
   assert.equal(standoff.villain.kind, "alibi");
   assert.equal(standoff.outcome, undefined);
-  const deck = STANDOFF_DECKS["heart-of-luna"][1]!;
+  // Gearhart's own caught lie is a Gotcha; Luna has no other lies, so no Bluffs.
+  assert.ok(standoff.hand.every((c: { kind: string }) => c.kind !== "bluff"));
+  const deck = (await standoffOf(visitor, "heart-of-luna"))!.villain;
   assert.equal(standoff.villain.text, deck[0].text);
   assert.equal(raw.includes("brokenBy"), false);
   assert.equal(raw.includes(quoted(deck[0].text)), true);
@@ -2002,19 +2172,24 @@ test("standoff: a Luna replay plays cards before the draw; a first play and othe
 
   // A refresh finds the same cards.
   assert.deepEqual((await progressOf("heart-of-luna", cookie)).standoff, standoff);
-  // Bad plays.
+  // Bad plays: no turn, no card, two cards at once, a card not held, a place past the hand.
   assert.equal((await play({ card: "dome" })).status, 400);
+  assert.equal((await play({ turn: 0 })).status, 400);
+  assert.equal((await play({ card: "dome", slot: 0, turn: 0 })).status, 400);
   const missing = await play({ card: "not-a-card", turn: 0 });
   assert.equal(missing.status, 409);
   assert.match((await missing.json()).error, /isn't in your hand/);
+  assert.equal((await play({ slot: 9, turn: 0 })).status, 409);
 
-  // One card, played once: a repeat of the same turn (a double tap) changes nothing.
+  // One card, played once by name (a page from before slots): a repeat of the same turn
+  // (a double tap) changes nothing.
   const card = standoff.hand[0].id;
   const after = await (await play({ card, turn: 0 })).json();
   assert.equal(after.turn, 1);
   assert.equal(after.last.card, card);
+  assert.ok(["evidence", "gotcha", "basic"].includes(after.last.kind));
   assert.equal(after.hand.some((c: { id: string }) => c.id === card), false);
-  const again = await play({ card: after.hand[0].id, turn: 0 });
+  const again = await play({ slot: 0, turn: 0 });
   assert.equal(again.status, 200);
   assert.deepEqual(await again.json(), after);
   const seen = JSON.stringify(after);
@@ -2031,53 +2206,114 @@ test("standoff: a Luna replay plays cards before the draw; a first play and othe
   assert.ok(["broke", "held", "rattled"].includes(outcome!), outcome);
   const done = (await progressOf("heart-of-luna", cookie)).standoff;
   assert.equal(done.villain, null);
-  assert.deepEqual(await (await play({ card: done.hand[0]?.id ?? "dome", turn: done.turn })).json(), done);
+  assert.deepEqual(await (await play({ slot: 0, turn: done.turn })).json(), done);
   await winDuel("heart-of-luna", cookie);
   const claim = await post("/api/bounties/heart-of-luna/claim", { suspect: "gearhart" }, cookie);
   assert.equal(claim.status, 409);
   assert.match((await claim.json()).error, /already collected/);
   assert.equal((await progressOf("heart-of-luna", cookie)).standoff, undefined);
-  assert.equal(await standoffOf(visitorOf(cookie), "heart-of-luna"), null);
+  assert.equal(await standoffOf(visitor, "heart-of-luna"), null);
 
-  // The next replay is Cookie's deck. With a Hair-Trigger Holster the hunter plays first.
+  // The next replay is Cookie's deck. With a Hair-Trigger Holster the hunter plays first,
+  // and a Red Bandana stands ready.
   resetLimits();
   const { claimBounty } = await import("./gameStorage.js");
-  await claimBounty(visitorOf(cookie), "red-sands", 2000); // credits for the holster
+  await claimBounty(visitor, "red-sands", 4050); // credits for the holster and the bandana
   assert.equal((await post("/api/shop/holster/buy", {}, cookie)).status, 200);
+  assert.equal((await post("/api/shop/bandana/buy", {}, cookie)).status, 200);
   await post("/api/bounties/heart-of-luna/replay", {}, cookie);
   await investigate("heart-of-luna", cookie);
   const cook = await (await post("/api/bounties/heart-of-luna/accuse", { suspect: "cookie", proof: "servo" }, cookie)).json();
   assert.equal(cook.standoff.opening, true);
   assert.equal(cook.standoff.villain, null);
+  assert.equal(cook.standoff.bandana, true);
   assert.equal(cook.standoff.hand.length, 5);
-  const opened = await (await play({ card: cook.standoff.hand[0].id, turn: 0 })).json();
+  const opened = await (await play({ slot: 0, turn: 0 })).json();
   assert.equal(opened.last.against, "opening");
   assert.equal(opened.opening, undefined);
   assert.equal(opened.round, 1); // the free play is not one of the five
-  assert.equal(opened.villain.text, STANDOFF_DECKS["heart-of-luna"][0]![0].text);
+  assert.equal(opened.villain.text, (await standoffOf(visitor, "heart-of-luna"))!.villain[0].text);
   // Starting over clears a Standoff in progress.
-  assert.notEqual(await standoffOf(visitorOf(cookie), "heart-of-luna"), null);
+  assert.notEqual(await standoffOf(visitor, "heart-of-luna"), null);
   await post("/api/bounties/heart-of-luna/replay", {}, cookie);
-  assert.equal(await standoffOf(visitorOf(cookie), "heart-of-luna"), null);
+  assert.equal(await standoffOf(visitor, "heart-of-luna"), null);
   assert.equal((await progressOf("heart-of-luna", cookie)).standoff, undefined);
 });
 
-test("standoff: a replay of another case has no cards, and the result reaches the server's draw clock", async () => {
+test("standoff: every case's replay ends in cards with its own twist, and the result reaches the draw clock", async () => {
   const { openStandoff, saveStandoff, standoffOf } = await import("./gameStorage.js");
   const { dealStandoff } = await import("./standoff.js");
   const { standoffDeckFor } = await import("./bounties.js");
 
-  // Mars, replayed: straight to the draw.
-  const mars = cookieOf(await fetch(base + "/api/player"));
-  assert.equal((await solve("red-sands", "quill", mars)).status, 200);
-  resetLimits();
-  await post("/api/bounties/red-sands/replay", {}, mars);
-  await investigate("red-sands", mars);
-  const named = await (await post("/api/bounties/red-sands/accuse", { suspect: "quill", ...(await evidenceFor("red-sands")) }, mars)).json();
-  assert.deepEqual(Object.keys(named).sort(), ["correct", "outro", "showdown"]);
-  assert.equal((await progressOf("red-sands", mars)).standoff, undefined);
-  assert.equal((await post("/api/bounties/red-sands/standoff/play", { card: "pad", turn: 0 }, mars)).status, 404);
-  await winDuel("red-sands", mars);
+  // Each outer case, replayed: the notebook becomes a hand, and the case's twist is on the table.
+  const replayed = async (id: string, suspect: string) => {
+    resetLimits();
+    const cookie = cookieOf(await fetch(base + "/api/player"));
+    assert.equal((await solve(id, suspect, cookie)).status, 200, `${id} first play`);
+    resetLimits();
+    await post(`/api/bounties/${id}/replay`, {}, cookie);
+    await investigate(id, cookie);
+    const raw = await (await post(`/api/bounties/${id}/accuse`, { suspect, ...(await evidenceFor(id)) }, cookie)).text();
+    const named = JSON.parse(raw);
+    assert.equal(named.correct, true, id);
+    assert.ok(named.standoff, `${id} has cards on a replay`);
+    assert.equal(named.standoff.rounds, 5, id);
+    const state = (await standoffOf(visitorOf(cookie), id))!;
+    assert.equal(raw.includes("brokenBy"), false, id);
+    return { cookie, raw, view: named.standoff, state };
+  };
+
+  // Mars: Quill answers in code; his plain words and the cipher's key never reach the browser.
+  const mars = await replayed("red-sands", "quill");
+  assert.equal(mars.view.villain.coded, true);
+  assert.notEqual(mars.view.villain.text, mars.state.villain[0].text);
+  assert.equal(mars.raw.includes(mars.state.villain[0].text), false);
+  assert.equal(mars.raw.includes('"key"'), false);
+  assert.ok(mars.state.key! >= 1 && mars.state.key! <= 25);
+  await winDuel("red-sands", mars.cookie);
+
+  // Venus: the fog. A card drawn face down is played by its place; by name the server
+  // refuses it, so a guess can't find out what it is.
+  const venus = await replayed("venus-fog", "vance");
+  assert.equal(venus.view.fog, undefined);
+  const playVenus = (body: unknown) => post("/api/bounties/venus-fog/standoff/play", body, venus.cookie);
+  let table = await (await playVenus({ slot: 0, turn: 0 })).json();
+  if (!table.outcome) {
+    assert.equal(table.fog, true);
+    table = await (await playVenus({ slot: 0, turn: table.turn })).json();
+  }
+  if (!table.outcome && table.round <= 4) {
+    const stored = (await standoffOf(visitorOf(venus.cookie), "venus-fog"))!;
+    assert.equal(stored.fogged!.length > 0, table.hand.some((c: { kind: string }) => c.kind === "fogged"));
+    for (const id of stored.fogged!) {
+      assert.equal(JSON.stringify(table).includes(`"${id}"`), false);
+      const refused = await playVenus({ card: id, turn: table.turn });
+      assert.equal(refused.status, 409);
+      assert.match((await refused.json()).error, /isn't in your hand/);
+    }
+  }
+  await winDuel("venus-fog", venus.cookie);
+
+  // Saturn: two-part alibis, and Lady Ashgrove's caught lie is a Bluff, not a Gotcha.
+  const saturn = await replayed("saturn-orrery", "tuttle");
+  const kinds = Object.fromEntries([...saturn.state.hand, ...saturn.state.draw].map((id) => [id, saturn.state.gotchas.includes(id) ? "gotcha" : saturn.state.bluffs?.includes(id) ? "bluff" : "other"]));
+  assert.equal(kinds["breakthrough-2"], "gotcha");
+  assert.equal(kinds["breakthrough-1"], "bluff");
+  assert.ok(saturn.state.villain.some((c) => c.kind === "alibi" && c.andBrokenBy), "a two-part alibi is dealt");
+  assert.equal(saturn.raw.includes("andBrokenBy"), false);
+  await winDuel("saturn-orrery", saturn.cookie);
+
+  // Neptune: one card face down, and Captain Brine's caught lie is a Bluff.
+  const neptune = await replayed("neptune-deep", "coralie");
+  assert.ok(neptune.state.hidden! >= 0 && neptune.state.hidden! < 5);
+  assert.deepEqual(neptune.state.bluffs, ["breakthrough-2"]);
+  assert.deepEqual(neptune.state.gotchas, ["breakthrough-1"]);
+  const hiddenText = neptune.state.villain[neptune.state.hidden!].text;
+  if (neptune.state.hidden === 0) {
+    assert.deepEqual(neptune.view.villain, { kind: "hidden" });
+    assert.equal(neptune.raw.includes(quoted(hiddenText)), false);
+  }
+  await winDuel("neptune-deep", neptune.cookie);
 
   // Luna, replayed, with the Standoff's ending set by hand so the clock can be checked.
   resetLimits();
@@ -2093,9 +2329,10 @@ test("standoff: a replay of another case has no cards, and the result reaches th
   const fresh = await (await post("/api/bounties/heart-of-luna/accuse", { suspect: "gearhart", proof: "robot" }, cookie)).json();
   assert.equal(fresh.standoff.outcome, undefined);
   assert.equal(fresh.standoff.hand.length + fresh.standoff.deckLeft, 10);
-  assert.equal(fresh.standoff.villain.text, standoffDeckFor("heart-of-luna", 1)![0].text);
   const mine = (await standoffOf(visitor, "heart-of-luna"))!;
   assert.equal(mine.run, 1);
+  assert.equal(fresh.standoff.villain.text, mine.villain[0].text);
+  assert.ok(standoffDeckFor("heart-of-luna", 1)!.some((c) => c.text === mine.villain[0].text));
   // Now set this run's ending by hand: the hunter lost their composure (-100 ms).
   assert.equal(await saveStandoff(visitor, "heart-of-luna", mine.turn, { ...mine, outcome: "rattled" }), true);
   const right = await (await post("/api/bounties/heart-of-luna/accuse", { suspect: "gearhart", proof: "robot" }, cookie)).json();

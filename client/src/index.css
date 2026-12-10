@@ -782,6 +782,32 @@
   }
   .standoff-stamp.is-bluster { background: hsl(45 80% 52%); color: hsl(25 40% 12%); }
   .standoff-stamp.is-opening { background: hsl(195 65% 38%); }
+  .standoff-stamp.is-hidden { background: hsl(25 40% 18%); }
+  /* A card the villain keeps face down: its back is the table's own pattern */
+  .standoff-said.is-hidden {
+    background:
+      repeating-linear-gradient(45deg, hsl(0 60% 40% / 0.14) 0 8px, transparent 8px 16px),
+      hsl(38 35% 88%);
+  }
+  /* Coded words read like the telegram tape in the case notebook */
+  .standoff-words.is-coded {
+    font-family: ui-monospace, "Courier New", monospace;
+    letter-spacing: 0.06em;
+    background: hsl(45 40% 94%);
+    border: 2px dashed hsl(30 20% 68%);
+    border-radius: 4px;
+    padding: 6px 10px;
+    overflow-wrap: anywhere;
+  }
+  .standoff-claims { color: hsl(0 60% 38%); }
+  .standoff-revealed { color: hsl(38 40% 86%); font-style: italic; }
+  .standoff-bandana { color: hsl(0 70% 72%); }
+  .standoff-fog {
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: hsl(210 20% 92%);
+    background: linear-gradient(90deg, hsl(210 12% 60% / 0.45), hsl(210 12% 70% / 0.2));
+  }
   .standoff-last { min-height: 1.25rem; color: hsl(45 80% 70%); }
 
   /* The hunter's hand: notebook pages, with a spine that tells the kind of card */
@@ -819,6 +845,15 @@
   }
   .standoff-card.is-gotcha::before { background: hsl(45 80% 52%); }
   .standoff-card.is-basic::before { background: hsl(0 72% 48%); }
+  .standoff-card.is-bluff::before { background: hsl(280 32% 42%); }
+  /* A card drawn in the fog: its back, misted over */
+  .standoff-card.is-fogged {
+    background:
+      radial-gradient(120% 80% at 30% 20%, hsl(210 15% 92% / 0.9), transparent 60%),
+      repeating-linear-gradient(135deg, hsl(210 10% 74%) 0 6px, hsl(210 10% 80%) 6px 12px);
+    color: hsl(210 15% 22%);
+  }
+  .standoff-card.is-fogged::before { background: hsl(210 12% 46%); }
   .standoff-card-kind { font-size: 0.7rem; color: hsl(25 15% 38%); }
   .standoff-card-title { font-family: 'Bangers', cursive; letter-spacing: 0.04em; font-size: 1rem; line-height: 1.15; }
   .standoff-card[aria-pressed="true"] {

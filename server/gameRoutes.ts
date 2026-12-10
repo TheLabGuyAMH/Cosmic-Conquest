@@ -26,8 +26,8 @@ import {
 } from "../shared/game.js";
 import { aureliaFor } from "./aurelia.js";
 import { gameLimiter, clueLimiter, codeLimiter, ownPageOnly, setVisitorCookie, renewVisitorCookie } from "./middleware.js";
-import { secretFor, solutionFor, testimonyFor, standoffDeckFor, type Solution } from "./bounties.js";
-import { standoffApplies, dealStandoff, playCard, viewOf, type StandoffState } from "./standoff.js";
+import { secretFor, solutionFor, testimonyFor, standoffDeckFor, STANDOFF_TWISTS, type Solution } from "./bounties.js";
+import { standoffApplies, dealStandoff, playCard, playSlot, viewOf, type StandoffState } from "./standoff.js";
 import {
   getProfile,
   updateProfile,
@@ -73,7 +73,11 @@ const decodeSchema = z.object({ key: z.number().int().min(0).max(25) });
 const unlockSchema = z.object({ code: z.string().regex(/^[0-9]{1,6}$|^[A-Z][1-9][0-9]?$/) });
 const presentSchema = z.object({ clue: z.string().min(1).max(50) });
 // One card from the hand, and the turn it is played on (a stale turn is a repeat tap).
-const standoffPlaySchema = z.object({ card: z.string().min(1).max(50), turn: z.number().int().min(0) });
+// A card is played by its place in the hand (`slot`, the only way in the fog) or, from a
+// page loaded before slots, by name.
+const standoffPlaySchema = z
+  .object({ card: z.string().min(1).max(50).optional(), slot: z.number().int().min(0).max(40).optional(), turn: z.number().int().min(0) })
+  .refine((b) => (b.card === undefined) !== (b.slot === undefined), { message: "Play one card: by its place in your hand or by name" });
 
 // The quick-draw can't end sooner than the shortest possible wait for DRAW!.
 // (SHOWDOWN_MIN_MS only exists so tests can shorten it; a bad value falls back.)
@@ -148,11 +152,17 @@ async function standoffFor(visitorId: string, bounty: Bounty, run: number, found
   const ids = found ?? await foundClues(visitorId, bounty.id);
   const scene = new Set((bounty.locations ?? []).flatMap((l) => l.clues).map((c) => c.id));
   const lies = bounty.breakthroughs ?? [];
+  // The culprit's own caught lies are Gotchas; anyone else's are Bluffs.
+  const culprit = solutionFor(bounty.id, run)?.suspect;
+  const own = new Set(Object.values(testimonyFor(bounty.id, run)?.[culprit ?? ""] ?? {}).flatMap((said) => (said.breakthrough ? [said.breakthrough.id] : [])));
+  const caught = ids.filter((id) => lies.includes(id));
   const { owned } = await getProfile(visitorId);
   return openStandoff(visitorId, bounty.id, dealStandoff({
     clues: ids.filter((id) => scene.has(id)),
-    gotchas: ids.filter((id) => lies.includes(id)),
+    gotchas: caught.filter((id) => own.has(id)),
+    bluffs: caught.filter((id) => !own.has(id)),
     villain,
+    twist: STANDOFF_TWISTS[bounty.id],
     owned,
     seed: randomInt(2 ** 31),
     run,
@@ -418,7 +428,8 @@ export function registerGameRoutes(app: Express) {
     const state = await standoffFor(req.visitorId!, bounty, await caseRun(req.visitorId!, bounty.id));
     if (!state) return res.status(404).json({ error: "No standoff in this case" });
     if (state.outcome || parsed.data.turn !== state.turn) return res.json(viewOf(state) satisfies StandoffView);
-    const next = playCard(state, parsed.data.card);
+    const { card, slot } = parsed.data;
+    const next = slot !== undefined ? playSlot(state, slot) : playCard(state, card!);
     if (!next) return res.status(409).json({ error: "That card isn't in your hand" });
     if (!(await saveStandoff(req.visitorId!, bounty.id, state.turn, next))) {
       return res.json(viewOf((await standoffOf(req.visitorId!, bounty.id)) ?? state));

@@ -44,6 +44,10 @@ Message 5 was answered: no local session is needed. Nano Banana 3 (`gemini-nano-
 
 - Do not volunteer drawbacks or objections about the shooter idea. Answer what is asked about it.
 
+### Delivered
+
+- 1, the new opening: on `main` at 363916a (radio intro, start menu with the jobs badge and Guild Wire ticker, hunter's license with "Bring your hunter here", how to play). CI and the Vercel deploy passed, and the live site shows the radio gate. PR #26 was closed as superseded. Until the host lines are recorded, the opening runs on reading time.
+
 ### Open questions for the owner
 
 - Spending, one batch at a time: shooter art (hero, bosses, effects), the mole-bounty art, sound effects, and the host's voice lines.

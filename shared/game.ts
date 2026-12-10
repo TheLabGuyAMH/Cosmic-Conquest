@@ -59,10 +59,11 @@ export function drawWindowMs(owned: readonly string[]): number {
 }
 
 // The Standoff: a short card duel between naming the culprit and the quick-draw. The
-// hunter's cards are their notebook (clues are Evidence, caught lies are Gotchas) plus
-// three basics. Which evidence breaks which alibi stays server-side.
+// hunter's cards are their notebook (clues are Evidence, the culprit's own caught lies are
+// Gotchas, anyone else's caught lies are Bluffs) plus three basics. Which evidence breaks
+// which alibi stays server-side.
 export type StandoffOutcome = "broke" | "held" | "rattled";
-export type StandoffCardKind = "evidence" | "gotcha" | "basic";
+export type StandoffCardKind = "evidence" | "gotcha" | "bluff" | "basic";
 
 export const STANDOFF_BASICS = {
   "stare-down": { name: "Stare Down", rule: "Answers Bluster and shakes their Nerve by 1. No use against an Alibi." },
@@ -71,21 +72,48 @@ export const STANDOFF_BASICS = {
 } as const;
 export type StandoffBasicId = keyof typeof STANDOFF_BASICS;
 
+// What a Bluff does: someone else's lie, thrown at the culprit. It shakes Bluster like a
+// Stare Down, but an Alibi shrugs it off.
+export const STANDOFF_BLUFF_RULE = "A lie you caught someone else telling. Answers Bluster and shakes their Nerve by 1. No use against an Alibi.";
+
 export const STANDOFF_NERVE = 5;
 export const STANDOFF_COMPOSURE = 3;
+
+// The villain's cards as the browser sees them.
+export type StandoffVillainKind = "alibi" | "bluster";
 
 // What the last card did. `against` is what it was played into; the numbers are changes.
 export interface StandoffPlay {
   card: string;
-  against: "alibi" | "bluster" | "opening";
-  // The card did its job: broke the alibi, answered the bluster, or landed an opening jab.
+  // What kind of card it was, so the screen can say what happened without guessing.
+  kind: StandoffCardKind;
+  against: StandoffVillainKind | "opening";
+  // The card did its job: broke the alibi (or half of it), answered the bluster, or
+  // landed an opening jab.
   hit: boolean;
   nerve: number;
   composure: number;
+  // It broke one half of a two-part alibi; the other half still stands.
+  split?: true;
+  // The Red Bandana took the hit: no Composure lost, and the card went back to the hand.
+  forgiven?: true;
+  // The face-down card it was played into, turned over.
+  revealed?: { kind: StandoffVillainKind; text: string };
 }
 
-// Everything the browser may see of a Standoff. The villain's later cards, and which
-// clue breaks an alibi, are never in here.
+// A card in the hunter's hand. In the fog a newly drawn card lies face down: the browser
+// gets its place in the hand and nothing else.
+export type StandoffHandCard = { id: string; kind: StandoffCardKind } | { id?: undefined; kind: "fogged" };
+
+// The villain's face-up card. `coded`: the words are in a cipher the decoder ring reads.
+// `twoPart`: an alibi that makes two claims, each broken on its own (`broken` so far).
+// A face-down card shows only that it is face down.
+export type StandoffVillainCard =
+  | { kind: StandoffVillainKind; text: string; coded?: true; twoPart?: { broken: number } }
+  | { kind: "hidden" };
+
+// Everything the browser may see of a Standoff. The villain's later cards, which clue
+// breaks an alibi, a face-down card, a fogged card and a cipher's key are never in here.
 export interface StandoffView {
   // Cards played so far. Sent back with each play so a double tap plays only once.
   turn: number;
@@ -94,12 +122,16 @@ export interface StandoffView {
   rounds: number;
   nerve: number;
   composure: number;
-  hand: { id: string; kind: StandoffCardKind }[];
+  hand: StandoffHandCard[];
   deckLeft: number;
-  // The villain's face-up card. Null before a Holster's free opening play, and once it's over.
-  villain: { kind: "alibi" | "bluster"; text: string } | null;
+  // Null before a Holster's free opening play, and once it's over.
+  villain: StandoffVillainCard | null;
   // The Hair-Trigger Holster's free play is still to come.
   opening?: boolean;
+  // Fog is over the table: cards drawn now land face down until it lifts.
+  fog?: true;
+  // The Red Bandana is still ready to take one costly card.
+  bandana?: true;
   last?: StandoffPlay;
   outcome?: StandoffOutcome;
 }
