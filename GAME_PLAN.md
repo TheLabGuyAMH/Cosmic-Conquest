@@ -48,14 +48,17 @@ are charted, and sectors VI–XII stay blank.
 | 4. Puzzles & RPG | Puzzles inside investigations (safes, circuits, coded telegrams, star charts), an inventory of found items used elsewhere, hunter rank, gadgets that help with puzzles, and conversations with suspects | **Started** — puzzles: coded telegram + decoder dial (Mars), combination lock from torn-note scraps (Venus), questioning suspects and catching lies with evidence (all five cases since 2026-11-07: the culprit's lie must be caught before naming on Mars, Venus, Saturn and Neptune, and is optional on Luna; Lady Ashgrove's and Captain Brine's lies are optional red herrings; a caught lie counts as proof; Saturn and Neptune need two pieces of evidence, one for each of two questions; the new lines are text-only until they are voiced), finding a hiding place on a sea chart (Neptune); a satchel of items kept between bounties (the Brass Orrery Key opens the receipt lock on Aurelia's contracts board), and hunter rank (Greenhorn → Legend of the Spaceways; clearing the five live contracts reads as Act I charted). A collected contract replays from an empty notebook, Venus (lock combination) and Neptune (hiding place) move to a new answer on each replay, and Luna's replay re-deals the culprit (Dr. Gearhart framing Cookie; his duel shows his portrait as a wanted poster until pose art exists); it does not pay again and does not change the Clean Case seal. Saturn cannot be named until Tuttle's own lie is caught, and the notebook stays shut until the server agrees. The guestbook recording stays silent until it matches the new line |
 | 5. More worlds | Tomorrowland-style planets: Mars ("Rustlers of the Red Sands"), Venus ("The Venus Fog Phantom"), each with scenes, puzzles, a fragment and a showdown | **Mars, Venus, Saturn and Neptune built** (800 CR / II, 1,200 CR / III, 1,600 CR / IV, 2,000 CR / V; Neptune's art made and the bounty released 2026-09-29) |
 | 6. Deeper gear | Suits (**live**: red/teal/gold, worn in the office and in showdowns), weapons that change showdowns, gadgets, ship paint | **Started** — the Red Bandana (2,050 CR) forgives one jumpy draw and does not widen the window. The full Outfitters now costs the 6,100 CR the five contracts pay. Ray-gun and holster add draw time in every showdown; in a Standoff (phase 8) the ray-gun also deals a fifth card and the holster plays first. |
-| 7. Co-op | Team up with friends on a bounty (shared clues, split reward) | Later, needs live multiplayer |
+| 7. Co-op | Team up with friends on a bounty (shared clues, split reward) | Planned as the mole bounty (phase 8, step 3): played in turns, not live |
 | 8. The Standoff | A card duel between naming the culprit and the quick-draw: the hunter's deck is their notebook (see "The Standoff" below) | **Step 1 built** (2026-11-15): replays of the Heart of Luna only. Step 2 (every case, re-dealt villain decks, one twist per case) and step 3 (the mole bounty, which is phase 7's co-op played in turns) wait for the owner's play-test. |
+| 9. Arcade | A separate run-and-gun boss mode with its own start-menu button: each case's villain becomes a boss once that case is closed. Score only, with its own top-scores board; credits still come only from cases | **Planned** (owner, 2026-12-10). Phaser 4, loaded only on the arcade page; playable upright on a phone |
 
 ## The Standoff (owner's direction, 2026-11-13 to 2026-11-15)
 
 The direction: a game where **your deck is your notebook**. Deckbuilder, replays that deal
 differently each time, and later social deduction, built in three steps that each stand
-alone. Real-time action combat and turn-based strategy are out.
+alone. Real-time action combat and turn-based strategy are out. (2026-12-10: the owner
+reversed the first half for a separate arcade mode, phase 9. The mystery game itself stays
+free of action combat.)
 
 **Step 1 (built): Luna replays.** After naming the culprit on a replay of the Heart of
 Luna, the hunter plays cards against them before the quick-draw.
@@ -486,7 +489,8 @@ style reference; sources in the Drive folder.
   player's browser, so an auto-clicker could win it. No web or downloaded game
   can fully stop that; the server makes sure the duel actually happened.
 - **Animation:** the showdown and scenes stay mostly still, like
-  storybook panels, rather than Cuphead-style frame-by-frame animation.
+  storybook panels. Frame-by-frame animation belongs to the arcade mode
+  (phase 9) only.
 
 ## Survey of 2026-11-15: fixed, and still open
 

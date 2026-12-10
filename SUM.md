@@ -2,7 +2,7 @@
 
 Newest first. Owner's words are quoted exactly.
 
-## 2026-12-10: the shooter, possible
+## 2026-12-10: the shooter, possible; build plan for all four approved
 
 Session: https://claude.ai/code/session_01GF8wU55SbeGv6SRpHgCVZu
 
@@ -11,8 +11,34 @@ Session: https://claude.ai/code/session_01GF8wU55SbeGv6SRpHgCVZu
 1. > I don't really want to hear anything but that the Cuphead-style-shooter is possible.
 2. > Along with finishing the rest of "Not Built"
 3. > Yes or no, do you have a constructive plan for all 4 items?
+4. > make a build plan for all 4
+5. > We may have to switch this to a local session so that you could create the new art pieces in with ChatGPT or Gemini (since Gemini has Nano Banana 3 and all of its new features) like you've done before when we've had to change the way the game looks before in similar workflows.
+
+Answers the owner picked in question dialogs while the plan was made (their choices, not typed words):
+
+- Where the shooter lives: "Separate arcade mode" (its own start-menu button; the mystery game is unchanged).
+- Who the bosses are: "Case villains, unlocked" (each villain becomes a boss only after its case is closed).
+- What the shooter pays: "Score only" (an arcade top-scores board; credits still come only from cases).
+- What a mole-bounty round pays: "Small flat credits" (every hunter who finishes gets a fixed amount, with a bonus for the winning side).
+
+The owner then approved the build plan for all four items.
 
 Message 1 answered: "Reply opinion or facts for the shooter: my take on whether to pursue it, or just what it would take." The owner was told it is possible, and nothing more. Message 2 continued that sentence; "Not Built" was the list in the previous reply (Standoff step 2, the mole bounty, the new opening in draft PR #26, the shooter). The working agent read it as asking to hear that all of these can be done, not as an instruction to build, and answered yes. Message 3 answered "Did you mean for me to start building them now?" with its own question; the agent answered no: Standoff step 2 and the mole bounty have outlines in GAME_PLAN.md but no build plan, PR #26 needs only bringing up to date with `main` and retesting, and the shooter has no plan.
+
+Message 5 was answered: no local session is needed. Nano Banana 3 (`gemini-nano-banana-3`) is reachable from the cloud session through the owner's ElevenLabs connector, which keeps to GAME_PLAN.md's rule that art comes through an image API or connector. Each generation spends credits, so each art batch is shown with its count before it is made.
+
+### Approved plan (summary; the working agent's words)
+
+1. Land the new opening (PR #26) on `main`, keeping everything `main` added since (the Guild Wire ticker moves to the start menu; hunter codes get a "Have a hunter code?" path).
+2. Standoff step 2: every case on replays, villain decks dealt from larger pools, one twist per case (Mars coded lines read with the decoder ring, Venus fog over the hand, Saturn two-part alibis, Neptune one hidden card), Bluff cards from the red-herring lies, and the Red Bandana forgiving one costly card.
+3. The arcade shooter as its own mode: Phaser 4, loaded only on the arcade page, playable upright on a phone; bosses served by the server only after their case is closed; scores worked out by the server.
+4. The mole bounty: a party-only case kept apart from the five contracts, played in turns with 3–5 hunters, a secret mole who can plant one false clue, a team vote, and flat credits.
+
+### Approved gap-fills (starting numbers, to confirm in play-test)
+
+- Bluff card: against a Bluster, Nerve −1; against an Alibi, Composure −1.
+- Mole bounty: 50 CR to everyone who finishes, +150 CR each to the winning side, +50 CR each to honest hunters who also name the mole; at most 3 paid rounds a day; a tie or no majority counts as a wrong answer; a turn left for 12 hours passes.
+- Arcade: only the suit colour carries over, so the scoreboard stays fair.
 
 ### Standing guidance (the working agent's reading of message 1, not the owner's words)
 
@@ -20,7 +46,10 @@ Message 1 answered: "Reply opinion or facts for the shooter: my take on whether 
 
 ### Open questions for the owner
 
-- None new. No build of the shooter has been asked for.
+- Spending, one batch at a time: shooter art (hero, bosses, effects), the mole-bounty art, sound effects, and the host's voice lines.
+- Sign-off on the host's opening lines before they are recorded.
+- Play-tests: the opening, the Standoff numbers (and whether it should reach first plays; for now replays only), the shooter's feel, one mole round with friends.
+- The repository is public, so every answer can be read on GitHub. Leave it as is, or make it private.
 
 ## 2026-12-07: state review; a Cuphead-style shooter raised as a possibility
 
