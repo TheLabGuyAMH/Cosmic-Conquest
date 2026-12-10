@@ -9,8 +9,9 @@ Session: https://claude.ai/code/session_01GF8wU55SbeGv6SRpHgCVZu
 ### Owner's words (in order)
 
 1. > I don't really want to hear anything but that the Cuphead-style-shooter is possible.
+2. > Along with finishing the rest of "Not Built"
 
-Message 1 answered: "Reply opinion or facts for the shooter: my take on whether to pursue it, or just what it would take." The owner was told it is possible, and nothing more.
+Message 1 answered: "Reply opinion or facts for the shooter: my take on whether to pursue it, or just what it would take." The owner was told it is possible, and nothing more. Message 2 continued that sentence; "Not Built" was the list in the previous reply (Standoff step 2, the mole bounty, the new opening in draft PR #26, the shooter). The working agent read it as asking to hear that all of these can be done, not as an instruction to build, and answered yes.
 
 ### Standing guidance (the working agent's reading of message 1, not the owner's words)
 
