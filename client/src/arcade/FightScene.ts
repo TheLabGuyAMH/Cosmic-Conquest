@@ -910,9 +910,12 @@ export class FightScene extends Phaser.Scene {
       const { x,y,at,token } = sim.injury;
       const ms = sim.t + this.overMs - at;
       if (ms>=0 && ms<214) {
-        const t = Math.min(1,ms/214);
-        this.cel("streaks",8+Math.floor(t*4),x,y,38+46*t).setAlpha(1-t*t);
-        if (token!==undefined && ms<106) this.drawToken(token,x,y,27,0);
+        // The first frame has to read on its own. A 27-pixel stamp and
+        // its outline covered the tips of a 38-pixel burst on contact.
+        const t = ms/214;
+        const size = (token===undefined ? 42 : 62) + 26*t;
+        this.cel("streaks",8+Math.floor(t*4),x,y,size).setAlpha(1-t*t);
+        if (token!==undefined && ms<106) this.drawToken(token,x,y,24,0);
       }
     }
     this.hideSpare();
