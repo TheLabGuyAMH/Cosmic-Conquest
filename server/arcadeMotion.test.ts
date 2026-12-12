@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { ARCADE_HERO as H, routeFor } from "../shared/arcade.js";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { layStreet, onStripe } from "../client/src/arcade/course.js";
-import { signature, curtain } from "../client/src/arcade/rivals.js";
+import { signature } from "../client/src/arcade/rivals.js";
+import { curtain, landingMs } from "../client/src/arcade/spill.js";
 import { beforeMove, moveHunter } from "../client/src/arcade/movement.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
 import { hunterFrame, finishMotion } from "../client/src/arcade/hunter.js";
@@ -343,17 +344,21 @@ test("a returned crew member cannot cross rounds, and a knockout lands before th
   step(sim,idle);
   assert.equal(sim.returnPass,undefined);
   const floor = sim.arena.ground;
-  for (const perch of [floor-125,floor-93]) {
+  for (const perch of [floor-125,floor-93]) for(const world of [0,1,2,3,4]) {
     const poses = new Set<number>();
+    const fall = (ms:number) => curtain(ms,perch,floor,world,true);
+    let last = 0;
     for (let ms=0; ms<=1600; ms+=10) {
-      const f = curtain(ms,perch,floor);
+      const f = fall(ms);
       poses.add(f.pose);
-      assert.ok(f.foot <= floor && f.foot >= perch - 25);
+      assert.ok(f.foot <= floor && f.foot>90);
+      assert.ok(f.dx<=last);
+      last=f.dx;
     }
-    assert.deepEqual([...poses],[2,25,26,27]);
-    assert.equal(curtain(654,perch,floor).foot,floor);
-    assert.ok(curtain(765,perch,floor).foot<floor);
-    assert.equal(curtain(1300,perch,floor).foot,floor);
+    assert.deepEqual([...poses],[8,9,10,11,12,13,14,15]);
+    assert.equal(fall(landingMs).foot,floor);
+    assert.ok(fall(765).foot<floor);
+    assert.equal(fall(1300).foot,floor);
   }
 });
 

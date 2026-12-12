@@ -7,7 +7,8 @@ import { stanceParts } from "./stance";
 import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
 import { crossingCue, crossingPose, aimSide, leadingEdge, passDust, passStar } from "./crossing";
-import { signature, curtain } from "./rivals";
+import { signature } from "./rivals";
+import { bounceMs, curtain, debris, landingMs, recoil } from "./spill";
 import { axle, cockpit as cockpitMount, driverPose } from "./cockpit";
 import { hunterFrame, finishMotion } from "./hunter";
 import Phaser from "phaser";
@@ -118,7 +119,7 @@ export class FightScene extends Phaser.Scene {
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
-    for (const sheet of ["gesture","release","acting","crossing","flourish"]) {
+    for (const sheet of ["gesture","release","acting","crossing","flourish","spill"]) {
       this.load.spritesheet(sheet, API_BASE + "/api/art/boss/" + boss.bounty + "/" + sheet + ".webp", { frameWidth: 320, frameHeight: 320 });
     }
     this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
@@ -256,9 +257,13 @@ export class FightScene extends Phaser.Scene {
       }
     }
     if (sim.over && !c.paused) {
-      if (sim.over === "won" && this.overMs < 654 && this.overMs + delta >= 654) {
-        this.shake(130,3);
-        playBlip("crash");
+      if (sim.over === "won") {
+        const crossed = (ms:number) => this.overMs<ms && this.overMs+delta>=ms;
+        if (crossed(landingMs)) {
+          this.shake(130,3);
+          playBlip("spill",routeFor(sim.boss.bounty).frame);
+        }
+        if (crossed(landingMs+bounceMs)) playBlip("scuff",0,.72);
       }
       this.overMs += delta;
       if (!this.reported && this.overMs > 1600) {
@@ -548,9 +553,9 @@ export class FightScene extends Phaser.Scene {
       const acting = gesture(sim);
       const pass = !down && crossingPose(sim);
       const braced = !down && sim.attack.state === "telegraph";
-      const fall = down ? curtain(this.overMs,b.y+b.h,a.ground) : null;
+      const reaction = recoil(sim);
       const signal = sim.projectiles.find(p => p.crew && p.age! >= -650 && p.age! < 0);
-      const pose = fall ? fall.pose : sim.staggerMs > 0 || (sim.line && sim.phase > 1 && sim.line.ms > 1300) ? 2
+      const pose = sim.staggerMs > 0 || (sim.line && sim.phase > 1 && sim.line.ms > 1300) ? 2
         : signal && !braced ? (signal.age! < -450 ? 23 : 24)
         : sim.throwMs > 292 ? 1 : sim.throwMs > 204 ? 12 : sim.throwMs > 130 ? 5
         : sim.throwMs > 61 ? 3 : sim.throwMs > 0 ? 13
@@ -562,9 +567,14 @@ export class FightScene extends Phaser.Scene {
       const wide = a.width > 400;
       const change = sim.phase === 3 && sim.line ? (1800-sim.line.ms)/730 : 1;
       const cockpit = sim.phase === 3 && change >= .36 && !down;
+      const fall = down ? curtain(this.overMs,b.y+b.h,a.ground,route.frame,wide) : null;
       const rigSize = 181 * (wide ? 1 : .81);
       if (!down) g.fillStyle(INK,.55).fillEllipse(lerp(b.px,b.x)+42,a.ground-1,sim.phase === 1 ? 84 : 136,10);
-      if (sim.phase > 1 && !cockpit) {
+      if (fall && sim.phase === 3) {
+        // Keep the last chassis under the rider until it has rolled out.
+        const shift = 369 * Math.min(1,this.overMs/690)**2;
+        this.drawCockpit(b.x+42,foot,route.frame,false,shift);
+      } else if (sim.phase > 1 && !cockpit) {
         // The chassis enters sideways while the rider vaults up. Keep the
         // native aspect ratio and the bottom of the hull above the deck.
         const approach = Math.max(0, 1 - (a.ground-foot)/99);
@@ -582,16 +592,55 @@ export class FightScene extends Phaser.Scene {
       const onFoot = sim.phase === 1 ? 1 : sim.boardingMs / 410;
       const scale = wide ? 1.12 + .59*onFoot : 1.19 + .07*onFoot;
       const normal = [126, 155, 125, 124, 131, 139, 135, 118, 131, 131, 119, 133, 149, 112][pose];
-      const rest = [123,152,138,165,158][pose - 23];
-      const landing = Math.min(1, this.overMs/654);
-      const natural = (normal ?? rest) * (scale + (wide ? .32 : .07)*landing);
-      const feet = fall?.foot ?? foot;
-      const size = Math.min(natural, (feet - 44) * 1.02);
+      const rest = [123,152][pose - 23];
+      const feet = foot;
+      const size = Math.min((normal ?? rest)*scale,(feet-44)*1.02);
       const sole = size * (SOLE[route.frame][pose] ?? 4) / 288;
-      const recoil = sim.staggerMs > 0 ? 12 * Math.sin(sim.staggerMs * Math.PI / 650)
-        : 2.4 * Math.sin(Math.PI * sim.bossFlashMs / 60);
-      const ax = fall ? Math.max(size/2+8,bx + fall.dx*(wide ? 1 : .60)) : bx + recoil;
-      if (cockpit) this.drawCockpit(lerp(b.px,b.x)+42,foot,route.frame,!!signal);
+      const ax = bx + 2.4*Math.sin(Math.PI*sim.bossFlashMs/60);
+      if (down ? this.overMs < 420 : change < 1) {
+        const u = down ? this.overMs/420 : change;
+        const ring = 125*u;
+        for (let i=0;i<9;i++) {
+          const theta = i*2*Math.PI/9;
+          this.cel("effects",i%3===0 ? 7 : 8,bx+(down ? this.overMs*.18 : 0)+ring*Math.sin(theta),foot+ring*Math.cos(theta),
+            55+56*Math.sin(Math.PI*u)).setAlpha(1-u*u);
+        }
+      }
+      if (fall) {
+        const x = Math.max(119*fall.size,b.x+42+fall.dx);
+        const y = a.ground;
+        const shadow = Math.min(1,(y-fall.foot)/122);
+        g.fillStyle(INK,.47-.26*shadow).fillEllipse(x,y-1,fall.size*(200-90*shadow),10-4*shadow);
+        this.actor("spill",fall.pose,x+fall.x,fall.y,fall.size*320,false,fall.angle);
+        if (fall.after>=0) {
+          const u = fall.after/365;
+          if (u<1) for (const side of [-1,1]) {
+            this.cel("effects",8,x+side*(30+54*u),y-17-12*u,66+27*u).setAlpha(1-u);
+          }
+          for (let i=0;i<5;i++) {
+            const piece = debris(fall.after,i);
+            if (!piece) continue;
+            this.cel("effects",route.frame,x+piece.dx*fall.size,y-piece.height-10,26+4*(i%2))
+              .setRotation(piece.angle).setAlpha(piece.alpha);
+          }
+        }
+      } else if (cockpit) this.drawCockpit(lerp(b.px,b.x)+42,foot,route.frame,!!signal);
+      else if (reaction) {
+        const { pose, size: ink, time } = reaction;
+        const x = lerp(b.px,b.x)+42;
+        this.actor("spill",pose,x,feet-152*ink,320*ink);
+        if (time>=0 && time<152) {
+          const t = time/152;
+          this.cel("stunts",6,x+(48+52*t)*ink,feet-(9+12*t)*ink,(45+28*t)*ink)
+            .setAlpha(1-t*t).setFlipX(true);
+        }
+        if (time>=0 && pose<7) for (let j=0;j<3;j++) {
+          const a = time/85+j*2.094;
+          const top = pose===4 ? 213 : pose===5 ? 209 : 236;
+          this.cel("effects",5,x+reaction.lean+42*ink*Math.cos(a),feet-(top+10*Math.sin(a))*ink,19*ink)
+            .setRotation(a);
+        }
+      }
       else if (pass) {
         const c = sim.crossing;
         const body = wide ? 224 : 224*.74;
@@ -646,8 +695,7 @@ export class FightScene extends Phaser.Scene {
         }
       } else if (acting !== undefined) {
         const ink = actorScale(sim);
-        const shift = sim.staggerMs ? recoil : 0;
-        const center = lerp(b.px,b.x)+42+shift;
+        const center = lerp(b.px,b.x)+42;
         this.actor(acting < 16 ? "gesture" : "release",acting % 16,center,feet-188*ink,400*ink);
         const palm = heldProp(route.frame,acting);
         if (palm && (acting !== 24 || sim.phase === 1)) {
@@ -658,30 +706,7 @@ export class FightScene extends Phaser.Scene {
       } else if (sim.stance && !down) {
         this.drawParts(stanceParts(sim,sim.stance,alpha),lerp(b.px,b.x)+42,feet,1,undefined,1);
       } else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
-      if (change < 1 || (down && this.overMs < 420)) {
-        const u = down ? this.overMs/420 : change;
-        const ring = 125*u;
-        for (let i=0;i<9;i++) {
-          const theta = i*2*Math.PI/9;
-          this.cel("effects",i%3===0 ? 7 : 8,bx+ring*Math.sin(theta),foot+ring*Math.cos(theta),
-            55+56*Math.sin(Math.PI*u)).setAlpha(1-u*u);
-        }
-      }
-      if ((!cockpit && sim.staggerMs > 0) || (down && pose !== 27)) {
-        const crown = acting !== undefined ? (acting === 12 || acting === 15 ? 298 : 253)*actorScale(sim) : size*.91;
-        for (let i = 0; i < 3; i++) {
-          const t = (sim.t+this.overMs)/165 + i*2.094;
-          this.cel("effects",5,ax+36*Math.cos(t),feet-crown+8*Math.sin(t),16).setRotation(t);
-        }
-      }
-      if (down) {
-        const u = Math.max(0,(this.overMs - 654)/365);
-        g.fillStyle(INK,.51).fillEllipse(ax,a.ground-1,92+46*landing,9);
-        if (u > 0 && u < 1) for (const side of [-1,1]) {
-          this.cel("effects",8,ax+side*(30+54*u),a.ground-17-12*u,66+27*u).setAlpha(1-u);
-        }
-      }
-      else if (sim.bossFlashMs > 0) {
+      if (!down && sim.bossFlashMs > 0) {
         const t = 1-sim.bossFlashMs/60;
         this.cel("streaks",8+Math.floor(4*t),sim.impact.x,sim.impact.y,22+23*t)
           .setRotation(sim.stats.shotsHit * .7).setAlpha(1-t*t);
@@ -1006,13 +1031,14 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
-  private drawCockpit(x: number, feet: number, world: number, calling: boolean) {
+  private drawCockpit(x: number, feet: number, world: number, calling: boolean, exit?:number) {
     const sim = this.sim;
     const a = sim.arena;
     const frame = driverPose(sim, calling);
     const texture = this.textures.getFrame("rig");
     const mount = cockpitMount(world, a.width, a.ground, x, feet, texture.height / texture.width);
-    const { cx, base, height, size, driver, driverX, driverY, seatX, seatY } = mount;
+    const { base, height, size, driver, driverX, driverY, seatX, seatY } = mount;
+    const cx = mount.cx + (exit ?? 0);
     const cy = base - height/2;
     const spin = sim.t*.006;
     for (let i=0;i<3;i++) {
@@ -1029,6 +1055,7 @@ export class FightScene extends Phaser.Scene {
     if (world === 3) {
       this.cel("stunts",3,cx+size*.10,base-height*.215,size*.122).setRotation(spin);
     }
+    if (exit !== undefined) return;
     // Anchor the brass rail. The body changes pose independently of the hull.
     this.actor("pilot",frame,driverX,driverY,driver);
     if (sim.attack.state === "telegraph" || sim.throwMs > 290) {

@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-12 · Let the rival carry jump height into a counter and use the painted ribs for aim until recovery. Play the final fall after the score freezes so debris can bounce without hurting the hunter or changing a win.
+
 - 2026-12-12 · Register each rival’s signature drawings to the belt and floor at a fixed scale so the body keeps its size when a prop extends. Use release position for Saturn’s alternating arcs so the narrow stage still has a high lane and a low lane.
 
 - 2026-12-12 · Join the visor to the chest with a rounded area for loose projectiles and parries. Take the position from the drawn belt and roll, so a falling stamp cannot pass through the face while the brim, scarf and crouching lane stay forgiving.

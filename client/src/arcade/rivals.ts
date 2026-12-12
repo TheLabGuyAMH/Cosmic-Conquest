@@ -1,3 +1,4 @@
+import { recoil } from "./spill";
 import { followTorso } from "./gesture";
 import { suspension } from "./cockpit";
 import { advanceCrossing, bracing, homeMark, trackPass } from "./crossing";
@@ -110,18 +111,6 @@ export function signature(sim: Sim, ahead = 0) {
   return { pose, t, reach, lift, scale, belt, tuck, lean:dx*scale, height:(dy+tuck)*scale };
 }
 
-// Carry the rider off the machine on a ballistic arc, then a smaller
-// bounce. The defeated pose holds while the score is being tallied.
-export function curtain(ms: number, perch: number, floor: number) {
-  const u = clamp((ms-104)/550);
-  const bounce = arc((ms-654)/223);
-  return {
-    pose: ms < 104 ? 2 : ms < 258 ? 25 : ms < 654 ? 26 : 27,
-    foot: perch + (floor - perch)*u*u - 24*arc(u) - 15*bounce,
-    dx: -96*ease(u) - 9*ease((ms-654)/220),
-  };
-}
-
 // Only the simulation moves the opponent. Drawing the rider elsewhere would
 // let a shot pass straight through a moving target without touching it.
 export function moveRival(sim: Sim) {
@@ -137,7 +126,9 @@ export function moveRival(sim: Sim) {
   // duel() advances the attack clock after movement. Project the
   // next pose here so the impact, aim and ink share a single tick.
   const move = signature(sim, ARCADE_STEP_MS);
-  if (!trackPass(sim)) followTorso(sim, phase < 3 ? move : undefined);
+  const reaction = recoil(sim);
+  if (reaction && reaction.time >= 0 && reaction.time < ARCADE_STEP_MS) sim.events.push("scuff");
+  if (!trackPass(sim)) followTorso(sim, reaction ?? (phase < 3 ? move : undefined));
   if (move && phase === 1) b.plantX ??= b.x;
   else b.plantX = undefined;
   const rhythm = t / [465, 360, 750, 270, 595][style];
@@ -154,7 +145,9 @@ export function moveRival(sim: Sim) {
   // last few pixels stop at the hunter even during a full-speed rush.
   const acceleration = move ? limit * .48 : .62;
   const desired = active ? Math.max(-limit, Math.min(limit, (advance - b.x) * .42)) : 0;
-  b.vx += Math.max(-acceleration, Math.min(acceleration, desired - b.vx));
+  if (reaction && phase===1) {
+    b.vx *= reaction.time<0 ? .979 : .58;
+  } else b.vx += Math.max(-acceleration, Math.min(acceleration, desired - b.vx));
   // Stop at the original mark. Even a dash into a retreating opponent
   // cannot carry the painted body or its collision box past the wing.
   b.x = Math.min(home, Math.max(hero.x + ARCADE_HERO.width + 26, b.x + b.vx));
@@ -170,9 +163,10 @@ export function moveRival(sim: Sim) {
   const mounted = ride + (phase === 3 && rolling ? 0 : Math.min(5, (move?.lift ?? 0) * .1));
   // The rider springs up as the carriage rolls in and settles onto it.
   const boarding = 1 - sim.boardingMs / 410;
-  const lift = phase === 1 ? move?.lift ?? 0
+  const lift = phase === 1 ? reaction?.lift ?? move?.lift ?? 0
     : mounted * (1 - (1 - boarding)**3) + 10 * arc(boarding);
   const y = arena.ground - b.h - lift + (phase === 3 ? suspension(sim) : 0);
-  b.y += Math.max(-9, Math.min(9, y - b.y));
+  if (reaction && phase===1) b.y = y;
+  else b.y += Math.max(-9, Math.min(9, y - b.y));
   return phase < 3 && !!move?.tuck;
 }

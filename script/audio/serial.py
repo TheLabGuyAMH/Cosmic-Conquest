@@ -347,6 +347,21 @@ def foley():
                        +bell(1580,.046,.211)*.6+strike(210,.046,.234,180))
     bank["gather4"] = (brush(168,2700,.092,.031,.045)+.32*reed(298,851,.22,.012)
                        +sum(strike(620+i*150,.026,.048*i,-344)*.59 for i in range(5)))
+    # The catch after a counter, then a heavier landing for the
+    # final fall. Let the loose pieces answer the thud before the bounce.
+    bank["scuff"] = (brush(170,2870,.041,.019,.007) + wood(142)
+                     +.58*brush(360,1220,.058,.061,.016)+.5*wood(199,.074))
+    thump = strike(60,.083,0,133)+.82*wood(124,.008)+.63*brush(96,514,.069)
+    for district, sound in enumerate([
+        .62*bell(643,.143,.042)+.52*bell(823,.118,.069)+.56*wood(346,.148),
+        .85*wood(188,.057)+.65*wood(358,.093)+.56*wood(449,.18)+brush(310,4180,.125,.063),
+        brush(162,1280,.091,.016,.022)+.86*bell(893,.243,.052)+.49*bell(1336,.104,.111),
+        sum(.58*wood(hz,.022*i+.004*i*i) for i,hz in enumerate([366,771,349,550,710,490]))
+        +.48*bell(1320,.119,.164),
+        .72*brush(180,3900,.143,0,.011)+sum(.79*strike(hz,.028,.035*i,-hz*.72)
+                for i,hz in enumerate([263,380,571,762,843,1127])),
+    ]):
+        bank[f"spill{district}"] = thump + sound
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
     room *= .16/np.linalg.norm(room)

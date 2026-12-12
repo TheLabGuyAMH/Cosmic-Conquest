@@ -105,5 +105,11 @@
   "gather1": 103,
   "gather2": 104,
   "gather3": 105,
-  "gather4": 106
+  "gather4": 106,
+  "scuff": 107,
+  "spill0": 108,
+  "spill1": 109,
+  "spill2": 110,
+  "spill3": 111,
+  "spill4": 112
 }

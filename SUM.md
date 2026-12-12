@@ -2,6 +2,15 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Down for the count
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Give each rival eight drawings to react to a counter and eight more to fall from the machine. Keep the chest in the sights as the rival travels back from the height of the hit. Let the prop and the driver part ways, then put the weight on the boots with a scrape and a distinct landing for each case. The new sounds extend the local effects bank. Keep the original Suno takes.
+- The first frame check found smoke over the rider and boots crossing the deck by up to six units. Moved the smoke behind the rider and adjusted the tilt and anchor on the way down. Checked the visible outlines in both layouts. Type check, all 193 tests, build and the Neptune touch simulation passed. Staged short checks with adjusted health were for inspecting drawings only.
+- I took over after the scripted streets on Mars Normal, used short inputs with pauses and automatic fire, stopped the stamp and slide, missed the pink star, ducked the dive and lost in round two at 4,239. Seven cards, seven counters. The separate continuous game with scripted keys and no health edits won at 18,876 with three hearts. Captured 5,590 frames over 93.14 seconds, two intervals over 23 ms. The other full scripted games won at 18,363 on Luna, 17,228 on Venus, 17,461 on Saturn and 17,697 on Neptune. The local score records and result pages agree. Physical controllers and phones remain untested.
+- Matched five-second passages in the actual Mars capture to the game’s Office and second Showdown recordings. The closing volley can still crowd the melody. The manual video skips music where the pauses were cut. The Cuphead benchmark remains open for expression, transitions and timing under overlapping attacks.
+
 ## 2026-12-12 · The first blow
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

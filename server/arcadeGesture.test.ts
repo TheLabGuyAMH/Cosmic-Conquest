@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { ARCADE_STEP_MS } from "../shared/arcade.js";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { aimX, aimY, gesture, throwOrigin } from "../client/src/arcade/gesture.js";
+import { counter, recoil } from "../client/src/arcade/spill.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
 
 const idle = { fire:false, jump:false, dash:false, special:false, left:false, right:false };
@@ -98,14 +99,15 @@ test("stunned rivals clutch, bend and stand again before another attack", () => 
   const s = newSim(ARCADE_BOSSES["heart-of-luna"],"normal",5,true);
   s.act = 2;
   s.reel = 0;
-  s.staggerMs = 650;
+  counter(s);
   const frames = new Set<number>();
   for(let i=0; i<42; i++) {
-    const frame = gesture(s);
+    const frame = recoil(s)?.pose;
     if(frame !== undefined) frames.add(frame);
     step(s,idle);
   }
-  assert.deepEqual([...frames],[12,13,14,11,15]);
+  assert.deepEqual([...frames],[0,1,2,3,4,5,6,7]);
+  assert.equal(recoil(s),undefined);
   assert.equal(gesture(s),undefined);
 });
 

@@ -429,7 +429,8 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 107 effects. Listen for the five different spring jumps
+That script also makes 113 effects. A boot scrape marks the landing after a counter.
+Each rival has a different crash as they hit the deck after the final bell. Listen for the five different spring jumps
 and the moment each rival pulls back ahead of a throw. A burst begins with a strong report and
 alternates between two lighter sounds. The first, second and third rounds have
 a cloth thud, a metal clang and a glass chime. Listen for the slight shift

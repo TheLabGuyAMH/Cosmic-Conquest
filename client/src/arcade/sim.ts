@@ -6,6 +6,7 @@ import { advanceFinale, releaseFinale } from "./finale";
 import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
 import { onStripe, type Hurdle } from "./course";
 import { shiftWeight, type Stance } from "./stance";
+import { counter, type Stumble } from "./spill";
 import { moveRival, flourishOrigin } from "./rivals";
 import { hunterFrame } from "./hunter";
 import { releaseMachine, advanceMachine, obstacleWidth } from "./machinery";
@@ -84,6 +85,7 @@ export interface Sim {
   injury?: { x:number; y:number; at:number; token?:number; visor?:ReturnType<typeof hunterFrame> };
   throwMs: number;
   staggerMs: number;
+  stumble?: Stumble;
   counterStreak: number;
   arena: Arena;
   mode: ArcadeMode;
@@ -125,7 +127,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("scuff" | "gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -316,6 +318,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   const h = sim.hero;
   sim.throwMs = Math.max(0, sim.throwMs - dt);
   sim.staggerMs = Math.max(0, sim.staggerMs - dt);
+  if (!sim.staggerMs) sim.stumble = undefined;
   const ride = beforeMove(sim);
   const chase = sim.act < 2;
   let flat = false;
@@ -429,8 +432,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       // Stored cards should buy openings without cancelling the entire round.
       // A third card still does full damage during the marked attack.
       if (sim.mode === "normal" && sim.phase === 3) sim.counterStreak++;
-      sim.staggerMs = 650;
-      if (sim.phase === 3) sim.suspension.v -= 183;
+      counter(sim);
       sim.attack = { index: sim.attack.index + 1, state: "rest", ms: 1100, fired: 0, nextMs: 0 };
       sim.cue = null;
       sim.events.push("parry");

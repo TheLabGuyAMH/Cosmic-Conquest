@@ -85,8 +85,7 @@ function drawing(strip: Strip, t: number) {
 // In rest the cursor already points to the next attack.
 export function gesture(sim: Sim) {
   if (sim.phase === 3 || sim.over === "won" || sim.crossing || sim.boardingMs) return;
-  const hit = sim.staggerMs;
-  if (hit) return hit > 493 ? 12 : hit > 320 ? 13 : hit > 145 ? 14 : hit > 68 ? 11 : 15;
+  if (sim.staggerMs) return;
   const a = sim.attack;
   const rest = a.state === "rest";
   const list = sim.boss.phases[sim.phase-1].attacks;
