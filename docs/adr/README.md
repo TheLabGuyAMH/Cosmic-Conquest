@@ -28,3 +28,4 @@
 - 2026-12-12 · Keep the hunter’s leg joints through a duck, crossing and parry. Replacing the whole body moved planted boots and reset the airborne turn even when the player missed.
 - 2026-12-12 · Time the repeated throw poses between actual releases because a fixed recovery cut the arm back to neutral on longer volleys. Track the moving ribcage separately from the feet.
 - 2026-12-12 · Set the answering card’s speed from the launch distance because even an immediate answer from the far side of a wide arena could arrive after the throw. Keep impact as the test for a counter so a late press can still miss the opening.
+- 2026-12-12 · Track the planted shoe in the simulation because cycling through full-body drawings slid both boots across the ground. On the moving platform hold both shoes relative to the deck so a ride never plays a walking sound.

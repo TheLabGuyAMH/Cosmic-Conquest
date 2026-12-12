@@ -58,5 +58,10 @@
   "roll2": 56,
   "roll3": 57,
   "roll4": 58,
-  "plant": 59
+  "plant": 59,
+  "step0": 60,
+  "step1": 61,
+  "step2": 62,
+  "step3": 63,
+  "step4": 64
 }

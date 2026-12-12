@@ -1,5 +1,6 @@
 import { rollingFrame } from "./machinery";
 import { actorScale, gesture, heldProp } from "./gesture";
+import { stanceParts } from "./stance";
 import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
 import { crossingPose, aimSide, leadingEdge } from "./crossing";
@@ -103,7 +104,7 @@ export class FightScene extends Phaser.Scene {
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
-    for (const sheet of ["gesture","release"]) {
+    for (const sheet of ["gesture","release","stance"]) {
       this.load.spritesheet(sheet, API_BASE + "/api/art/boss/" + boss.bounty + "/" + sheet + ".webp", { frameWidth: 320, frameHeight: 320 });
     }
     this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
@@ -453,7 +454,6 @@ export class FightScene extends Phaser.Scene {
       const acting = gesture(sim);
       const pass = !down && crossingPose(sim);
       const braced = !down && sim.attack.state === "telegraph";
-      const walking = sim.phase === 1 && sim.walking && !braced;
       const fall = down ? curtain(this.overMs,b.y+b.h,a.ground) : null;
       const signal = sim.projectiles.find(p => p.crew && p.age! >= -650 && p.age! < 0);
       const pose = fall ? fall.pose : sim.staggerMs > 0 || (sim.line && sim.phase > 1 && sim.line.ms > 1300) ? 2
@@ -463,14 +463,14 @@ export class FightScene extends Phaser.Scene {
         : sim.throwMs > 61 ? 3 : sim.throwMs > 0 ? 13
         : braced ? (sim.attack.ms < 122 ? 11 : sim.attack.ms < 278 ? 4 : sim.attack.ms < 460 ? 10 : 3)
         : sim.attack.state === "attack" && sim.attack.nextMs < 230 ? 11
-        : walking ? 6 + Math.floor(sim.footwork / 12) % 4 : 0;
+        : 0;
       const bx = lerp(b.px,b.x) + 42 - ([0, 12, 0, 4, -3, 9, 0, 0, 0, 0, -3, 4, 14, 2][pose] ?? 0);
       const foot = lerp(b.py,b.y) + b.h;
       const wide = a.width > 400;
       const change = sim.phase === 3 && sim.line ? (1800-sim.line.ms)/730 : 1;
       const cockpit = sim.phase === 3 && change >= .36 && !down;
       const rigSize = 181 * (wide ? 1 : .81);
-      if (!down) g.fillStyle(INK,.55).fillEllipse(bx,a.ground-1,sim.phase === 1 ? 84 : 136,10);
+      if (!down) g.fillStyle(INK,.55).fillEllipse(lerp(b.px,b.x)+42,a.ground-1,sim.phase === 1 ? 84 : 136,10);
       if (sim.phase > 1 && !cockpit) {
         // The chassis enters sideways while the rider vaults up. Keep the
         // native aspect ratio and the bottom of the hull above the deck.
@@ -526,6 +526,8 @@ export class FightScene extends Phaser.Scene {
           if (acting === 24) this.cel("hazards",route.frame*4,x,y,ink*60);
           else this.cel("effects",route.frame,x,y,ink*34).setRotation(acting === 17 ? .35 : -.2);
         }
+      } else if (sim.stance && !down) {
+        this.drawParts(stanceParts(sim,sim.stance,alpha),lerp(b.px,b.x)+42,feet,1,undefined,1);
       } else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
       if (change < 1 || (down && this.overMs < 420)) {
         const u = down ? this.overMs/420 : change;
@@ -771,7 +773,7 @@ export class FightScene extends Phaser.Scene {
     const tint = this.opts.suit.color === "#b9bec4" ? 0x429fea : color(this.opts.suit.color);
     const opacity = !finish && h.hurtMs>0 && Math.floor(h.hurtMs/90)%2 ? .78 : 1;
     if (art.articulated) {
-      this.drawHunter(hunterParts(art),x,feet,facing,tint,opacity);
+      this.drawParts(hunterParts(art),x,feet,facing,tint,opacity);
     } else {
       this.actor(art.key,art.frame,x,feet-art.sole,art.size,facing<0)
         .setTint(tint).setTintMode(Phaser.TintModes.OVERLAY).setAlpha(opacity);
@@ -784,11 +786,12 @@ export class FightScene extends Phaser.Scene {
   }
 
   // Draw the border around the complete silhouette, never between joints.
-  private drawHunter(parts: Piece[], x: number, feet: number, side: number, tint: number, opacity: number) {
+  private drawParts(parts: Piece[], x: number, feet: number, side: number, tint: number | undefined, opacity: number) {
     const paint = (part: Piece, dx: number, dy: number) =>
       this.cel(part.sheet,part.frame,x+side*part.x+dx,feet+part.y+dy,part.size)
-        .setFlipX(side<0).setRotation(side*part.angle);
-    for (const [ink,offset] of [[0x101121,2.9],[0xfff7cf,1.3]]) {
+        .setFlipX(part.flip ?? side<0).setRotation(side*part.angle);
+    const rim = tint === undefined ? [[0x241207,1.9],[0xffefbd,1.15]] : [[0x101121,2.9],[0xfff7cf,1.3]];
+    for (const [ink,offset] of rim) {
       for (const p of parts) {
         for (const [dx,dy] of [[-offset,0],[offset,0],[0,-offset],[0,offset]]) {
           paint(p,dx,dy).setTint(ink).setTintMode(Phaser.TintModes.FILL);
@@ -798,7 +801,7 @@ export class FightScene extends Phaser.Scene {
     for (const p of parts) {
       const cel = paint(p,0,0).setAlpha(opacity);
       if (p.far) cel.setTint(0x9995a5);
-      else cel.setTint(tint).setTintMode(Phaser.TintModes.OVERLAY);
+      else if (tint !== undefined) cel.setTint(tint).setTintMode(Phaser.TintModes.OVERLAY);
     }
   }
 

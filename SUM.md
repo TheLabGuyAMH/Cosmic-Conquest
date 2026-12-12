@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Between attacks
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s requests quoted in full under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Replace the four-pose walk by giving each rival 12 upper-body drawings, two independently placed shoes and bending knees. Move the body over the planted foot. Catch weight on the other leg and gather the feet before reaching for the stamp. Keep both shoes on a moving carriage. Keep the ten arrangements from the original Suno recordings and add five distinct step sounds.
+- The first renders showed a square edge behind the back knee. Changed the way the trouser leg overlaps the shin. In my first Mars recording the front foot jumped sideways before the stamp appeared. Changed the last step and added a test. The first scripted run scored 18,343. After the change the result screen and local score record showed a Normal win with 18,358, 20 Parcel Punks, three parries, no hits and 16 cards used. There were 5,800 recorded frames in 96.64 seconds and 14 intervals longer than 23 ms.
+- In a separate run the script handled the two chases. I chose the keys in the duel, pausing between moves. I sent a pink Parcel Punk back, stopped the first volley, jumped a cart and ducked the dive. Reached round two with three hearts. Lost at the second cart with 4,611 points and one parry. No physical phone or controller test.
+- Type check and build passed. All 160 tests passed. Inspected samples from 16 captured frames per rival in isolated Chrome and tested jump, dash, pause, resume and exit on the production build at 393 × 852. The test browser loaded the 65-effect bank and protected Mars sheet and returned to the map. A spare ending word in my shell command produced an error after the browser closed. The saved screenshots, log and audio file verified the test ran to completion.
+- In the private Arcade folder dated 2026-12-12, Sidestep-Closeup compares two Cosmic Conquest recordings. Replays at half or quarter speed keep game audio at normal speed. Sidestep-Knockout is the full scripted win. Sidestep-Comparison pairs Sidestep-Reel with the existing Studio MDHR panel, with separate players. The paused frames were 8 ms apart. I checked all five saved files against their originals. Reviewed sampled frames with sound across all three videos and the unchanged Stance-Story opening and cutscenes. The reference still has stronger silhouettes, facial acting and transitions into full-body moves. The benchmark remains open.
+
 ## 2026-12-12 · The return throw
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

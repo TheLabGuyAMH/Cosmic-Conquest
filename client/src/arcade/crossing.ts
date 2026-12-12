@@ -47,7 +47,6 @@ export function advanceCrossing(sim: Sim, c: Crossing) {
   const lift = outbound + (a.width>400 ? 135 : 150)*4*leap*(1-leap);
   b.y = a.ground - b.h - lift;
   b.vx = b.x-b.px;
-  sim.walking = false;
   const passed = (t: number) => rest >= t && rest - ARCADE_STEP_MS < t;
   if (passed(0)) sim.cue = null;
   if (passed(0) || passed(stop+vault)) sim.events.push("land");

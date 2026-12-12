@@ -321,11 +321,20 @@ Captions remain live text, and upright screens move the title above the picture.
 
 The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
 can supply each unlocked rival’s 40 movement and signature drawings, 32 throw, recovery
-and counter poses, vehicle and 16 cockpit poses. The 4 × 4 `gesture.webp` and `release.webp`
+and counter poses, 12 upper-body poses with four separate leg parts,
+vehicle and 16 cockpit poses. The 4 × 4 `gesture.webp` and `release.webp`
 sheets share a baseline. A repeated pitch runs through the interval between
 throws, with the elbow leading the hand and the next pitch loading during
 recovery. The hunter tracks the ribs in both directions. A duck can evade
 an ordinary shot in flight.
+
+Between attacks the rival sidesteps. A planted shoe stays on the street
+as the hips move past it. The other foot steps toward a point ahead of
+the hips. Both knees absorb the landing. Braking, the opening call and a
+hit can change the upper body while that step finishes. A rider stands
+on the moving platform. Boarding, a crossing and a throw each have their
+own drawings and cancel the step. The upper bodies in `stance.webp`
+share a belt anchor. The last row holds a thigh, a shin and two shoes.
 
 During a wind-up, a card launches at the faster of its usual speed and the speed
 needed to cross the initial distance in 320 ms. It steers without slowing down.
@@ -359,7 +368,8 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 60 effects. A short heel scuff marks the weight shift
+That script also makes 65 effects. Each rival has a distinct step on
+landing after a stride of more than 19 full-size drawing units. A short heel scuff marks the weight shift
 before a pitch or a floor sweep. The five low obstacles sound like a flare, rattling
 parcels, a bell, a ratchet and breaking surf. Other sounds include a scarf rush on a full turn,
 a street thud, a ringing deck and one arrival sound per crew. Rivals that throw

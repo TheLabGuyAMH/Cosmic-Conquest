@@ -217,6 +217,18 @@ def foley():
         # Heel bites, then a cuff brushes past on the preparatory turn.
         "plant": (.74*wood(139)+.39*wood(228,.026)+.57*brush(150,785,.07,.004,.01)
                   +brush(630,3550,.055,.051,.037)+.39*brush(1720,6600,.029,.099,.016)),
+        # Weight at contact, a second strike at the toe, then a short
+        # detail from the costume. Always leave space for the attack cue.
+        "step0": (strike(91,.067,0,73)+.68*wood(116,.008)+.47*wood(159,.044)
+                  +brush(175,790,.055)+.23*brush(750,2250,.054,.037,.019)),
+        "step1": (wood(219)+.51*wood(284,.036)+.43*strike(138,.054,.008,94)
+                  +.57*brush(850,4770,.047,.032,.014)+.4*brush(520,1900,.027,.088)),
+        "step2": (.84*wood(158)+wood(190,.043)+.49*brush(270,1740,.064,.011,.026)
+                  +.25*bell(1740,.065,.051)+.18*bell(2330,.04,.055)),
+        "step3": (.8*wood(137)+.65*strike(103,.044)+.72*wood(251,.055)
+                  +.38*bell(971,.039,.027)+.29*bell(1280,.036,.08)),
+        "step4": (strike(102,.055,.004,78)+.76*brush(175,1250,.085,.002,.009)
+                  +.42*brush(970,4260,.056,.018,.013)+.5*strike(462,.034,.064,-234)),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0

@@ -125,7 +125,7 @@ export function standingPose(sim: Sim, firing: boolean): BodyPose {
     handX:((tipX-beltX)*ink+shift)*scale, handY:(height+(beltY-tipY)*ink)*scale };
 }
 
-export type Piece = { sheet:string; frame: number; x: number; y: number; angle: number; size: number; far: boolean };
+export type Piece = { sheet:string; frame: number; x: number; y: number; angle: number; size: number; far: boolean; flip?: boolean };
 
 // Assemble rigid drawings around measured pivots. No leg or boot stretches
 // between frames. Draw the far leg in shade and hide the hip under the belt.

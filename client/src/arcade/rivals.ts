@@ -119,9 +119,6 @@ export function moveRival(sim: Sim) {
   // cannot carry the painted body or its collision box past the wing.
   b.x = Math.min(home, Math.max(hero.x + ARCADE_HERO.width + 26, b.x + b.vx));
   if (b.x === home && b.vx > 0) b.vx = 0;
-  const dx = b.x - b.px;
-  sim.footwork = (sim.footwork - dx + 48) % 48;
-  sim.walking = Math.abs(dx) > .22 && !move;
   // A ground actor can jump freely. High machines heave less so the
   // rider's head stays clear of the health strip even during a throw.
   // The two wheeled chassis ride on the deck. In the final round a

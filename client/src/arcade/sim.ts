@@ -4,6 +4,7 @@ import { cross, aimSide, struckByRival, type Crossing } from "./crossing";
 import { advanceFinale, releaseFinale } from "./finale";
 import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
 import { onStripe, type Hurdle } from "./course";
+import { shiftWeight, type Stance } from "./stance";
 import { moveRival } from "./rivals";
 import { hunterFrame } from "./hunter";
 import { releaseMachine, advanceMachine, obstacleWidth } from "./machinery";
@@ -74,8 +75,7 @@ export interface Sim {
   ledges: Lift[];
   hurdles: Hurdle[];
   bursts: { x: number; y: number; ms: number }[];
-  footwork: number;
-  walking: boolean;
+  stance?: Stance;
   boardingMs: number;
   suspension: { y: number; v: number };
   impact: { x: number; y: number };
@@ -121,7 +121,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -142,7 +142,7 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
   const x = 40;
   const y = arena.ground - ARCADE_HERO.height;
   return {
-    t: 0, act: 0, travelMs: 0, beat: 0, reel: REEL_MS[0], runners: [], ledges: [], hurdles: [], bursts: [], footwork: 0, walking: false, boardingMs: 0, suspension: { y: 0, v: 0 }, impact: { x: 0, y: 0 }, throwMs: 0, staggerMs: 0, counterStreak: 0,
+    t: 0, act: 0, travelMs: 0, beat: 0, reel: REEL_MS[0], runners: [], ledges: [], hurdles: [], bursts: [], boardingMs: 0, suspension: { y: 0, v: 0 }, impact: { x: 0, y: 0 }, throwMs: 0, staggerMs: 0, counterStreak: 0,
     arena,
     mode,
     boss,
@@ -455,7 +455,10 @@ export function step(sim: Sim, input: ArcadeInput): void {
   }
 
   // --- The boss: phases, then rest, wind-up, attack -----------------------------
-  if (!chase) duel(sim, dt);
+  if (!chase) {
+    duel(sim, dt);
+    shiftWeight(sim);
+  }
 
   // --- The boss's shots ---------------------------------------------------------
   for (const p of sim.projectiles) {
