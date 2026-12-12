@@ -47,7 +47,7 @@ export function legAt(distance: number, height: number) {
   return solveLeg(height, x, y, tilt, d<=stance);
 }
 
-function solveLeg(height: number, x: number, y: number, tilt: number, planted: boolean) {
+export function solveLeg(height: number, x: number, y: number, tilt: number, planted: boolean) {
   const dy = y + height;
   const span = Math.hypot(x, dy);
   const bend = Math.sqrt(Math.max(0,segment*segment-span*span/4))/span;

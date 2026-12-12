@@ -5,7 +5,7 @@ import { onStripe, type Hurdle } from "./course";
 import { moveRival } from "./rivals";
 import { hunterFrame } from "./hunter";
 import { releaseMachine, advanceMachine } from "./machinery";
-import { beforeMove, launchVelocity, moveHunter, type Lift } from "./movement";
+import { RECOIL_MS, beforeMove, launchVelocity, moveHunter, type Lift } from "./movement";
 import { advanceRoute, shootCrew, type Runner } from "./pursuit";
 import { REEL_MS, ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type ArcadeAttack, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 
@@ -117,7 +117,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -358,7 +358,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   // change of height can beat it. A spent card alone follows the opponent.
   h.fireCooldown = Math.max(0, h.fireCooldown - dt);
   const hand = hunterFrame(sim, true);
-  const origin = h.x + ARCADE_HERO.width/2 + aimSide(sim)*hand.handX;
+  const origin = h.x + ARCADE_HERO.width/2 + (h.dashMs ? h.dashDir : aimSide(sim))*hand.handX;
   const muzzleY = h.y + ARCADE_HERO.height - hand.handY;
   const targetX = a.boss.x + (sim.crossing ? 42 : 36);
   const targetY = a.boss.y + (sim.crossing ? 47 : 27);
@@ -487,7 +487,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       if (contact) sim.runners.splice(sim.runners.indexOf(contact), 1);
       if (hit && hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
       h.guardMs = h.parryMs = h.duckMs = 0;
-      h.recoilMs = 84;
+      h.recoilMs = RECOIL_MS;
       h.released = undefined;
       h.clearance = h.spinSpeed = h.brakeMs = h.liftDrift = 0;
       h.vx = (hit?.vx ?? -1) > 0 ? 100 : -100;

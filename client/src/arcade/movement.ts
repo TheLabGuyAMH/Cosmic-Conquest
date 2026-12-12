@@ -4,6 +4,8 @@ import { streetSpeed } from "./course";
 import { ARCADE_HERO as H, ARCADE_STEP_MS as tick } from "@shared/arcade";
 import type { ArcadeInput, Sim } from "./sim";
 
+// Give steering back after 84 ms, even while the shoulders are still recovering.
+export const RECOIL_MS = 205;
 const seconds = tick / 1000;
 
 export type Lift = { x: number; y: number; w: number; station?: number; px?: number; py?: number };
@@ -49,7 +51,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     h.y += ride.y - ride.py!;
   }
   if (dropping || parried) {
-    h.jumpBufferMs = h.coyoteMs = 0;
+    h.recoilMs = h.jumpBufferMs = h.coyoteMs = 0;
     h.vy = parried ? launchVelocity(h.y, H.jumpVelocity * .87) : 120;
     h.released = undefined;
     h.liftDrift = h.spinSpeed = h.dashMs = h.airMs = 0;
@@ -68,6 +70,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     h.liftDrift = h.spinSpeed = h.brakeMs = 0;
     h.dashDir = h.queuedDash;
     h.queuedDash = 0;
+    h.recoilMs = 0;
     h.dashMs = H.dashMs;
     h.dashCooldown = H.dashCooldownMs;
     h.vy = 0;
@@ -75,7 +78,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     sim.events.push("dash");
   }
   if (h.jumpBufferMs > 0 && h.coyoteMs > 0 && !h.dashMs) {
-    h.jumpBufferMs = h.coyoteMs = h.landMs = h.airMs = 0;
+    h.recoilMs = h.jumpBufferMs = h.coyoteMs = h.landMs = h.airMs = 0;
     // Inherit the lift's own motion, excluding the chase camera. A
     // sideways stick can still correct the landing, even against the lift.
     const rise = ride ? (ride.py! - ride.y) / seconds : 0;
@@ -111,7 +114,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     const wind = sim.projectiles.some(p => p.motion === "gust" && (p.age ?? 0) >= 0) ? 48 : 0;
     const target = dir * (input.drop && grounded ? H.speed * .38 : H.speed) - wind;
     const accel = (grounded ? 4500 : 3250) * seconds;
-    if (h.recoilMs <= 0) h.vx += Math.max(-accel, Math.min(accel, target - h.vx));
+    if (h.recoilMs <= RECOIL_MS - 84) h.vx += Math.max(-accel, Math.min(accel, target - h.vx));
     h.vy = Math.min(715, h.vy + H.gravity * seconds);
   }
   if (h.spinSpeed && h.vy >= -.64*h.spinSpeed && h.vy-H.gravity*seconds < -.64*h.spinSpeed)
@@ -145,6 +148,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   const landed = h.grounded && !grounded;
   if (h.grounded) {
     h.liftDrift = 0;
+    if (landed) h.recoilMs = 0;
     if (landed && h.airMs > 80) {
       const surfaceSpeed = support ? (support.y - (support.py ?? support.y))/seconds : 0;
       h.landingSpeed = Math.max(0,h.vy - surfaceSpeed);

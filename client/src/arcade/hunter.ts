@@ -1,3 +1,5 @@
+import { RECOIL_MS } from "./movement";
+import { dashPose, recoilPose } from "./rush";
 import { absorb, inFlight } from "./acrobat";
 import { runningPose, standingPose } from "./stride";
 import { ARCADE_HERO } from "@shared/arcade";
@@ -16,9 +18,9 @@ export function finishMotion(sim: Sim, ms: number) {
   const t = Math.min(air, ms / 1000);
   const contact = ms - air*1000;
   const feet = contact >= 0 ? a.ground : start + speed*t + .5*gravity*t*t;
-  const vx = lost ? -94 : Math.min(105,Math.max(-105,h.vx));
+  const vx = lost ? (h.vx > 0 ? 94 : -94) : Math.min(105,Math.max(-105,h.vx));
   const x = Math.max(46,Math.min(a.width - 48,h.x + width/2 + vx*t*(1-t)));
-  return { x,feet,contact,vy:speed+gravity*t };
+  return { x,feet,contact,vy:speed+gravity*t, elapsed:ms };
 }
 
 // Anchors measured on the drawings. Both the shot and the flash use the
@@ -34,8 +36,9 @@ export function hunterFrame(sim: Sim, firing: boolean, finish?: ReturnType<typeo
     if (finish.vy < 115) return pose("flight",2,64,30,30,28);
     return pose("flight",3,71,34,30,43);
   }
-  if (sim.over === "lost" || h.hurtMs > 820) return pose("hunter",5,68,33,27,46);
-  if (h.dashMs) return pose("flight",5,86,21,40,27);
+  if (sim.over === "lost") return recoilPose(sim,finish?.elapsed ?? 0,finish?.contact ?? -1);
+  if (h.dashMs) return dashPose(sim,alpha);
+  if (h.recoilMs && !h.guardMs) return recoilPose(sim, RECOIL_MS-h.recoilMs);
   if (h.duckMs) {
     const i = h.duckMs < 50 ? 0 : h.duckMs < 100 ? 1 : h.fireCooldown > 100 ? 3 : 2;
     return pose("guard",i,[70,64,57,55][i],[34,31,28,27][i],[33,30,27,26][i],[46,38,28,30][i]);

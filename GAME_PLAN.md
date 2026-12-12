@@ -266,7 +266,9 @@ open to hits. The vehicle waits until the rival lands.
 Each street places striped obstacles below moving lifts. Several have an upper route.
 Tap jump for a hop. Hold it for a somersault that unfolds at the top. A dash, hit
 or early release interrupts the roll. The hunter plants a boot to turn and bends
-on landing. Only a hard landing makes a thud. Down ducks on the ground and drops
+on landing. During a retreating dash, shots leave the trailing glove.
+Steering returns after the first 84 ms of recoil. The animation can continue
+for 205 ms unless another action takes over. Only a hard landing makes a thud. Down ducks on the ground and drops
 through a lift. A second tap in the air opens a 100 ms parry window. A successful
 parry rebounds and gives one card. During the first 215 ms of the rebound, the
 hunter deflects the rival’s round shots on contact. The protection ends when regular
@@ -312,6 +314,11 @@ or parry accounts for the room left below the score bar.
 
 The first visit to a mode each session plays its skippable story. The Arcade preview works
 before the first case closes. Intermissions hold a still from the next set with a caption.
+Each of the five case folders under `art/boss/` includes a `story.webp` strip
+with three 1104 × 460 stills in reading order. The two locations and the rival
+each get one page. The server checks case completion before serving the strip.
+Captions remain live text, and upright screens move the title above the picture.
+
 The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
 can supply each unlocked rival’s 40 drawings on foot, vehicle and 16 cockpit poses.
 
@@ -324,8 +331,9 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 47 effects, including a scarf rush on a full turn,
-a street thud and a ringing deck. Landing volume follows impact speed.
+That script also makes 52 effects. Those include a scarf rush on a full turn,
+a street thud, a ringing deck and one arrival sound per crew. Rivals that throw
+a star keep their own cue. Landing volume follows impact speed.
 It packs the sounds into one bank and regenerates its index. Web Audio plays them and the five crews' wordless
 calls. All respect the sound toggle.
 

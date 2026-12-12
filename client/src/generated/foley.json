@@ -45,5 +45,10 @@
   "heel": 43,
   "rung": 44,
   "swish": 45,
-  "metal": 46
+  "metal": 46,
+  "arrive0": 47,
+  "arrive1": 48,
+  "arrive2": 49,
+  "arrive3": 50,
+  "arrive4": 51
 }

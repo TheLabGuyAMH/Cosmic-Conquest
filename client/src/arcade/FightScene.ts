@@ -5,6 +5,7 @@ import { signature, curtain } from "./rivals";
 import { axle, cockpit as cockpitMount, driverPose } from "./cockpit";
 import { hunterFrame, finishMotion } from "./hunter";
 import Phaser from "phaser";
+import { crewMotion } from "./crew";
 import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 import { bountyById } from "@shared/game";
 import { API_BASE } from "@/lib/queryClient";
@@ -93,13 +94,14 @@ export class FightScene extends Phaser.Scene {
     this.load.on("loaderror", () => { this.broken = true; });
     const locations = bountyById(boss.bounty)!.locations!;
     [...locations.map(l => l.image), boss.scene].forEach((src, i) => this.load.image("set" + i, src));
-    for (const [name, frameWidth] of [["tumble", 256], ["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["braced", 256], ["crew", 152], ["runner", 256], ["effects", 96]] as const) {
+    for (const [name, frameWidth] of [["rush", 256], ["cavalcade", 192], ["tumble", 256], ["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96]] as const) {
       // The cached 192px tumble sheet contained full figures. This rig
       // uses a different asset and brings its own legs.
       const src = "./game/serial/" + (name === "tumble" ? "acrobat" : name) + ".webp";
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
+    this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
     this.load.spritesheet("stunt", API_BASE + "/api/art/boss/" + boss.bounty + "/stunt.webp", { frameWidth: 288, frameHeight: 288 });
     this.load.spritesheet("pilot", API_BASE + "/api/art/boss/" + boss.bounty + "/pilot.webp", { frameWidth: 384, frameHeight: 384 });
     this.load.image("rig", API_BASE + "/api/art/boss/" + boss.bounty + "/rig.webp");
@@ -109,7 +111,6 @@ export class FightScene extends Phaser.Scene {
 
   // Put the set one focal plane behind the actors. Sample once at roughly
   // half the actor resolution so fine scenery hatching can't hide a shot.
-  // The original illustration stays sharp on the caption card.
   private backdrop(i: number) {
     const key = "set" + i;
     const art = this.textures.get(key).getSourceImage();
@@ -175,8 +176,8 @@ export class FightScene extends Phaser.Scene {
         .setResolution(RENDER_SCALE).setDepth(6);
     this.title = text(12, 6, 17, FONT_PULP, "#f3ead7");
     this.tally = text(165, a.height-26, 15, FONT_PULP, "#f3ead7");
-    this.marquee = text(a.width/2, 35, 26, FONT_PULP, "#f9be43", 5).setOrigin(.5).setAlign("center").setWordWrapWidth(a.width-40);
-    this.caption = text(a.width/2, a.height-74, 16, "Georgia, serif", "#331c10", 0).setOrigin(.5,0).setAlign("center").setWordWrapWidth(a.width-42);
+    this.marquee = text(a.width/2, 35, 25, FONT_PULP, "#912a1a", 0).setOrigin(.5).setAlign("center").setWordWrapWidth(a.width-40);
+    this.caption = text(a.width/2, a.height-74, wide ? 17 : 19, "Georgia, serif", "#331c10", 0).setOrigin(.5,0).setAlign("center").setWordWrapWidth(a.width-52);
     if (mode === "easy") {
       this.add
         .text(a.width - 12, a.height - 26, "Easy", { fontFamily: FONT_PULP, fontSize: "15px", color: "#e0a92a", stroke: "#2a1d12", strokeThickness: 4 })
@@ -293,19 +294,50 @@ export class FightScene extends Phaser.Scene {
   }
 
   // A warm ink keyline keeps the small cast legible over busy location art.
-  private actor(key: string, frame: number, x: number, y: number, size: number, flip = false) {
-    const hunter = key === "guard" || key === "flight" || key === "hunter";
-    const crew = key === "crew" || key === "follies";
+  private actor(key: string, frame: number, x: number, y: number, size: number, flip = false, turn = 0) {
+    const hunter = key === "guard" || key === "flight";
+    const crew = key === "follies" || key === "cavalcade";
     const edge = hunter ? 1.25 : crew ? 1.6 : 1.15;
     if (hunter || crew) {
       for (const [dx,dy] of [[-3,1],[3,1],[0,4],[0,-3],[-2,-2],[2,-2],[-2,3],[2,3]]) {
-        this.cel(key,frame,x+dx,y+dy,size+2).setFlipX(flip).setTint(0x101121).setTintMode(Phaser.TintModes.FILL);
+        this.cel(key,frame,x+dx,y+dy,size+2).setFlipX(flip).setRotation(turn).setTint(0x101121).setTintMode(Phaser.TintModes.FILL);
       }
-    } else this.cel(key,frame,x+1,y+2,size+3).setFlipX(flip).setTint(0x241207).setTintMode(Phaser.TintModes.FILL);
+    } else this.cel(key,frame,x+1,y+2,size+3).setFlipX(flip).setRotation(turn).setTint(0x241207).setTintMode(Phaser.TintModes.FILL);
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      this.cel(key,frame,x+dx*edge,y+dy*edge,size).setFlipX(flip).setTint(hunter ? 0xfff7cf : 0xffefbd).setTintMode(Phaser.TintModes.FILL);
+      this.cel(key,frame,x+dx*edge,y+dy*edge,size).setFlipX(flip).setRotation(turn).setTint(hunter ? 0xfff7cf : 0xffefbd).setTintMode(Phaser.TintModes.FILL);
     }
-    return this.cel(key,frame,x,y,size).setFlipX(flip);
+    return this.cel(key,frame,x,y,size).setFlipX(flip).setRotation(turn);
+  }
+
+  // Keep the full panorama in portrait. The title moves above it, leaving
+  // room below for the longer lines and for the pause control at top right.
+  private drawPage(title: string, line: string) {
+    const { arena: { width:w, height:h }, act } = this.sim;
+    const g = this.g;
+    const landscape = w > h;
+    const x = w/2;
+    const y = landscape ? 10 : 108;
+    const art = w-24;
+    const bottom = y+art*5/12;
+    g.fillStyle(PAPER).fillRect(0,0,w,h);
+    g.lineStyle(1.5,0x92311e).strokeRect(5,5,w-10,h-10);
+    g.fillStyle(INK).fillRect(10,y-2,art+4,bottom-y+4);
+    this.cel("story",act,x,y,art).setOrigin(.5,0).setDisplaySize(art,bottom-y);
+    this.marquee.setText(title);
+    this.marquee.y = landscape ? bottom+21 : 62;
+    const margin = x-this.marquee.width/2-14;
+    if (margin>30) {
+      for (const dir of [-1,1]) {
+        const edge = dir===1 ? w-margin : 21;
+        const mark = dir===1 ? w-margin : margin;
+        const mid = this.marquee.y;
+        g.fillStyle(0xb58135).fillRect(edge,mid-1,margin-21,2);
+        g.fillTriangle(mark-5,mid,mark+5,mid,mark,mid-5).fillTriangle(mark-5,mid,mark+5,mid,mark,mid+5);
+      }
+    }
+    this.caption.setText(line);
+    this.caption.y = (bottom+h+(landscape ? 26 : -6)-this.caption.height)/2;
+    this.popText.setVisible(false);
   }
 
   private draw(alpha: number) {
@@ -325,7 +357,7 @@ export class FightScene extends Phaser.Scene {
     this.backgrounds.forEach((bg, i) => {
       bg.setVisible(i === sim.act);
       if (i !== sim.act) return;
-      const key = sim.reel ? "set" + i : this.scenery[i];
+      const key = this.scenery[i];
       if (key !== bg.texture.key || bg.scaleX === 1) {
         bg.setTexture(key);
         bg.setScale(Math.max(a.width * (i === 2 ? 1.09 : 1.48) / bg.width, a.ground * 1.08 / bg.height));
@@ -346,18 +378,8 @@ export class FightScene extends Phaser.Scene {
     this.tally.setVisible(!reel);
     this.hud.setVisible(!reel);
     if (reel) {
-      g.fillStyle(INK, .56).fillRect(0,0,a.width,a.height);
-      g.fillStyle(GOLD).fillRect(0, 12, a.width, 3).fillRect(0,a.ground-3,a.width,3);
-      this.marquee.setText(duel ? sim.boss.name : location.name);
-      g.fillStyle(PAPER).fillRect(0,a.height-87,a.width,87);
-      g.lineStyle(2,0x95471f).strokeRect(5,a.height-82,a.width-10,77);
-      this.caption.setText(duel ? "“" + sim.boss.call + "”" : route.beats[sim.act]);
-      this.caption.y = a.height - 44 - this.caption.height / 2;
-      // Hold on the illustration while the player reads the page.
-      const foot = a.height - 90;
-      this.cel("hunter", 0, a.width*.27, foot, 178).setOrigin(.5,1);
-      this.cel(duel ? "rival" : "crew", duel ? 0 : route.frame*2+1,
-        a.width*.73, foot, duel ? 192 : 130).setOrigin(.5,1);
+      this.drawPage(duel ? sim.boss.name : location.name,
+        duel ? "“" + sim.boss.call + "”" : route.beats[sim.act]);
       this.hideSpare();
       return;
     }
@@ -514,11 +536,14 @@ export class FightScene extends Phaser.Scene {
         const pose = r.flash ? 2 : r.castMs ? 1 : !r.fired && r.age > 540 ? 0 : -1;
         const size = a.width > 400 ? 82 : 71;
         const dx = r.flash > 0 ? 6*r.flash/90 : r.castMs > 0 ? -5*r.castMs/155 : 0;
-        const cycle = Math.floor(r.age/105)%4;
-        const alt = pose >= 0 ? pose : cycle === 1 ? 0 : cycle === 3 ? 1 : -1;
-        const sprite = this.actor(alt < 0 ? "crew" : "follies",
-          alt < 0 ? route.frame*2 + cycle/2 : route.frame*4 + alt,
-          lerp(r.px,r.x)+dx, lerp(r.py,r.y) + 25 - size*.46, size);
+        const move = crewMotion(route.frame,r.age-(1-alpha)*ARCADE_STEP_MS,r.high);
+        const cx = lerp(r.px,r.x)+dx;
+        const sole = lerp(r.py,r.y)+25;
+        const body = a.width > 400 ? 74 : 65;
+        const sprite = pose >= 0
+          ? this.actor("follies",route.frame*4+pose,cx,sole-size*.46,size)
+          : this.actor("cavalcade",route.frame*5+move.frame,
+              cx+body*.48*Math.sin(move.angle),sole-body*.48*Math.cos(move.angle),body,false,move.angle);
         if (r.flash > 0) sprite.setTint(0xe86429).setTintMode(Phaser.TintModes.SCREEN);
         if (!r.fired) this.cel("effects",9,r.x-10,r.y-27,18);
       }
@@ -561,9 +586,8 @@ export class FightScene extends Phaser.Scene {
         const warning = p.age! < 0;
         const cx = warning ? a.width - 22 : x;
         if (!warning) {
-          const cycle = Math.floor(p.age!/96)%4;
-          if (cycle%2) this.actor("follies",route.frame*4+(cycle-1)/2,cx,y,65);
-          else this.actor("crew",route.frame*2 + cycle/2,cx,y,65);
+          const move = crewMotion(route.frame,p.age!,false);
+          this.actor("cavalcade",route.frame*5+move.frame,cx,y,61,false,move.angle);
           g.fillStyle(INK,.42).fillEllipse(cx,a.ground-2,32,5);
         }
         // The pink halo identifies the body you can return. While the
@@ -677,12 +701,19 @@ export class FightScene extends Phaser.Scene {
     }
     if (dash) {
       const sign = h.dashDir;
-      for (let i=3;i>0;i--) this.cel("flight",5,x-sign*14*i,feet-art.sole,art.size).setFlipX(sign<0).setAlpha(.24/i);
-      this.cel("stunts",8,x-sign*44,feet-20,48).setFlipX(sign<0);
+      const u = 1-h.dashMs/ARCADE_HERO.dashMs;
+      const strength = Math.sin(Math.PI*u);
+      for (const [lift,tail,lead] of [[39,87,10],[30,104,27],[19,72,5]]) {
+        const y = feet-lift;
+        const tip = x-sign*lead;
+        g.fillStyle(0xffe4a5,.93*strength).fillTriangle(tip,y-2,tip,y+2,x-sign*(tail+20*u),y+3);
+      }
+      this.cel("stunts",h.grounded ? 6 : 8,x-sign*(34+42*u),feet-(h.grounded ? 8 : 28),35+29*u)
+        .setFlipX(sign<0).setAlpha(1-u*u);
     }
     const facing = dash ? h.dashDir : aimSide(sim);
     const tint = this.opts.suit.color === "#b9bec4" ? 0x429fea : color(this.opts.suit.color);
-    const opacity = !finish && h.hurtMs>0 && Math.floor(h.hurtMs/90)%2 ? .5 : 1;
+    const opacity = !finish && h.hurtMs>0 && Math.floor(h.hurtMs/90)%2 ? .78 : 1;
     if (art.articulated) {
       this.drawHunter(hunterParts(art),x,feet,facing,tint,opacity);
     } else {
@@ -693,7 +724,7 @@ export class FightScene extends Phaser.Scene {
       this.actor(art.key,art.frame,center,feet-art.sole,art.size,facing<0)
         .setTint(tint).setTintMode(Phaser.TintModes.OVERLAY).setAlpha(opacity);
     }
-    if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && !h.parryMs && !dash && !sim.over) {
+    if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && !h.parryMs && !sim.over) {
       this.cel("effects",5,x+facing*art.handX,feet-art.handY,17);
     }
     this.hideSpare();

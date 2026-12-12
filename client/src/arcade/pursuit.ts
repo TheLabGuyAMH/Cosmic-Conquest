@@ -1,3 +1,4 @@
+import { crewMotion } from "./crew";
 import { layStreet } from "./course";
 import { REEL_MS, ARCADE_HERO, routeFor } from "@shared/arcade";
 import type { Sim } from "./sim";
@@ -66,22 +67,18 @@ export function advanceRoute(sim: Sim, dt: number) {
     r.castMs = Math.max(0, r.castMs - dt);
     r.flash = Math.max(0, r.flash - dt);
     const t = r.age / 1000;
-    r.x -= pace * dt * [1 + 0.35 * Math.sin(6 * t), t > 1 ? 1.38 : 0.62, 1, 1.12, 0.94][route.frame];
+    const motion = crewMotion(route.frame,r.age,r.high);
+    r.x -= pace * dt * motion.pace;
+    // Heavy runners already have a throw cue in this beat.
+    if (r.age-dt < 940 && r.age >= 940 && !r.castMs) sim.events.push("arrive");
     // In the second set, high runners dive through the low lane, then
     // climb away. The first set teaches the high silhouettes in safety.
     const dive = sim.act === 1 && sim.mode === "normal" && r.high
       ? Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 1.1) / 1.32)))) ** 2 : 0;
-    const lane = r.high ? 88 : 0;
-    const lift = [
-      lane, lane + 9 * Math.abs(Math.sin(7 * t)),
-      (r.high ? 122 : 40) * (0.6 + 0.4 * Math.cos(t * 5)),
-      lane + 47 * Math.abs(Math.sin(t * 4)),
-      (r.high ? 73 : 18) + 18 * Math.sin(t * 4),
-    ][route.frame];
     // Enter on a descending arc. Otherwise automatic fire erases low enemies
     // at the right edge before their first stride is visible.
     const descent = Math.min(1, t / .94);
-    r.y = ground - 25 - lift * (1 - dive) - 112 * (1 - descent**2 * (3 - 2 * descent));
+    r.y = ground - 25 - motion.lift * (1 - dive) - 112 * (1 - descent**2 * (3 - 2 * descent));
     if (t < .02) r.py = r.y;
     if (!r.fired && t >= 0.82) {
       r.fired = true;

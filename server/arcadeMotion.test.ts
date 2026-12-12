@@ -436,7 +436,10 @@ test("a dash or interrupted jump breaks the rotation immediately", () => {
       for (let i=0;i<7;i++) step(sim,{...idle,jumpHeld:false});
       const upright = hunterFrame(sim,true);
       assert.ok(upright.articulated && upright.flight?.angle === 0);
-    } else assert.ok(!pose.articulated && pose.key !== "tumble");
+    } else {
+      assert.ok(pose.articulated && pose.key === "rush" && pose.flight?.angle === 0);
+      assert.equal(pose.frame >= 8,action==="hit");
+    }
   }
 });
 

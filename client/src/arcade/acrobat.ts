@@ -18,22 +18,22 @@ const poses = [
   [ 75,244,265,220,.208], [ 98,249,279,206,.206],
 ];
 
-const ease = (t: number) => {
+export const ease = (t: number) => {
   const v = Math.max(0,Math.min(1,t));
   return v*v*(3-2*v);
 };
-const mix = (a: number,b: number,t: number) => a+(b-a)*t;
-function foot(from: Ankle, to: Ankle, weight: number): Ankle {
+export const mix = (a: number,b: number,t: number) => a+(b-a)*t;
+export function foot(from: Ankle, to: Ankle, weight: number): Ankle {
   return { x:mix(from.x,to.x,weight), y:mix(from.y,to.y,weight), tilt:mix(from.tilt,to.tilt,weight) };
 }
 
-function pose(body: BodyPose, frame: number, height: number, shift: number, angle: number,
-              far: Ankle, near: Ankle): BodyPose {
-  const [beltX,beltY,x,y,ink] = poses[frame];
+export function pose(body: BodyPose, frame: number, height: number, shift: number, angle: number,
+                     far: Ankle, near: Ankle, art = poses, key = "tumble"): BodyPose {
+  const [beltX,beltY,x,y,ink] = art[frame];
   const dx=(x-beltX)*ink, dy=(y-beltY)*ink;
   const c=Math.cos(angle), s=Math.sin(angle);
   const scale=body.scale;
-  return { ...body, key:"tumble", frame, height, shift, beltX, beltY,
+  return { ...body, key, frame, height, shift, beltX, beltY,
     flight:{far,near,angle}, size:314*ink*scale, sole:(height+(beltY-157)*ink)*scale,
     handX:(shift+dx*c-dy*s)*scale, handY:(height-dx*s-dy*c)*scale };
 }

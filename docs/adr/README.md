@@ -20,3 +20,6 @@
 - 2026-12-12 · Keep the landing plane at the boot sole through a roll. Give incoming attacks less space to hit under the folded legs without changing the trajectory or losing the moving lift under the hunter.
 - 2026-12-12 · Play short decoded case music through the opening card and queue the chase under it. Streaming the full investigation take stalled for about two seconds in each of two recorded arena starts.
 - 2026-12-12 · Tie protection from round shots to the forced pause in firing after a parry. On Saturn the hunter could lose a heart to the neighbouring gear on the same tick as a successful parry. Discard the overlapping shot because it could linger until recovery. Keep waves, crew and machinery dangerous.
+
+- 2026-12-12 · Use one clock per runner for its gait and travel so a footfall stays tied to the ground. Keep control recovery independent of the longer hit animation so the hunter can steer before the drawing finishes.
+- 2026-12-12 · Store each episode’s three story illustrations with its protected boss art because the last panel reveals the culprit. Draw the text separately so the whole scene remains visible on narrow screens.

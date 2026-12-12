@@ -186,6 +186,17 @@ def foley():
                   +.35*brush(1150,6900,.028,.071,.009)+.63*brush(180,840,.025,.089)),
         "metal": (.82*wood(146)+.71*strike(93,.052,.006,186)+.26*bell(509,.104,.008)
                   +.17*bell(1238,.056,.019)+.41*wood(211,.052)+brush(250,3100,.043)),
+        # Short foreground signatures for each light runner entering a lane.
+        "arrive0": (sum(.8*wood(190+44*(i%2),.045*i) for i in range(4))
+                    +brush(110,780,.132)+.24*bell(1229,.061,.083)),
+        "arrive1": (sum(wood(472+i*88,i**.76*.051) for i in range(5))
+                    +brush(260,2200,.091)+.43*strike(265,.086,.16,480)),
+        "arrive2": (sum(brush(155,910,.039,i*.081,.014)+.42*brush(950,4200,.028,i*.081+.016)
+                        for i in range(3))+.2*bell(750,.131,.038)),
+        "arrive3": (wood(135)+strike(114,.101,0,128)+.78*strike(441,.078,.053,-349)
+                    +.34*bell(1205,.052,.096)),
+        "arrive4": (brush(220,1750,.107,0,.013)+sum(strike(hz,.033,i*.057,-.74*hz)
+                    for i,hz in enumerate([421,717,564,957]))),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
