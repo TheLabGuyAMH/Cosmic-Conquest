@@ -1,3 +1,4 @@
+import { hunterFrame } from "./hunter";
 import Phaser from "phaser";
 import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 import { bountyById } from "@shared/game";
@@ -109,7 +110,7 @@ export class FightScene extends Phaser.Scene {
       return bg.setTint(0xfff7eb);
     });
     const shade = this.add.graphics();
-    shade.fillStyle(0x2a1827, 0.18).fillRect(0, 0, a.width, a.height);
+    shade.fillStyle(0x283344, 0.21).fillRect(0, 0, a.width, a.height);
     shade.fillStyle(0x301b12).fillRect(0, a.ground, a.width, a.height - a.ground);
     shade.fillStyle(0x593b2a).fillRect(0, a.ground, a.width, a.height - a.ground - 37);
     shade.fillStyle(GOLD).fillRect(0, a.ground, a.width, 3);
@@ -183,7 +184,7 @@ export class FightScene extends Phaser.Scene {
         this.lastCry = sim.t;
       }
       if (e === "hit") {
-        if (sim.t - this.lastHitBlip > 110) {
+        if (sim.t - this.lastHitBlip > 190) {
           this.lastHitBlip = sim.t;
           playBlip("hit");
         }
@@ -220,9 +221,15 @@ export class FightScene extends Phaser.Scene {
 
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false) {
-    this.cel(key,frame,x+1,y+2,size+3).setFlipX(flip).setTint(0x241207).setTintMode(Phaser.TintModes.FILL);
+    const hunter = key === "flight" || key === "stride" || key === "hunter" || key === "aim";
+    const edge = hunter ? 2.35 : 1.4;
+    if (hunter) {
+      for (const [dx,dy] of [[-3,1],[3,1],[0,4],[0,-3]]) {
+        this.cel(key,frame,x+dx,y+dy,size+2).setFlipX(flip).setTint(0x17121f).setTintMode(Phaser.TintModes.FILL);
+      }
+    } else this.cel(key,frame,x+1,y+2,size+3).setFlipX(flip).setTint(0x241207).setTintMode(Phaser.TintModes.FILL);
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      this.cel(key,frame,x+dx*1.12,y+dy*1.12,size).setFlipX(flip).setTint(0xffefbd).setTintMode(Phaser.TintModes.FILL);
+      this.cel(key,frame,x+dx*edge,y+dy*edge,size).setFlipX(flip).setTint(hunter ? 0xfff7cf : 0xffefbd).setTintMode(Phaser.TintModes.FILL);
     }
     return this.cel(key,frame,x,y,size).setFlipX(flip);
   }
@@ -247,7 +254,7 @@ export class FightScene extends Phaser.Scene {
     if (!sim.reel) this.drawAtmosphere(route.frame);
     // Behind the actors, a darkened apron and moving footlights mark the floor.
     for (let i=0; i<12; i++) {
-      g.fillStyle(0x150e09, .043 * (i+1)).fillRect(0, a.ground-144+i*12, a.width, 12);
+      g.fillStyle(0x1c1526, .030 * (i+1)).fillRect(0, a.ground-144+i*12, a.width, 12);
     }
     const reel = sim.reel > 0;
     this.marquee.setVisible(reel);
@@ -291,11 +298,12 @@ export class FightScene extends Phaser.Scene {
       const braced = sim.attack.state === "telegraph";
       const walking = sim.phase === 1 && sim.walking && !braced;
       const pose = down || sim.staggerMs > 0 || (sim.line && sim.phase > 1 && sim.line.ms > 1300) ? 2
-        : sim.throwMs > 210 ? 1 : sim.throwMs > 80 ? 5 : sim.throwMs > 0 ? 3
-        : braced ? (sim.attack.ms < 390 ? 4 : 3)
-        : sim.attack.state === "attack" && sim.attack.nextMs < 230 ? 4
+        : sim.throwMs > 292 ? 1 : sim.throwMs > 204 ? 12 : sim.throwMs > 130 ? 5
+        : sim.throwMs > 61 ? 3 : sim.throwMs > 0 ? 13
+        : braced ? (sim.attack.ms < 122 ? 11 : sim.attack.ms < 278 ? 4 : sim.attack.ms < 460 ? 10 : 3)
+        : sim.attack.state === "attack" && sim.attack.nextMs < 230 ? 11
         : walking ? 6 + Math.floor(sim.footwork / 12) % 4 : 0;
-      const bx = b.x + 42 - [0, 12, 0, 4, -3, 9, 0, 0, 0, 0][pose];
+      const bx = b.x + 42 - [0, 12, 0, 4, -3, 9, 0, 0, 0, 0, -3, 4, 14, 2][pose];
       const foot = b.y + b.h;
       const wide = a.width > 400;
       const rigSize = (sim.phase === 3 ? 199 : 181) * (wide ? 1 : .81);
@@ -309,7 +317,7 @@ export class FightScene extends Phaser.Scene {
         const height = rigSize * rig.height / rig.width;
         rig.setDisplaySize(rigSize,height);
         rig.y = Math.min(a.ground-height/2+1,foot+rigSize*.135);
-        this.cel("lift",0,center-5,rig.y-rigSize*.135+4,124).setDisplaySize(124,15);
+        this.cel("lift",0,center-5,foot+4,124).setDisplaySize(124,15);
         if (sim.phase === 3) {
           const trail = (sim.t % 540)/540;
           this.cel("effects",8,b.x+97+12*trail,foot+13-42*trail,16+23*trail).setAlpha(1-trail);
@@ -317,9 +325,9 @@ export class FightScene extends Phaser.Scene {
       }
       // Keep each drawing's planted foot at the same height. The widest
       // poses need more space, and the upper lane has less headroom.
-      const scale = wide ? (sim.phase === 1 ? 1.46 : 1.08) : 1.06;
-      const size = [126, 155, 125, 124, 131, 139, 135, 118, 131, 131][pose] * scale;
-      const sole = size * SOLE[route.frame][pose] / 288;
+      const scale = wide ? (sim.phase === 1 ? 1.71 : 1.12) : (sim.phase === 1 ? 1.26 : 1.19);
+      const size = [126, 155, 125, 124, 131, 139, 135, 118, 131, 131, 119, 133, 149, 112][pose] * scale;
+      const sole = size * (SOLE[route.frame][pose] ?? 4) / 288;
       const fall = down ? Math.min(1, this.overMs / 650) : 0;
       const recoil = sim.staggerMs > 0 ? 12 * Math.sin(sim.staggerMs * Math.PI / 650) : 0;
       this.actor("rival",pose,bx+recoil+fall*24,foot+1-size/2+sole-35*Math.sin(Math.PI*fall)+fall*12,size);
@@ -336,7 +344,7 @@ export class FightScene extends Phaser.Scene {
     } else {
       for (const r of sim.runners) {
         const pose = r.flash ? 2 : r.castMs ? 1 : !r.fired && r.age > 540 ? 0 : -1;
-        const size = a.width > 400 ? 69 : 59;
+        const size = a.width > 400 ? 76 : 67;
         const dx = r.flash > 0 ? 6*r.flash/90 : r.castMs > 0 ? -5*r.castMs/155 : 0;
         const cycle = Math.floor(r.age/105)%4;
         const alt = pose >= 0 ? pose : cycle === 1 ? 0 : cycle === 3 ? 1 : -1;
@@ -441,13 +449,9 @@ export class FightScene extends Phaser.Scene {
     const h = sim.hero;
     const x = lerp(h.px,h.x) + ARCADE_HERO.width/2;
     const feet = lerp(h.py,h.y) + ARCADE_HERO.height;
-    const running = (!duel && feet > a.ground-2) || Math.abs(h.vx) > 10;
-    const hurt = sim.over === "lost" || h.hurtMs > 820;
+    const art = hunterFrame(sim, h.fireCooldown > 0);
+    const stride = art.key === "stride";
     const dash = h.dashMs > 0;
-    const takeoff = h.vy < -355 ? 0 : h.vy < -140 ? 1 : h.vy < 115 ? 2 : h.vy < 345 ? 6 : 3;
-    const flight = sim.over === "won" ? 7 : dash ? 5 : !h.grounded ? takeoff : h.landMs > 0 ? 4 : -1;
-    const stride = running && !hurt && flight === -1;
-    const frame = Math.floor(sim.t / 100) % 8;
     const radius = Math.max(12,38-(a.ground-feet)*.12);
     g.fillStyle(INK,.49).fillEllipse(x,a.ground-1,radius,5);
     if (stride || h.landMs > 0) {
@@ -456,23 +460,16 @@ export class FightScene extends Phaser.Scene {
     }
     if (dash) {
       const sign = h.dashDir;
-      for (let i=3;i>0;i--) this.cel("flight",5,x-sign*14*i,feet-22,83).setFlipX(sign<0).setAlpha(.24/i);
+      for (let i=3;i>0;i--) this.cel("flight",5,x-sign*14*i,feet-art.sole,art.size).setFlipX(sign<0).setAlpha(.24/i);
       this.cel("stunts",8,x-sign*44,feet-20,48).setFlipX(sign<0);
     }
-    const boot = Math.floor(h.stride/11)%8;
-    const contact = [157,155,158,148,152,156,157,158][boot] / 168 - .5;
-    const hero = hurt ? this.actor("hunter",5,x,feet-33,68)
-      : flight >= 0 ? this.actor("flight",flight,x,feet-[33,32,30,34,24,21,29,35][flight],
-          [70,69,64,71,66,86,75,73][flight],dash && h.dashDir<0)
-      : stride ? this.actor("stride",boot,x,feet-75*contact,75)
-      : h.fireCooldown ? this.actor("aim",frame,x,feet-35,72)
-      : this.actor("hunter",0,x,feet-33,68);
-    if (this.opts.suit.color !== "#b9bec4") hero.setTint(color(this.opts.suit.color)).setTintMode(Phaser.TintModes.OVERLAY);
+    const hero = this.actor(art.key,art.frame,x,feet-art.sole,art.size,dash && h.dashDir<0);
+    if (this.opts.suit.color === "#b9bec4") {
+      hero.setTint(0x352309).setTintMode(Phaser.TintModes.SCREEN);
+    } else hero.setTint(color(this.opts.suit.color)).setTintMode(Phaser.TintModes.OVERLAY);
     if (h.hurtMs>0 && Math.floor(h.hurtMs/90)%2) hero.setAlpha(.5);
-    if (h.fireCooldown > 92 && !hurt && !dash && !sim.over) {
-      const tip = stride ? [30,46] : flight >= 0 ? [29,[51,46,28,43,38,28,45][flight]]
-        : [29,[56,50,56,48,46,45,52,54][frame]];
-      this.cel("effects",5,x+tip[0],feet-tip[1],16);
+    if (h.fireCooldown > 92 && h.hurtMs < 820 && !dash && !sim.over) {
+      this.cel("effects",5,x+art.handX,feet-art.handY,17);
     }
     this.hideSpare();
     this.drawHud(a);

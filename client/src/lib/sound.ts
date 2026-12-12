@@ -228,13 +228,14 @@ export function useMusic(track: Track | null) {
 // Compact, one-second slots share a single download. A late or failed
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
-  shot: .069, hit: .086, jump: .21, land: .17, dash: .25, pop: .31,
-  hurt: .45, parry: .24, special: .31, phase: .38, scene: .28,
-  duel: .28, won: .32, lost: .32, throw: .22, machine: .39,
+  shot: .052, hit: .055, jump: .15, land: .11, dash: .16, pop: .17,
+  hurt: .45, parry: .24, special: .23, phase: .30, scene: .15,
+  duel: .28, won: .32, lost: .32, throw: .13, machine: .33,
 };
 let bank: AudioBuffer | null = null;
 let loading: Promise<void> | null = null;
 let take = 0;
+let impacts = 0;
 function loadFoley() {
   const ac = audioContext();
   if (!ac || bank) return;
@@ -259,7 +260,10 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0) {
   if (start === undefined) return;
   const source = ac.createBufferSource();
   source.buffer = bank;
-  if (kind === "shot" || kind === "hit" || kind === "pop" || kind === "land") {
+  if (kind === "pop") {
+    // A crew tumble has a wider pitch range than the firing rhythm.
+    source.playbackRate.value = [.86, 1.14, 1, .94, 1.23][impacts++ % 5];
+  } else if (kind === "shot" || kind === "hit" || kind === "land") {
     source.playbackRate.value = [1,.961,1.053,.982,1.021][take++ % 5];
   }
   const gain = ac.createGain();

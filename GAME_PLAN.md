@@ -253,7 +253,9 @@ between heights. Each episode has its own first attack and cast of repeat enemie
 The hunter can tap for a hop, hold for height and press down to leave a moving lift.
 A jump pressed just before landing or just after stepping off an edge still works.
 Regular shots commit at launch. Only the card homes in. The second stretch on Normal
-adds dives from the upper lane.
+adds dives from the upper lane. Machine attacks on Normal also send a volley
+overhead with a low escape route and a pink shot to parry. The height of a jump
+or parry accounts for the room left below the score bar.
 
 | World | Episode | Crew | First attack | Machine attack |
 | --- | --- | --- | --- | --- |
@@ -266,7 +268,7 @@ adds dives from the upper lane.
 The first visit to a mode each session plays its skippable story. The Arcade preview works
 before the first case closes. Intermissions hold a still from the next set with a caption.
 The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
-can supply the ten drawings and the vehicle for each unlocked rival.
+can supply the fourteen drawings and the vehicle for each unlocked rival.
 
 ## Sound (owner's call, 2026-09-26)
 

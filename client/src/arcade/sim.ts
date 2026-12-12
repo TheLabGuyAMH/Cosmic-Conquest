@@ -1,5 +1,6 @@
+import { hunterFrame } from "./hunter";
 import { releaseMachine, advanceMachine } from "./machinery";
-import { beforeMove, moveHunter, type Lift } from "./movement";
+import { beforeMove, launchVelocity, moveHunter, type Lift } from "./movement";
 import { advanceRoute, shootCrew, type Runner } from "./pursuit";
 import { REEL_MS, ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type ArcadeAttack, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 
@@ -159,13 +160,31 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   const speed = speedOf(sim, attack.speed);
   const pink = attack.pink ? (n + 1) % attack.pink === 0 : false;
   const from = muzzle(a);
-  if (releaseMachine(sim, attack, n, speed)) return;
-  sim.throwMs = 380;
-  sim.events.push("throw");
+  const machine = releaseMachine(sim, attack, n, speed);
+  if (!machine || (sim.mode === "normal" && n === 0)) {
+    sim.throwMs = 380;
+    if (!machine) sim.events.push("throw");
+  }
   const to = heroCentre(sim);
   const toward = Math.atan2(to.y - from.y, to.x - from.x);
   const shot = (x: number, y: number, angle: number, r = 7): Projectile =>
     ({ x, y, px: x, py: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r, pink });
+  // On Normal the rider covers the machine with an overhead sweep.
+  // The low gap lets the hunter jump the wheels or dash out of a vent.
+  // A single pink return gives the player a way back onto the high lift.
+  if (machine) {
+    if (sim.mode === "normal" && !n) {
+      const lanes = sim.phase === 3 ? [86, 127, 168, 209] : [92, 140, 188];
+      for (let i = 0; i < lanes.length; i++) {
+        const lane = lanes[i];
+        const angle = Math.atan2(a.ground-lane-from.y,-Math.max(155,from.x-to.x));
+        const v = a.width > 400 ? 174 : 124;
+        sim.projectiles.push({ ...shot(from.x,from.y,angle), vx: v*Math.cos(angle),
+          vy: v*Math.sin(angle), pink: i === 0 });
+      }
+    }
+    return;
+  }
   // The signature throw carries a slow fan. Its upper lane is aimed just
   // above the hunter, leaving a path low while the faster throw crosses.
   // A card interrupt during the wind-up stops both parts. Easy keeps them separate.
@@ -284,7 +303,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       if (sim.phase === 3) {
         const high = sim.ledges[1] ??= { x: 0, y: 0, w: 78 };
         high.x = 9 + span * (.46 - .43 * Math.sin(sim.t / 970));
-        high.y = a.ground - 146 + Math.sin(sim.t / 650) * 12;
+        high.y = a.ground - 132 + Math.sin(sim.t / 650) * 10;
       }
     }
   }
@@ -305,13 +324,16 @@ export function step(sim: Sim, input: ArcadeInput): void {
   // Lead with the hand. Ordinary fire has a fixed trajectory, so a sudden
   // change of height can beat it. A spent card alone follows the opponent.
   h.fireCooldown = Math.max(0, h.fireCooldown - dt);
-  const origin = h.x + ARCADE_HERO.width + 14;
-  const muzzleY = h.y + ARCADE_HERO.height - (h.dashMs ? 27 : h.grounded ? (chase ? 44 : 48) : 38);
+  const hand = hunterFrame(sim, true);
+  const origin = h.x + ARCADE_HERO.width/2 + hand.handX;
+  const muzzleY = h.y + ARCADE_HERO.height - hand.handY;
   const targetX = a.boss.x + 36;
   const targetY = a.boss.y + 27;
   function fire(big: boolean) {
     const speed = big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed;
-    const angle = chase ? (h.grounded ? .035 : 0) : Math.atan2(targetY - muzzleY, targetX - origin);
+    const lowLane = h.grounded && h.y + ARCADE_HERO.height >= a.ground;
+    const angle = chase ? (lowLane ? Math.atan2(a.ground-27-muzzleY, a.width*.5) : 0)
+      : Math.atan2(targetY - muzzleY, targetX - origin);
     sim.shots.push({ x: origin, px: origin, y: muzzleY, py: muzzleY, vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed, damage: big ? ARCADE_HERO.specialDamage : ARCADE_HERO.shotDamage, big });
   }
@@ -404,7 +426,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       if (hit && hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
       h.recoilMs = 84;
       h.vx = (hit?.vx ?? -1) > 0 ? 100 : -100;
-      h.vy = -168;
+      h.vy = launchVelocity(h.y, 168);
       h.variableJump = false;
       h.hp -= 1;
       sim.stats.hitsTaken++;

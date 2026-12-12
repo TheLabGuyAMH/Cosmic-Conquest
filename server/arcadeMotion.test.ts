@@ -4,6 +4,7 @@ import { ARCADE_HERO as H } from "../shared/arcade.js";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { beforeMove, moveHunter } from "../client/src/arcade/movement.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
+import { hunterFrame } from "../client/src/arcade/hunter.js";
 import { createControls, releaseAll, takeInput } from "../client/src/arcade/controls.js";
 
 const idle = { fire: false, jump: false, dash: false, special: false, left: false, right: false };
@@ -99,6 +100,7 @@ test("each machine warns, can be interrupted, and attacks in the last round", ()
         step(sim,{ ...idle, special: counter && warning });
         if (sim.events.includes("machine")) {
           fired = true;
+          assert.ok(sim.projectiles.some(p => p.pink), "the cover volley offers a parry");
           const shot = sim.projectiles[0];
           kinds.add(shot.motion);
           const start = [shot.x,shot.y];
@@ -114,4 +116,34 @@ test("each machine warns, can be interrupted, and attacks in the last round", ()
     }
   }
   assert.equal(kinds.size,5);
+});
+
+test("a high lift launch and a midair parry keep the entire hunter under the score strip", () => {
+  for (const wide of [true, false]) {
+    const sim = newSim(ARCADE_BOSSES["neptune-deep"], "normal", 9, wide);
+    sim.act = 2;
+    sim.reel = 0;
+    sim.phase = 3;
+    sim.bossHp = sim.bossMaxHp * .25;
+    sim.t = 650 * Math.PI * 1.5;
+    step(sim, idle);
+    const lift = sim.ledges[1];
+    const h = sim.hero;
+    h.x = lift.x + 6;
+    h.y = lift.y - H.height;
+    let height = 0;
+    for (let i = 0; i < 42; i++) {
+      if (i === 8) {
+        const x = h.x + H.width/2, y = h.y + H.height/2;
+        sim.projectiles.push({ x, y, px:x, py:y, vx:0, vy:0, r:7, pink:true });
+      }
+      step(sim, { ...idle, jump: i === 0 || i === 8, jumpHeld: true });
+      const art = hunterFrame(sim, false);
+      height = Math.max(height, lift.y - h.y - H.height);
+      assert.ok(h.y + H.height - art.sole - art.size/2 > 42);
+    }
+    assert.equal(sim.stats.parries, 1);
+    assert.ok(height > 24);
+    assert.ok(h.vy >= 0);
+  }
 });

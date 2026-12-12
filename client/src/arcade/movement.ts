@@ -23,6 +23,13 @@ export function beforeMove(sim: Sim) {
   return ride;
 }
 
+// Reserve the tallest drawing and the score strip. A launch from the
+// upper lift, including a parry or a recoil, still gets a natural apex.
+export function launchVelocity(y: number, speed: number) {
+  const room = Math.max(0, y + H.height - 132);
+  return -Math.min(speed, Math.sqrt(2 * H.gravity * room));
+}
+
 export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined, parried: boolean) {
   const { hero: h, arena: a } = sim;
   const grounded = h.grounded;
@@ -39,7 +46,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   }
   if (dropping || parried) {
     h.jumpBufferMs = h.coyoteMs = 0;
-    h.vy = parried ? -H.jumpVelocity * .87 : 120;
+    h.vy = parried ? launchVelocity(h.y, H.jumpVelocity * .87) : 120;
     h.dashMs = h.airMs = 0;
     h.variableJump = false;
   }
@@ -55,7 +62,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   }
   if (h.jumpBufferMs > 0 && h.coyoteMs > 0 && !h.dashMs) {
     h.jumpBufferMs = h.coyoteMs = h.landMs = h.airMs = 0;
-    h.vy = -H.jumpVelocity;
+    h.vy = launchVelocity(h.y, H.jumpVelocity);
     h.variableJump = true;
     sim.events.push("jump");
   }
