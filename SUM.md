@@ -12,6 +12,11 @@ Newest first. Owner's words are quoted exactly.
 - Private folder dated 2026-12-12. Acting-Luna shows the second attempt with pauses cut. Acting-Knockout is the scripted Mars run. Acting-Motion compares earlier and current gameplay with the original Showdown score under slow motion. Acting-Story opens with two earlier illustrated pages, then follows Mars through Quill’s line. Acting-Cast shows the reach on all five worlds. Acting-Comparison plays Acting-Reel alongside the existing Studio MDHR trailer reference. Checked the player in Chrome, sampled the saved scenes and listened to the sound. Recut the closeups to clear the title and normalized sample rates to avoid gaps.
 - The Cuphead target remains open. Full-body attacks still have fewer distinct poses and less facial movement than the reference. Physical phones and controllers remain untested.
 
+### Release check
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit 8b1f561dbdb1c48720af2ea811c5a038332d49bd against e8b17bd7fde1b84dd0ee54de4f3505c697f2ee28 in TheLabGuyAMH/Cosmic-Conquest. **In Spec** for the update with 79 of 79 tests passed. **Out Of Spec** for the full benchmark. No regression reported. The reviewer examined the five windups and flagged aim feel and the old stance route. Retaining the locked route lets already open copies load their drawings. The new moving target was checked in both screen shapes and during the recorded duels. Controller feel is unverified.
+- I listened to the generic hit followed by all five reactions in case order, saved as Acting-Impacts in the same private folder. That comparison plays the bank directly, without the mix levels applied during a duel. Checked all five exported videos with sampled frames and audio. The player uses the reference as a separate video.
+
 ## 2026-12-12 · The Mars express
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s requests quoted in full below under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
