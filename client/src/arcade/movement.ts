@@ -155,7 +155,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
       h.landMs = 95;
       if (h.landingSpeed > 180) sim.events.push("land");
     }
-    h.guardMs = h.parryMs = 0;
+    h.guardMs = h.parryMs = h.withdrawMs = 0;
     h.y = floor - H.height;
     h.released = undefined;
     h.vy = h.airMs = h.spinSpeed = 0;
@@ -163,15 +163,18 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   } else h.airMs += tick;
   // A tucked hunter leaves clear air under the boots. Keep the contact
   // plane for landing, but exclude that space from incoming attacks.
+  if (!h.parryMs) h.contact = undefined;
   const turn = h.spinSpeed ? 1 + h.vy/h.spinSpeed : 0;
-  h.clearance = h.parryMs || h.guardMs ? 0 :
+  h.clearance = h.parryMs ? 0 :
     18*Math.sin(Math.PI*Math.max(0,Math.min(1,(turn-.1)/.94)))**2;
   const duck = input.drop && floor === a.ground && h.grounded && !h.dashMs && !h.recoilMs;
-  h.duckMs = duck ? h.duckMs + tick : 0;
+  h.previousDuck = h.duckMs;
+  h.duckMs = duck ? Math.min(100,h.duckMs+tick)
+    : !h.grounded || h.dashMs || h.recoilMs ? 0 : h.duckMs < tick+.01 ? 0 : h.duckMs-tick;
   // Measure the actual displacement after clipping at the edge of the
   // arena, relative to the surface supporting the foot, not the camera.
   h.stepTravel = 0;
-  if (h.grounded && !dashing && !h.duckMs) {
+  if (h.grounded && !dashing) {
     const carried = support ? support.x - (support.px ?? support.x) :
       sim.act < 2 ? -streetSpeed(a.width)*seconds : 0;
     if (landed && h.landMs) plantFoot(sim, h.x-h.px-carried);

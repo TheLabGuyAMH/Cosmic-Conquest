@@ -325,6 +325,13 @@ and counter poses, vehicle and 16 cockpit poses. Each 4 × 4 `gesture.webp`
 sheet uses a common baseline. The throwing hand, impact frame and launch all
 follow the same clock. Aim follows the ribs. A duck can evade a shot in flight.
 
+The boots and knees keep moving under the 16 upper bodies in `gloves.webp`
+and the 16 turns in `pivot.webp`. The hunter drops to one knee or stands
+up over six ticks. Jump and dash take priority. A missed parry preserves
+the jump. A successful one starts the rebound at the current ankle angles.
+Each row of `hazards.webp` has four drawings for one case. The obstacle’s
+solid center determines how much space the hunter must clear.
+
 The sliding triangle tracks the hunter before a stamp or tide locks. Fixed
 vertical lines mark a column after release. The source clock runs out as the
 hazard starts to move. The chevrons show which way it goes. Random showers
@@ -341,7 +348,8 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 54 effects. Those include a scarf rush on a full turn,
+That script also makes 59 effects. The five low obstacles sound like a flare, rattling
+parcels, a bell, a ratchet and breaking surf. Other sounds include a scarf rush on a full turn,
 a street thud, a ringing deck and one arrival sound per crew. Rivals that throw
 a star keep their own cue. Landing volume follows impact speed.
 It packs the sounds into one bank and regenerates its index. Web Audio plays them and the five crews' wordless

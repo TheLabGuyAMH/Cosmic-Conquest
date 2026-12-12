@@ -25,3 +25,4 @@
 - 2026-12-12 · Store each episode’s three story illustrations with its protected boss art because the last panel reveals the culprit. Draw the text separately so the whole scene remains visible on narrow screens.
 
 - 2026-12-12 · Use the rival’s timed pose for glove position and chest height so release, aiming and collisions agree. Use the old offscreen descent for the warning so the hunter can read the lane without changing the original arrival time.
+- 2026-12-12 · Keep the hunter’s leg joints through a duck, crossing and parry. Replacing the whole body moved planted boots and reset the airborne turn even when the player missed.

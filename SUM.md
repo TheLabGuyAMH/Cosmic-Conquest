@@ -2,6 +2,15 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Footwork through a turn
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact instructions under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Carry the hunter’s boots through a six-tick crouch and rise, keep the incoming pose through a parry and turn through the front view when a rival crosses. Give the five ground obstacles different shapes and sounds, and soften the backdrop behind the action. Keep the existing ten arrangements of the game’s Suno tracks and the original cast. The 59 effects now include one cue per low obstacle.
+- In the Mars Normal browser test, scripted keys played the two chases. I chose the duel inputs directly with pauses to inspect each move. I parried in the air, countered a throw and lost my last heart to the cart in round one. The local results screen and database both showed 2,757. A separate scripted keyboard run cleared 20 Parcel Punks with four parries, no hits and 18,633 points. The recorder saw 5,817 frames in 96.90 seconds, including 11 intervals longer than 23 ms.
+- A backward step just short of zero made the game look beyond the last running drawing. Fixed the crash and added a regression test. Type checking, production build and all 153 tests passed, including the 20 episode playthroughs. I checked jump, dash, pause, resume and exit in simulated touch Chrome at 393 × 852. Physical phone and controller feel remain unverified.
+- Reviewed sampled frames and sound throughout the recordings in the private Arcade folder dated 2026-12-12. Stance-Footwork shows the previous and current Mars runs. Slow motion has the game audio at normal speed, as marked. Stance-Story uses the two recorded opening pages followed by this run to Quill’s introduction. Stance-Comparison plays the new reel and the pre-existing Studio MDHR reference panel separately. At a paused half-speed seek they were 8 ms apart. The benchmark is still open, especially the transitions between rival attacks.
+
 ## 2026-12-12 · Quill and the falling parcels
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s instructions quoted under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

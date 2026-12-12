@@ -202,6 +202,18 @@ def foley():
         # A successful interrupt has a heavy catch then an upward chord.
         "counter": (strike(87,.124,0,213)+.61*wood(176)+.5*brush(390,2900,.117,0,.005)
                     +.63*bell(659,.162,.033)+.52*bell(988,.17,.092)+.41*bell(1318,.2,.143)),
+        # On the ground. Gas catching, loose parcels, a cable bell, the
+        # teeth of a ratchet, and surf breaking into bubbles.
+        "roll0": (brush(155,1350,.17,.013,.023)+.42*brush(920,5300,.088)+strike(84,.122,0,76)
+                  +sum(.5*wood(610+i*125,.046*i+.08) for i in range(3))),
+        "roll1": (sum((1-i*.108)*(wood(230+67*(i%2),i*.047)+.75*brush(520,3500,.04,i*.047))
+                      for i in range(7))+.4*strike(764,.074,.126,-405)),
+        "roll2": (bell(784,.215)+.61*bell(1175,.16,.081)+.76*brush(340,1820,.118,.015,.030)
+                  +.52*strike(327,.12,.03,-179)),
+        "roll3": (sum((1-i*.054)*(.52*bell(1250+31*(i%2),.031,i**.88*.046)
+                    +wood(512+60*(i%2),i**.88*.046)) for i in range(11))+strike(90,.142,0,92)),
+        "roll4": (brush(96,1560,.213,.005,.035)+.69*brush(1280,6600,.163,.082,.038)
+                  +sum(.44*strike(270+i*63,.04,.047*i,-138) for i in (0,1,3,4,7))),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0

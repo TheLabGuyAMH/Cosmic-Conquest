@@ -1,7 +1,23 @@
 import type { ArcadeAttack } from "@shared/arcade";
 import type { Projectile, Sim } from "./sim";
 
-// All five machines live in the same projectile list as the rival's throws.
+// The visible core is 82 pixels tall on a 144-pixel transparent tile.
+// Exclude the outer licks of flame, trolley handle and foam from contact.
+export function obstacleWidth(world: number, height: number) {
+  return Math.round(height*[1.16,.86,.69,.96,1.1][world]);
+}
+
+export function rollingFrame(p: Projectile, world: number, x: number, age: number) {
+  const h = p.h!;
+  const time = Math.max(0,age);
+  const beat = Math.floor(time/[68,76,102,110,92][world]);
+  const index = world === 3 ? (p.base ?? 0)%4
+    : world === 4 || world === 2 ? [0,1,2,3,2,1][beat%6] : beat%4;
+  // A cog travels one circumference per revolution. Each of the other
+  // hazards is drawn in four stages of a flame, rattle, swing or curl.
+  return { frame:world*4+index, size:h*144/82, angle:world===3 ? 2*x/h : 0 };
+}
+
 // A negative age marks a safe warning. Clearing a round clears its hazards.
 export function releaseMachine(sim: Sim, attack: ArcadeAttack, n: number, speed: number) {
   const { arena: a, hero, projectiles, phase } = sim;

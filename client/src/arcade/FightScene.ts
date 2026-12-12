@@ -1,3 +1,4 @@
+import { rollingFrame } from "./machinery";
 import { actorScale, gesture } from "./gesture";
 import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
@@ -95,10 +96,10 @@ export class FightScene extends Phaser.Scene {
     this.load.on("loaderror", () => { this.broken = true; });
     const locations = bountyById(boss.bounty)!.locations!;
     [...locations.map(l => l.image), boss.scene].forEach((src, i) => this.load.image("set" + i, src));
-    for (const [name, frameWidth] of [["rush", 256], ["cavalcade", 192], ["tumble", 256], ["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96]] as const) {
-      // The cached 192px tumble sheet contained full figures. This rig
-      // uses a different asset and brings its own legs.
-      const src = "./game/serial/" + (name === "tumble" ? "acrobat" : name) + ".webp";
+    for (const [name, frameWidth] of [["pivot",256], ["hazards",144], ["rush", 256], ["cavalcade", 192], ["tumble", 256], ["guard", 256], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96]] as const) {
+      // New URLs keep old full-body sheets out of the jointed rig.
+      const sheet = name === "tumble" ? "acrobat" : name === "guard" ? "gloves" : name;
+      const src = "./game/serial/" + sheet + ".webp";
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
@@ -124,8 +125,26 @@ export class FightScene extends Phaser.Scene {
     const ctx = canvas.getContext("2d");
     if (!ctx) return key;
     ctx.imageSmoothingQuality = "high";
-    ctx.filter = "saturate(.72) contrast(.75) brightness(1.15) blur(1.08px)";
+    // Ink in the distance takes on the colour of the atmosphere.
+    // Keep the street lighter than the outlines at the hunter's feet.
+    ctx.filter = "saturate(.82) contrast(.78) brightness(1.20) blur(1.35px)";
     ctx.drawImage(art, 0, 0, width, canvas.height);
+    ctx.filter = "none";
+    const [sky,horizon,ground] = [
+      ["#43609a","#fff3cd","#afbac7"],
+      ["#455e83","#ffe6ba","#f1a483"],
+      ["#147581","#fff6cb","#82c9b3"],
+      ["#584880","#ffe3b2","#88abc2"],
+      ["#184565","#c4ffea","#59aeb4"],
+    ][routeFor(this.opts.boss.bounty).frame];
+    const mist = ctx.createLinearGradient(0,0,0,canvas.height);
+    mist.addColorStop(0,sky+"4a");
+    mist.addColorStop(.25,sky+"13");
+    mist.addColorStop(.54,horizon+(i===2 ? "53" : "64"));
+    mist.addColorStop(.84,ground+"54");
+    mist.addColorStop(1,sky+"64");
+    ctx.fillStyle = mist;
+    ctx.fillRect(0,0,width,canvas.height);
     return this.textures.addCanvas("scenery" + i, canvas)?.key ?? key;
   }
 
@@ -161,10 +180,9 @@ export class FightScene extends Phaser.Scene {
     this.scenery = [0,1,2].map(i => this.backdrop(i));
     this.backgrounds = [0,1,2].map(i => {
       const bg = this.add.image(0, a.ground/2, "set" + i).setOrigin(0, .5);
-      return bg.setScale(1).setTint(0xfff7eb);
+      return bg.setScale(1);
     });
     const shade = this.add.graphics();
-    shade.fillStyle(0x23394c, 0.14).fillRect(0, 0, a.width, a.height);
     shade.fillStyle(0x301b12).fillRect(0, a.ground, a.width, a.height - a.ground);
     shade.fillStyle(0x593b2a).fillRect(0, a.ground, a.width, a.height - a.ground - 37);
     shade.fillStyle(GOLD).fillRect(0, a.ground, a.width, 3);
@@ -273,7 +291,8 @@ export class FightScene extends Phaser.Scene {
       } else {
         const world = routeFor(sim.boss.bounty).frame;
         if (e === "accent" && world === 1 && sim.phase === 1) this.shake(98,2);
-        playBlip(e,world);
+        const roll = e === "throw" && sim.act === 2 && sim.projectiles.at(-1)?.motion === "wave";
+        playBlip(roll ? "roll" : e,world);
       }
     }
     if (sim.meter !== this.lastMeter) {
@@ -297,7 +316,7 @@ export class FightScene extends Phaser.Scene {
 
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false, turn = 0) {
-    const hunter = key === "guard" || key === "flight";
+    const hunter = key === "flight";
     const crew = key === "follies" || key === "cavalcade";
     const edge = hunter ? 1.25 : crew ? 1.6 : 1.15;
     if (hunter || crew) {
@@ -369,10 +388,6 @@ export class FightScene extends Phaser.Scene {
     // Lights in the distance and faster passing platform joints give each
     // chase two depths of motion without moving the player's landing surface.
     if (!sim.reel) this.drawAtmosphere(route.frame);
-    // Behind the actors, a darkened apron and moving footlights mark the floor.
-    for (let i=0; i<12; i++) {
-      g.fillStyle(0x1c1526, .030 * (i+1)).fillRect(0, a.ground-144+i*12, a.width, 12);
-    }
     const reel = sim.reel > 0;
     this.marquee.setVisible(reel);
     this.caption.setVisible(reel);
@@ -401,7 +416,7 @@ export class FightScene extends Phaser.Scene {
         // A dark silhouette recedes when a warning passes in front of it.
         const separation = Math.max(0, Math.min(1, (overlap-size/2)/90));
         this.cel("promenade",10+frame,x,a.ground-propHeight,size)
-          .setOrigin(0).setTint(0x948383).setAlpha(.26+.68*separation);
+          .setOrigin(0).setTint(0xb0aba1).setAlpha(.24+.53*separation);
       }
     }
     for (let x = -scroll-239; x < a.width+7; x += 239) {
@@ -642,29 +657,37 @@ export class FightScene extends Phaser.Scene {
           .setFlipX(p.vx > 0).setRotation(p.motion === "griddle" ? -sim.t/105 : 0);
         continue;
       }
-      if (p.w && p.h) {
-        g.fillStyle(color(sim.boss.trim)).fillRoundedRect(x,y,p.w,p.h,4);
-        g.lineStyle(2, PAPER).strokeRoundedRect(x,y,p.w,p.h,4);
+      if (p.motion === "wave") {
+        const cx = x+p.w!/2;
+        const age = p.age!-(1-alpha)*ARCADE_STEP_MS;
+        const roll = rollingFrame(p,route.frame,x,age);
+        g.fillStyle(INK,.64).fillEllipse(cx,a.ground-1,p.w!+5,4);
+        const dust = (Math.max(0,age)%148)/148;
+        this.cel("stunts",6,cx+p.w!*.45+dust*13,a.ground-6-dust*5,19+14*dust)
+          .setAlpha(.8*(1-dust));
+        this.actor("hazards",roll.frame,cx,y+p.h!/2,roll.size,false,roll.angle);
+        continue;
       }
-      const size = p.w ? 25 : (p.r * 2 + 10);
-      // Put the tail opposite the actual displacement, including on
-      // curved shots. Keep the bright core centred on the hit circle.
-      if (!p.w) {
-        const dx = p.x - p.px, dy = p.y - p.py;
-        const tint = p.pink ? PINK : 0xffcd77;
-        g.fillStyle(tint,.53).fillTriangle(x-dx*8,y-dy*8,x+dy*1.8,y-dx*1.8,x-dy*1.8,y+dx*1.8);
-        if (p.pink) {
-          g.fillStyle(INK).fillCircle(x,y,size*.63);
-          g.fillStyle(PINK).fillCircle(x,y,size*.56);
-          g.lineStyle(1.4,PAPER).strokeCircle(x,y,size*.51);
+      // Keep the contour of a cherry, stamp or cog readable instead
+      // of masking it in a solid disc. The tail shows true travel.
+      const size = p.r * 2 + 10;
+      const dx = p.x - p.px, dy = p.y - p.py;
+      const tint = p.pink ? PINK : 0xffcd77;
+      g.fillStyle(tint,.57).fillTriangle(x-dx*8,y-dy*8,x+dy*1.8,y-dx*1.8,x-dy*1.8,y+dx*1.8);
+      if (p.pink) {
+        g.fillStyle(INK).fillCircle(x,y,size*.63);
+        g.fillStyle(PINK).fillCircle(x,y,size*.56);
+        g.lineStyle(1.4,PAPER).strokeCircle(x,y,size*.51);
+      } else {
+        const angle = route.frame === 2 ? 0 : sim.t/320;
+        for (const [offset,ink] of [[5,0x31151b],[2.5,0xfff6bc]]) {
+          for (const [sx,sy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+            this.cel("effects",route.frame,x+sx*offset*.47,y+sy*offset*.47,size+offset)
+              .setRotation(angle).setTint(ink).setTintMode(Phaser.TintModes.FILL);
+          }
         }
       }
-      if (!p.pink && !p.w) {
-        // A rim around enemy fire keeps it visible even over the darker sets.
-        g.fillStyle(0x240d06,.68).fillCircle(x,y,size*.62);
-        g.lineStyle(1.25,0xffc866,.95).strokeCircle(x,y,size*.6);
-      }
-      this.cel("effects",p.pink ? 9 : route.frame,x+(p.w??0)/2,y+(p.h??0)/2,size)
+      this.cel("effects",p.pink ? 9 : route.frame,x,y,size)
         .setRotation(p.pink || route.frame === 2 ? 0 : sim.t/320);
     }
     if (sim.returnPass) {
@@ -728,14 +751,10 @@ export class FightScene extends Phaser.Scene {
     if (art.articulated) {
       this.drawHunter(hunterParts(art),x,feet,facing,tint,opacity);
     } else {
-      // The widest parry stretches out both arms. Keep the ink inside
-      // the frame without moving the player's feet or changing collision.
-      const center = art.key === "guard" && !h.duckMs
-        ? Math.max(x, 5 + art.size*91/192 - this.stage.x) : x;
-      this.actor(art.key,art.frame,center,feet-art.sole,art.size,facing<0)
+      this.actor(art.key,art.frame,x,feet-art.sole,art.size,facing<0)
         .setTint(tint).setTintMode(Phaser.TintModes.OVERLAY).setAlpha(opacity);
     }
-    if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && !h.parryMs && !sim.over) {
+    if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && h.parryMs <= 90 && !sim.over) {
       this.cel("effects",5,x+facing*art.handX,feet-art.handY,17);
     }
     this.hideSpare();
@@ -1079,7 +1098,7 @@ export class FightScene extends Phaser.Scene {
       // Keep the result by the earned cards. The hunter can already
       // be rebounding into a second volley while this text is visible.
       const bounce = Math.sin(Math.PI*Math.min(1,(650-this.popMs)/180));
-      this.popText.setPosition(a.width-62,a.height-18-2*bounce)
+      this.popText.setPosition(a.width-(sim.mode === "easy" ? 110 : 62),a.height-18-2*bounce)
         .setScale(1+.13*bounce).setAlpha(Math.min(1,this.popMs/300));
     }
   }

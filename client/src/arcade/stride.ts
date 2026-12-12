@@ -8,7 +8,12 @@ import type { Sim } from "./sim";
 const stepLength = 56;
 const stance = 38;
 const segment = 21.5;
-const wrap = (d: number, period: number) => d - period * Math.floor(d / period);
+// A tiny negative remainder can round back up to a full period.
+// Roll it forward to frame zero instead of indexing the next row.
+function wrap(d: number, period: number) {
+  const cycle = d - period * Math.floor(d / period);
+  return cycle === period ? 0 : cycle;
+}
 export const scaleOf = (sim: Sim) => sim.arena.width > 400 ? 1 : 1.30 / 1.38;
 
 // A moving landing starts the support part of a step. Start on the

@@ -52,5 +52,10 @@
   "arrive3": 50,
   "arrive4": 51,
   "lock": 52,
-  "counter": 53
+  "counter": 53,
+  "roll0": 54,
+  "roll1": 55,
+  "roll2": 56,
+  "roll3": 57,
+  "roll4": 58
 }

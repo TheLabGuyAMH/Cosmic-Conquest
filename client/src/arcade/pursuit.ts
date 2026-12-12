@@ -35,7 +35,8 @@ export function advanceRoute(sim: Sim, dt: number) {
     h.x = h.px = 40;
     h.y = h.py = ground - ARCADE_HERO.height;
     h.vy = h.dashMs = h.hurtMs = h.dashCooldown = 0;
-    h.guardMs = h.parryMs = h.duckMs = 0;
+    h.guardMs = h.parryMs = h.duckMs = h.previousDuck = h.withdrawMs = 0;
+    h.contact = undefined;
     h.vx = h.coyoteMs = h.jumpBufferMs = h.landMs = h.airMs = h.recoilMs = 0;
     h.launchRun = false;
     h.clearance = h.liftDrift = h.landingSpeed = 0;

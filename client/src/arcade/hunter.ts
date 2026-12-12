@@ -1,3 +1,4 @@
+import { crouch, palm, pivot } from "./gloves";
 import { RECOIL_MS } from "./movement";
 import { dashPose, recoilPose } from "./rush";
 import { absorb, inFlight } from "./acrobat";
@@ -39,17 +40,11 @@ export function hunterFrame(sim: Sim, firing: boolean, finish?: ReturnType<typeo
   if (sim.over === "lost") return recoilPose(sim,finish?.elapsed ?? 0,finish?.contact ?? -1);
   if (h.dashMs) return dashPose(sim,alpha);
   if (h.recoilMs && !h.guardMs) return recoilPose(sim, RECOIL_MS-h.recoilMs);
-  if (h.duckMs) {
-    const i = h.duckMs < 50 ? 0 : h.duckMs < 100 ? 1 : h.fireCooldown > 100 ? 3 : 2;
-    return pose("guard",i,[70,64,57,55][i],[34,31,28,27][i],[33,30,27,26][i],[46,38,28,30][i]);
-  }
-  if (h.guardMs || h.parryMs) {
-    const i = h.guardMs ? (h.guardMs > 55 ? 4 : 5) : h.parryMs > 227 ? 5 : h.parryMs > 115 ? 6 : 7;
-    return pose("guard",i,i === 6 ? 78 : 67,32,28,i === 6 ? 20 : 39);
-  }
-  if (!h.grounded) return inFlight(sim,firing,alpha);
-  if (h.landMs > 0) return absorb(sim,firing,alpha,h.landMs,h.landingSpeed);
-  if (h.brakeMs > 0) return absorb(sim,firing,alpha,h.brakeMs,320);
-  if (Math.abs(h.stepTravel) > .01) return runningPose(sim, alpha);
-  return standingPose(sim, firing);
+  if (h.guardMs || h.parryMs || h.withdrawMs) return palm(sim,firing,alpha);
+  const body = h.duckMs ? crouch(sim,firing,alpha)
+    : !h.grounded ? inFlight(sim,firing,alpha)
+    : h.landMs > 0 ? absorb(sim,firing,alpha,h.landMs,h.landingSpeed)
+    : h.brakeMs > 0 ? absorb(sim,firing,alpha,h.brakeMs,320)
+    : Math.abs(h.stepTravel) > .01 ? runningPose(sim,alpha) : standingPose(sim,firing);
+  return pivot(sim,body);
 }

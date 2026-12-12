@@ -1,3 +1,4 @@
+import { atContact, type Catch } from "./gloves";
 import { aimY, throwOrigin } from "./gesture";
 import { cross, aimSide, struckByRival, type Crossing } from "./crossing";
 import { advanceFinale, releaseFinale } from "./finale";
@@ -5,10 +6,10 @@ import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./
 import { onStripe, type Hurdle } from "./course";
 import { moveRival } from "./rivals";
 import { hunterFrame } from "./hunter";
-import { releaseMachine, advanceMachine } from "./machinery";
+import { releaseMachine, advanceMachine, obstacleWidth } from "./machinery";
 import { RECOIL_MS, beforeMove, launchVelocity, moveHunter, type Lift } from "./movement";
 import { advanceRoute, shootCrew, type Runner } from "./pursuit";
-import { REEL_MS, ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type ArcadeAttack, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
+import { routeFor, REEL_MS, ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type ArcadeAttack, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 
 // The fight itself, with no drawing and no browser: one fixed step at a time, so the same
 // inputs always play out the same way and the screen's frame rate never changes the
@@ -90,7 +91,8 @@ export interface Sim {
     vx: number; vy: number;
     coyoteMs: number; jumpBufferMs: number; landMs: number; airMs: number;
     clearance: number; spinSpeed: number; released?: { rise: number; at: number }; liftDrift: number; launchRun: boolean; landingSpeed: number;
-    brakeMs: number; duckMs: number; guardMs: number; parryMs: number;
+    brakeMs: number; duckMs: number; previousDuck: number; guardMs: number; parryMs: number;
+    withdrawMs: number; contact?: Catch;
     recoilMs: number; variableJump: boolean; stride: number; stepTravel: number;
     grounded: boolean;
     facing: 1 | -1;
@@ -145,7 +147,7 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
     mode,
     boss,
     rng: seeded(seed),
-    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, clearance: 0, spinSpeed: 0, liftDrift: 0, launchRun: false, landingSpeed: 0, brakeMs: 0, duckMs: 0, guardMs: 0, parryMs: 0, recoilMs: 0, variableJump: false, stride: 0, stepTravel: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, queuedDash: 0, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
+    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, clearance: 0, spinSpeed: 0, liftDrift: 0, launchRun: false, landingSpeed: 0, brakeMs: 0, duckMs: 0, previousDuck: 0, guardMs: 0, parryMs: 0, withdrawMs: 0, recoilMs: 0, variableJump: false, stride: 0, stepTravel: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, queuedDash: 0, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
     bossHp: hp,
     bossMaxHp: hp,
     bossFlashMs: 0,
@@ -257,7 +259,9 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
     sim.projectiles.push({ ...p, motion: attack.kind, age: 0, base: n, startY: from.y });
   } else if (attack.kind === "wave") {
     const h = attack.height;
-    sim.projectiles.push({ x: from.x - 10, y: a.ground - h, px: from.x - 10, py: a.ground - h, vx: -speed, vy: 0, r: 0, w: 18, h, pink });
+    const w = obstacleWidth(routeFor(sim.boss.bounty).frame,h);
+    sim.projectiles.push({ ...shot(from.x-10,a.ground-h,Math.PI,0), vy:0,
+      motion:"wave", age:0, base:n, w, h });
   }
 }
 
@@ -340,9 +344,11 @@ export function step(sim: Sim, input: ArcadeInput): void {
   let parried = false;
   // Only a second press in the air opens the palm. Keep it open long
   // enough for a pink star approaching between input and contact.
+  h.withdrawMs = h.guardMs > 0 && h.guardMs <= dt ? 82 : Math.max(0,h.withdrawMs-dt);
   h.guardMs = h.grounded ? 0 : input.jump ? 100 : Math.max(0, h.guardMs - dt);
   h.parryMs = Math.max(0, h.parryMs - dt);
   if (h.guardMs) {
+    h.withdrawMs = 0;
     const near = (p: Projectile) => p.pink && (p.age ?? 0) >= 0 && overlapsHero(sim,p,ARCADE_HERO.parryReach);
     const pink = sim.projectiles.find(p => p.crew && near(p)) ?? sim.projectiles.find(near);
     if (pink) {
@@ -352,6 +358,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       addCard(sim);
       sim.events.push("parry");
       h.guardMs = 0;
+      h.contact = atContact(sim);
       h.parryMs = 305;
       parried = true;
     }
@@ -496,7 +503,8 @@ export function step(sim: Sim, input: ArcadeInput): void {
     if (contact || hit || struckByRival(sim) || (chase && onStripe(sim))) {
       if (contact) sim.runners.splice(sim.runners.indexOf(contact), 1);
       if (hit && hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
-      h.guardMs = h.parryMs = h.duckMs = 0;
+      h.guardMs = h.parryMs = h.duckMs = h.previousDuck = h.withdrawMs = 0;
+      h.contact = undefined;
       h.recoilMs = RECOIL_MS;
       h.released = undefined;
       h.clearance = h.spinSpeed = h.brakeMs = h.liftDrift = 0;
