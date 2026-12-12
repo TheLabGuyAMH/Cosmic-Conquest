@@ -27,7 +27,7 @@ export function arenaFor(wide: boolean): Arena {
   const width = wide ? 640 : 360;
   const height = wide ? 360 : 420;
   const ground = height - (wide ? 55 : 76);
-  return { width, height, ground, boss: { x: width - 92, y: ground - 94, w: 82, h: 94 } };
+  return { width, height, ground, boss: { x: width - (wide ? 158 : 125), y: ground - 94, w: 82, h: 94 } };
 }
 
 type Projectile = {
@@ -141,7 +141,7 @@ export function reportOf(sim: Sim): ArcadeReport {
 const speedOf = (sim: Sim, speed: number) => (sim.mode === "easy" ? speed * ARCADE_EASY.bulletSpeed : speed);
 
 // Where the boss's shots come from: the outstretched hand.
-const muzzle = (a: Arena) => ({ x: a.boss.x, y: a.boss.y + 38 });
+const muzzle = (a: Arena) => ({ x: a.boss.x, y: a.boss.y + (a.width > 400 ? 1 : 25) });
 const heroCentre = (sim: Sim) => ({ x: sim.hero.x + ARCADE_HERO.width / 2, y: sim.hero.y + ARCADE_HERO.height / 2 });
 
 function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
@@ -155,6 +155,21 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   const toward = Math.atan2(to.y - from.y, to.x - from.x);
   const shot = (x: number, y: number, angle: number, r = 7): Projectile =>
     ({ x, y, px: x, py: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r, pink });
+  // The signature throw carries a slow fan. Its upper lane is aimed just
+  // above the hunter, leaving a path low while the faster throw crosses.
+  // A card interrupt during the wind-up stops both parts. Easy keeps them separate.
+  if (n === 0 && sim.mode === "normal" &&
+      ["skip", "stamp", "gust", "orbit", "tide"].includes(attack.kind)) {
+    const distance = from.x - to.x;
+    const count = sim.phase + 2;
+    const v = a.width > 400 ? 132 : 106;
+    for (let i = 0; i < count; i++) {
+      const lane = a.ground - 64 - i * 43;
+      const angle = Math.atan2(lane - from.y, -Math.max(145, distance));
+      sim.projectiles.push({ ...shot(from.x, from.y, angle), vx: v * Math.cos(angle),
+        vy: v * Math.sin(angle), pink: i === 0 });
+    }
+  }
   if (attack.kind === "spread") {
     const arc = (attack.arc * Math.PI) / 180;
     for (let i = 0; i < attack.count; i++) {
@@ -234,12 +249,13 @@ export function step(sim: Sim, input: ArcadeInput): void {
     const b = a.boss;
     const stride = (1 + Math.sin(sim.t / 550)) / 2;
     if (sim.attack.state === "rest") {
-      const target = a.width - (sim.phase === 1 ? 119 : 138) - (16 + 10 * sim.phase) * stride;
-      b.x += Math.max(-1.5, Math.min(1.5, target - b.x));
+      const wide = a.width > 400;
+      const target = a.width - (wide ? 158 : 125) - (wide ? 78 : 32) * stride;
+      b.x += Math.max(-2.1, Math.min(2.1, target - b.x));
     }
     // On the second bell, board the machine. On the third it surges between
     // high and low lines, with the same physical hand and aim point as before.
-    const lift = sim.phase === 1 ? 0 : sim.phase === 2 ? 84 : 67 + 30 * (1 + Math.sin(sim.t / 440));
+    const lift = sim.phase === 1 ? 0 : sim.phase === 2 ? 84 : 64 + 23 * (1 + Math.sin(sim.t / 440));
     const targetY = a.ground - b.h - lift - (sim.attack.state === "telegraph" ? 6 : 0);
     b.y += Math.max(-4, Math.min(4, targetY - b.y));
     if (sim.phase > 1) {
@@ -302,8 +318,8 @@ export function step(sim: Sim, input: ArcadeInput): void {
   // --- The hero's shots: straight on the route, angled up in a duel ----------------------------------
   h.fireCooldown = Math.max(0, h.fireCooldown - dt);
   // Shots leave the raised hand, then settle into the low lane on a run.
-  const muzzleY = h.y - (h.grounded ? 6 : 0);
-  const slope = chase ? 0 : (a.boss.y + 52 - muzzleY) / Math.max(35, a.boss.x + 24 - h.x - ARCADE_HERO.width);
+  const muzzleY = h.y - (h.grounded ? (chase ? 10 : 15) : 3);
+  const slope = chase ? 0 : (a.boss.y + 28 - muzzleY) / Math.max(35, a.boss.x + 24 - h.x - ARCADE_HERO.width);
   if (input.fire && h.fireCooldown <= 0) {
     sim.shots.push({ x: h.x + ARCADE_HERO.width, y: muzzleY, px: h.x + ARCADE_HERO.width, vy: slope * ARCADE_HERO.shotSpeed, damage: ARCADE_HERO.shotDamage, big: false });
     h.fireCooldown = 1000 / ARCADE_HERO.fireRate;
@@ -318,14 +334,14 @@ export function step(sim: Sim, input: ArcadeInput): void {
   for (const shot of sim.shots) {
     shot.px = shot.x;
     shot.y += shot.vy * s;
-    if (chase && shot.y > a.ground - 41) shot.y = Math.min(a.ground - 25, shot.y + 2);
+    if (chase && shot.y > a.ground - 45) shot.y = Math.min(a.ground - 25, shot.y + 2);
     shot.x += (shot.big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed) * s;
   }
   sim.shots = sim.shots.filter((shot) => {
     if (chase) return shot.x < a.width + 8 && !shootCrew(sim, shot.x, shot.y);
     if (shot.x < a.boss.x + 20) {
       // Follow the moving target without changing the shot's horizontal speed.
-      shot.vy = (a.boss.y + 52 - shot.y) * (shot.big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed) /
+      shot.vy = (a.boss.y + 28 - shot.y) * (shot.big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed) /
         Math.max(10, a.boss.x + 20 - shot.x);
       return true;
     }

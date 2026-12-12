@@ -243,7 +243,7 @@ function FaceOff({ boss, result }: { boss: ArcadeBoss; result?: boolean }) {
     {result === undefined
       ? <span className="bill-crew" style={{backgroundPositionX: routeFor(boss.bounty).frame*2/9*100+"%"}} />
       : <span className="bill-hunter" style={{backgroundPositionX: result ? "0%" : "100%"}} />}
-    <span className="bill-duelist" style={{backgroundPositionX: result ? "40%" : "0%", backgroundImage: "url("+API_BASE+"/api/art/boss/"+boss.bounty+"/duel.webp)"}} />
+    <span className="bill-duelist" style={{backgroundPositionX: result ? (200/9)+"%" : "0%", backgroundImage: "url("+API_BASE+"/api/art/boss/"+boss.bounty+"/duel.webp)"}} />
   </div>;
 }
 

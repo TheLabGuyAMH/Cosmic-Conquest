@@ -262,13 +262,13 @@ between heights. Each episode has its own first attack and cast of repeat enemie
 The first visit to a mode each session plays its skippable story. The Arcade preview works
 before the first case closes. Intermissions hold a still from the next set with a caption.
 The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
-can supply the six drawings and the vehicle for each unlocked rival.
+can supply the ten drawings and the vehicle for each unlocked rival.
 
 ## Sound (owner's call, 2026-09-26)
 
 Arcade uses the original cast taunts and narration with a radio mix, plus a theme for each
 world and one for duels. Rebuild the audio with `python3 script/audio/serial.py`. Web Audio
-plays the short action cues in `client/src/lib/sound.ts`. All respect the sound toggle.
+synthesizes wordless voices for the five crews and plays the short action cues in `client/src/lib/sound.ts`. All respect the sound toggle.
 
 
 - **Music (Suno Pro):** only sounds the late 1950s had (owner's call, 2026-10-07).

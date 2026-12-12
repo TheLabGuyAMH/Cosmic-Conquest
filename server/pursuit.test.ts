@@ -47,7 +47,8 @@ test("pursuit precedes damage, changes set and leads to a different signature mo
     assert.equal(sim.runners.length + sim.ledges.length + sim.shots.length + sim.projectiles.length, 0);
     assert.ok(implausible(id, "normal", 8000, { ...reportOf(sim), shotsHit: 1 }));
     while (!sim.projectiles.length && sim.t < 50_000) step(sim, buttons);
-    const p = sim.projectiles[0];
+    const p = sim.projectiles.find(p => p.motion)!;
+    assert.ok(sim.projectiles.length >= 4 && sim.projectiles.some(p => p.pink));
     assert.equal(p.motion, boss.phases[0].attacks[0].kind);
     motions.add(p.motion);
     const before = [p.x,p.y];

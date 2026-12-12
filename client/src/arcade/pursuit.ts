@@ -73,6 +73,12 @@ export function advanceRoute(sim: Sim, dt: number) {
       const angle = Math.atan2(sim.hero.y + 17 - r.y, sim.hero.x + 11 - r.x);
       const v = sim.mode === "easy" ? 115 : 154;
       sim.projectiles.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: v * Math.cos(angle), vy: v * Math.sin(angle), pink: true, r: 7 });
+      // On Normal a second shot travels above the marked parry. A player
+      // can stay low, dash through, or bounce off the pink star.
+      if (sim.mode === "normal") {
+        const high = Math.atan2(ground - 131 - r.y, Math.min(-90, sim.hero.x - r.x));
+        sim.projectiles.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: v * .84 * Math.cos(high), vy: v * .84 * Math.sin(high), pink: false, r: 7 });
+      }
       sim.events.push("throw");
     }
   }

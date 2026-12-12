@@ -277,6 +277,49 @@ export function playBlip(kind: keyof typeof CUES) {
   }
 }
 
+// Five original wordless cartoon voices. A pitched pulse goes through three
+// resonances (formants) which move together from one vowel to the next.
+// These cries belong to the crew. The speaking roles use the case cast.
+const CHATTER = [
+  // starting pitch, peak, last pitch, first vowel, last vowel
+  [270, 470, 325, [420, 1120, 2710], [880, 1710, 2850]], // malt squeal
+  [165, 325, 124, [740, 1350, 2400], [330, 920, 2200]],  // mailroom bark
+  [390, 610, 442, [410, 2160, 3050], [490, 1180, 2380]], // bell trill
+  [205, 380, 282, [420, 970, 2600], [310, 2440, 3010]],  // clock chirp
+  [138, 210, 104, [300, 780, 1970], [730, 1300, 2080]],  // puffer gulp
+] as const;
+
+export function playCrewVoice(world: number, startled: boolean) {
+  if (!enabled || document.hidden) return;
+  const ac = audioContext();
+  if (!ac) return;
+  const [start, peak, end, from, to] = CHATTER[world];
+  const now = ac.currentTime;
+  const length = startled ? .25 : .37;
+  const throat = ac.createOscillator();
+  throat.type = "sawtooth";
+  throat.frequency.setValueAtTime(startled ? peak : start, now);
+  throat.frequency.exponentialRampToValueAtTime(startled ? start : peak, now + length * .48);
+  throat.frequency.exponentialRampToValueAtTime(end, now + length);
+  const volume = ac.createGain();
+  volume.gain.setValueAtTime(0, now);
+  volume.gain.linearRampToValueAtTime(.29, now + .022);
+  volume.gain.exponentialRampToValueAtTime(.09, now + length * .43);
+  volume.gain.linearRampToValueAtTime(.23, now + length * .55);
+  volume.gain.exponentialRampToValueAtTime(.0001, now + length);
+  volume.connect(ac.destination);
+  for (let i = 0; i < 3; i++) {
+    const filter = ac.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = 5 + i;
+    filter.frequency.setValueAtTime(startled ? to[i] : from[i], now);
+    filter.frequency.linearRampToValueAtTime(startled ? from[i] : to[i], now + length * .72);
+    throat.connect(filter).connect(volume);
+  }
+  throat.start(now);
+  throat.stop(now + length);
+}
+
 // A moment of silence, played during the tap that turns sound on
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
 
