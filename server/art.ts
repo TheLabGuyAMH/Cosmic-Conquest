@@ -12,11 +12,11 @@ import { getProfile, showdownStartedAt } from "./gameStorage.js";
 const ART_DIR = path.resolve(process.env.ART_DIR ?? path.join(process.cwd(), "art"));
 
 export function registerArtRoutes(app: Express) {
-  // One animation strip and one machine per case. Never cache it across hunter switches.
+  // Rival, vehicle and cockpit art share the case unlock. Never cache it across hunter switches.
   app.get("/api/art/boss/:bounty/:file", async (req, res) => {
     const bounty = liveBounty(req.params.bounty);
     const file = req.params.file;
-    if (!bounty || (file !== "duel.webp" && file !== "rig.webp") ||
+    if (!bounty || !["duel.webp","rig.webp","pilot.webp"].includes(file) ||
         !(await getProfile(req.visitorId!)).completedBounties.includes(bounty.id)) return res.status(404).end();
     const root = path.join(ART_DIR, "boss", bounty.id);
     if (!fs.existsSync(path.join(root, file))) return res.status(404).end();

@@ -249,9 +249,13 @@ The public chart follows the case prerequisites. Two chase locations come from e
 The scoreboard counts the crew cleared, the duel and the time taken. Rivals warn through poses,
 text and sounds. Parry a pink star for a card, then land the card during a warning to cancel
 the attack. The second phase puts the rival on a machine. In the third, the machine surges
-between heights. Each episode has its own first attack and cast of repeat enemies.
+between heights and the rival drives from inside the cockpit. A second attack changes
+the safe part of the stage. The hunter can interrupt it during the warning.
+Each episode has its own first attack and cast of repeat enemies.
 Each street places striped obstacles below moving lifts. Several have an upper route.
-The hunter can tap for a hop or hold for height. Down ducks on the ground and drops
+Tap jump for a hop. Hold it for a somersault that unfolds at the top. A dash, hit
+or early release interrupts the roll. The hunter plants a boot to turn and bends
+on landing. Only a hard landing makes a thud. Down ducks on the ground and drops
 through a lift. A second tap in the air opens a 100 ms parry window. A successful
 parry rebounds and gives one card. On Normal, a whistle and flashing star warn of a
 returning crew member. A second tap near that crew member sends them back through
@@ -263,18 +267,18 @@ adds dives from the upper lane. Machine attacks on Normal also send a volley
 overhead with a low escape route and a pink shot to parry. The height of a jump
 or parry accounts for the room left below the score bar.
 
-| World | Episode | Crew | First attack | Machine attack |
-| --- | --- | --- | --- | --- |
-| Luna | Midnight Malt | Skate Shakes | Bouncing cherries | Rebounding grill wheels |
-| Mars | Return to Sender | Parcel Punks | Stamps over the last position | A falling wall of parcels with an open bay |
-| Venus | Room Disservice | Hell's Bells | A gust across the floor | A bell that returns through the high lane |
-| Saturn | The 12:01 to Titan | Tick Hoppers | Orbiting gears | Two cogs turning on one arm |
-| Neptune | Deep Trouble | Puff Patrol | Rising bubbles | A column of water under the hunter |
+| World | Episode | Crew | First attack | Machine attack | Last attack |
+| --- | --- | --- | --- | --- | --- |
+| Luna | Midnight Malt | Skate Shakes | Bouncing cherries | Rebounding grill wheels | Grills light across the floor |
+| Mars | Return to Sender | Parcel Punks | Stamps over the last position | A falling wall of parcels with an open bay | Mail carts charge from both sides |
+| Venus | Room Disservice | Hell's Bells | A gust across the floor | A bell that returns through the high lane | A spotlight tracks the hunter, then a bell drops and bounces |
+| Saturn | The 12:01 to Titan | Tick Hoppers | Orbiting gears | Two cogs turning on one arm | Three gears stop and reverse |
+| Neptune | Deep Trouble | Puff Patrol | Rising bubbles | A column of water under the hunter | Rising water covers the deck |
 
 The first visit to a mode each session plays its skippable story. The Arcade preview works
 before the first case closes. Intermissions hold a still from the next set with a caption.
 The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
-can supply the 28 drawings and the vehicle for each unlocked rival.
+can supply each unlocked rival’s 28 character drawings, vehicle and three cockpit poses.
 
 ## Sound (owner's call, 2026-09-26)
 
@@ -282,7 +286,7 @@ Arcade reuses the voice cast and makes eight arrangements from existing Suno tak
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also packs the 31 sounds, including the crew whistle and the impact on landing,
+That script also packs 36 effects, including the five final attack cues and the crew whistle,
 into one bank and regenerates its index. Web Audio plays them and the five crews' wordless
 calls. All respect the sound toggle.
 

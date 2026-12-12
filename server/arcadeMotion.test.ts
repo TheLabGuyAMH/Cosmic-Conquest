@@ -395,3 +395,109 @@ test("one-frame presses during impact reach the first moving tick exactly once",
     assert.equal(sim.meter,action === "special" ? 1 : 2);
   }
 });
+
+test("a full jump rolls continuously, a hop stays upright and a reversal plants a boot", () => {
+  for (const wide of [true,false]) for (const hold of [false,true]) {
+    const sim = newSim(ARCADE_BOSSES["heart-of-luna"], "normal", 19, wide);
+    sim.act = 2;
+    sim.reel = 0;
+    const frames = new Set<number>();
+    for (let i=0;i<58;i++) {
+      step(sim,{...idle,jump:i===0,jumpHeld:hold});
+      const art = hunterFrame(sim,true);
+      if (art.key === "tumble") frames.add(art.frame);
+      assert.ok(sim.hero.y + H.height - art.sole - art.size/2 > 42);
+      if (sim.hero.grounded) assert.equal(sim.hero.y + H.height,sim.arena.ground);
+    }
+    if (hold) assert.deepEqual([...frames],Array.from({length:16},(_,i)=>i));
+    else assert.ok(!frames.has(7));
+    for (let n=0;n<7;n++) step(sim,{...idle,right:true});
+    step(sim,{...idle,left:true});
+    assert.ok(sim.hero.brakeMs && sim.hero.vx>0);
+    for (let n=0;n<7;n++) step(sim,{...idle,left:true});
+    assert.ok(!sim.hero.brakeMs && sim.hero.vx<0);
+  }
+});
+
+test("a dash or interrupted jump breaks the rotation immediately", () => {
+  for (const action of ["dash","release","hit"]) {
+    const sim = arena();
+    const h = sim.hero;
+    for (let i=0; i<9; i++) step(sim,{...idle,jump:i===0,jumpHeld:true});
+    assert.ok(h.spinSpeed>0);
+    if (action==="hit") sim.projectiles.push({x:h.x+11,y:h.y+22,px:h.x,py:h.y,vx:0,vy:0,r:8,pink:false});
+    step(sim,{...idle,dash:action==="dash",jumpHeld:action!=="release"});
+    assert.equal(h.spinSpeed,0);
+    assert.notEqual(hunterFrame(sim,true).key,"tumble");
+  }
+});
+
+test("each cockpit announces a unique hazard and a card can cancel the whole sequence", () => {
+  for (const wide of [true,false]) {
+    const encountered = new Set<string>();
+    for (const boss of Object.values(ARCADE_BOSSES)) for (const counter of [false,true]) {
+      const sim = newSim(boss,"normal",3,wide);
+      sim.act = 2;
+      sim.reel = 0;
+      sim.phase = 3;
+      sim.bossHp = sim.bossMaxHp*.25;
+      sim.meter = 1;
+      sim.attack.index = 1;
+      sim.attack.ms = 0;
+      const attack = boss.phases[2].attacks[1];
+      let warned = 0, fired = 0, moving = 0;
+      for (let i=0; i<350; i++) {
+        const ready = sim.attack.state === "telegraph";
+        if (ready && sim.attack.index === 1) {
+          assert.equal(sim.cue,attack.cue);
+          warned++;
+        }
+        step(sim,{ ...idle, special:counter && ready });
+        if (sim.events.includes("finale")) fired++;
+        const hazards = sim.projectiles.filter(p=>p.motion === attack.kind);
+        if (!fired) assert.equal(hazards.length,0);
+        if (hazards.length) {
+          encountered.add(attack.kind);
+          for (const p of hazards) {
+            assert.ok(Number.isFinite(p.x+p.y));
+            if (p.age! > 0) moving++;
+          }
+        }
+        if (counter && sim.staggerMs>0) break;
+      }
+      assert.ok(warned>0);
+      assert.equal(fired,counter ? 0 : 1,attack.kind);
+      assert.equal(sim.staggerMs>0,counter);
+      if (!counter) {
+        assert.ok(warned>=59 && moving>0,attack.kind);
+        assert.ok(!sim.projectiles.some(p=>p.motion===attack.kind),attack.kind);
+      }
+    }
+    assert.deepEqual([...encountered],["broil","express","searchlight","rewind","flood"]);
+  }
+});
+
+test("a moving lift can catch a jump before the floor does, with feet already under the hunter", () => {
+  for (const wide of [true,false]) for (const height of [86,100,107]) {
+    const sim = newSim(ARCADE_BOSSES["heart-of-luna"],"normal",19,wide);
+    sim.act = 2;
+    sim.reel = 0;
+    const h = sim.hero;
+    const lift = {x:24, y:sim.arena.ground-height,w:110};
+    sim.ledges.push(lift);
+    let previous = 0;
+    for (let n=0;n<44;n++) {
+      const ride = beforeMove(sim);
+      lift.x -= .5;
+      moveHunter(sim,{...idle,jump:n===0,jumpHeld:true},ride,false);
+      if (h.grounded) break;
+      const art = hunterFrame(sim,true);
+      assert.equal(art.key,"tumble");
+      assert.ok(art.frame>=previous);
+      previous = art.frame;
+    }
+    assert.equal(h.y+H.height,lift.y);
+    assert.ok(previous>=10, "still tucked at contact");
+    assert.equal(hunterFrame(sim,true).frame,13);
+  }
+});

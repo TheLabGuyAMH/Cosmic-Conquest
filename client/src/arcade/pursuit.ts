@@ -36,6 +36,8 @@ export function advanceRoute(sim: Sim, dt: number) {
     h.vy = h.dashMs = h.hurtMs = h.dashCooldown = 0;
     h.guardMs = h.parryMs = h.duckMs = 0;
     h.vx = h.coyoteMs = h.jumpBufferMs = h.landMs = h.airMs = h.recoilMs = 0;
+    h.spinSpeed = h.brakeMs = 0;
+    h.variableJump = false;
     h.grounded = true;
     h.facing = 1;
     sim.events.push(sim.act === 2 ? "duel" : "scene");

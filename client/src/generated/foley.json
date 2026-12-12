@@ -28,6 +28,11 @@
   "accent2": 26,
   "accent3": 27,
   "accent4": 28,
-  "whistle": 29,
-  "crash": 30
+  "finale0": 29,
+  "finale1": 30,
+  "finale2": 31,
+  "finale3": 32,
+  "finale4": 33,
+  "whistle": 34,
+  "crash": 35
 }

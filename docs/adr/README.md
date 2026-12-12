@@ -10,3 +10,5 @@
 - 2026-12-12 · Drive the whistle, entry and parry from one crew member’s path so the visible warning and the contact point agree. Give the return a separate path so it can sweep a lane without becoming a second scoring event.
 - 2026-12-12 · Settle both characters against the stage floor on the presentation clock after the decisive hit. The win and score stay fixed while a midair hunter lands and the rival tumbles off the machine.
 - 2026-12-12 · Shake the actors and floor together, leaving the score and health stationary. Preserve short presses through the impact pause because a tap can begin and end before the next moving frame.
+- 2026-12-12 · Tie the somersault to upward velocity so the hunter can meet a high lift feet first. Trigger the landing drawings on soft contact and reserve the sound for a hard landing.
+- 2026-12-12 · Use the same path for each final attack’s warning and collision. A negative age marks the harmless lead time, so a moving spotlight can lock to a spot before the bell drops.

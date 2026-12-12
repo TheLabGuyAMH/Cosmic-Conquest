@@ -1,3 +1,4 @@
+import { advanceFinale, releaseFinale } from "./finale";
 import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
 import { onStripe, type Hurdle } from "./course";
 import { moveRival } from "./rivals";
@@ -81,7 +82,7 @@ export interface Sim {
     x: number; y: number; px: number; py: number;
     vx: number; vy: number;
     coyoteMs: number; jumpBufferMs: number; landMs: number; airMs: number;
-    duckMs: number; guardMs: number; parryMs: number;
+    spinSpeed: number; brakeMs: number; duckMs: number; guardMs: number; parryMs: number;
     recoilMs: number; variableJump: boolean; stride: number;
     grounded: boolean;
     facing: 1 | -1;
@@ -110,7 +111,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -136,7 +137,7 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
     mode,
     boss,
     rng: seeded(seed),
-    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, duckMs: 0, guardMs: 0, parryMs: 0, recoilMs: 0, variableJump: false, stride: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
+    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, spinSpeed: 0, brakeMs: 0, duckMs: 0, guardMs: 0, parryMs: 0, recoilMs: 0, variableJump: false, stride: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
     bossHp: hp,
     bossMaxHp: hp,
     bossFlashMs: 0,
@@ -171,6 +172,10 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   const speed = speedOf(sim, attack.speed);
   const pink = attack.pink ? (n + 1) % attack.pink === 0 : false;
   const from = muzzle(a);
+  if (releaseFinale(sim,attack,n,speed)) {
+    sim.throwMs = 380;
+    return;
+  }
   const machine = releaseMachine(sim, attack, n, speed);
   const signature = ["skip", "stamp", "gust", "orbit", "tide"].includes(attack.kind);
   const accent = n === 0 && signature;
@@ -425,6 +430,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       advanceCrew(sim,p,dt);
       continue;
     }
+    if (p.motion && advanceFinale(p,sim,s)) continue;
     if (age < 0) continue;
     p.x += p.vx * s;
     p.y += p.vy * s;
@@ -443,7 +449,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       p.y = p.startY + (p.y - p.startY) * t * t * (3 - 2*t);
     }
   }
-  sim.projectiles = sim.projectiles.filter((p) => p.x > -60 && p.x < a.width + 60 && p.y < a.height + 40 && p.y > -80);
+  sim.projectiles = sim.projectiles.filter((p) => p.x > -(p.w ?? 0)-60 && p.x < a.width + 60 && p.y < a.height + 40 && p.y > -80);
   returnCrew(sim,dt);
   const untouchable = h.hurtMs > 0 || h.dashMs > 0;
   if (!untouchable) {
@@ -454,6 +460,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       if (hit && hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
       h.guardMs = h.parryMs = h.duckMs = 0;
       h.recoilMs = 84;
+      h.spinSpeed = h.brakeMs = 0;
       h.vx = (hit?.vx ?? -1) > 0 ? 100 : -100;
       h.vy = launchVelocity(h.y, 168);
       h.variableJump = false;

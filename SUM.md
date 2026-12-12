@@ -2,6 +2,15 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Somersaults and the last round
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s requests quoted under “Movement, timing and the original sound” and the Arcade brief below.
+
+- Proposal, unreviewed by Anthony. Use 16 new drawings for a full jump that unfolds at the top. A short tap stays upright. Change direction with a planted foot. A lift caught near the top of a jump gets the landing movement without a heavy sound. The first recording caught a landing mid-roll. The revised Luna recording shows the feet underneath the hunter before contact.
+- Proposal, unreviewed by Anthony. Give each rival three new cockpit poses and a last attack that changes where it is safe to stand. The five attacks each get a cue in the 36-effect bank. Keep the eight arrangements from the original Suno performances and the existing cast.
+- Direct keyboard play, with pauses to choose inputs. On Mars I reached Rigby after clearing 19 Parcel Punks and lost with 3,421. On the final Luna build I rode the lifts and lost at Astro Diner after 14 Skate Shakes with 1,050. The upright Mars browser test used simulated touch to jump, dash, pause, resume and leave.
+- All 112 local tests passed, including 20 course, screen and difficulty combinations. The type check and production build passed. Five isolated browser runs on Normal reached knockouts with scripted keyboard inputs chosen by looking ahead in a copy of the simulation. Their scores are local test data. Those runs demonstrate that the courses are winnable. They cannot establish the feel of physical controls or parity with the reference. The poses between attacks still change more abruptly in Arcade.
+
 ## 2026-12-12 · Arcade crew returns and the landing after the last hit
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s instructions quoted under “Movement, timing and the original sound” and the original Arcade brief below.

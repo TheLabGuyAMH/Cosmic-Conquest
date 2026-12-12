@@ -49,6 +49,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "Twenty years! Twenty years I fed this colony!",
         attacks: [
           { kind: "griddle", cue: "Hot wheels!", telegraphMs: 845, count: 3, intervalMs: 980, speed: 237 },
+          { kind: "broil", cue: "Hot floor! Take a lift!", telegraphMs: 1050, count: 1, intervalMs: 0, speed: 251 },
           { kind: "skip", cue: "Cherry bounce!", telegraphMs: 800, count: 4, intervalMs: 720, speed: 180, pink: 3 },
           { kind: "aimed", cue: "Malt cherries!", telegraphMs: 500, count: 5, intervalMs: 330, speed: 250, pink: 2 },
           { kind: "rain", cue: "Cherry shower!", telegraphMs: 600, count: 9, intervalMs: 200, speed: 235, pink: 4 },
@@ -98,6 +99,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "The system is never wrong!",
         attacks: [
           { kind: "chute", cue: "Mind the gap!", telegraphMs: 845, count: 2, intervalMs: 1280, speed: 353 },
+          { kind: "express", cue: "Jump the mail train!", telegraphMs: 1050, count: 2, intervalMs: 1340, speed: 297 },
           { kind: "stamp", cue: "Express mail!", telegraphMs: 800, count: 4, intervalMs: 560, speed: 304, pink: 3 },
           { kind: "rain", cue: "Paperwork!", telegraphMs: 550, count: 10, intervalMs: 180, speed: 240, pink: 5 },
           { kind: "spread", cue: "Rubber stamps!", telegraphMs: 550, count: 7, arc: 64, speed: 225, pink: 4 },
@@ -146,6 +148,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "Nobody catches the Fog Phantom!",
         attacks: [
           { kind: "return", cue: "Back it comes!", telegraphMs: 845, count: 2, intervalMs: 1160, speed: 249 },
+          { kind: "searchlight", cue: "Lose the spotlight!", telegraphMs: 1000, count: 2, intervalMs: 1160, speed: 430 },
           { kind: "gust", cue: "Crosswind!", telegraphMs: 800, count: 4, intervalMs: 640, speed: 201, pink: 3 },
           { kind: "aimed", cue: "Flashbulbs!", telegraphMs: 500, count: 6, intervalMs: 300, speed: 265, pink: 3 },
           { kind: "spread", cue: "Cape flourish!", telegraphMs: 550, count: 7, arc: 70, speed: 230, pink: 7 },
@@ -195,6 +198,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "Class dismissed!",
         attacks: [
           { kind: "pendulum", cue: "Pendulum!", telegraphMs: 845, count: 2, intervalMs: 1620, speed: 152 },
+          { kind: "rewind", cue: "Rewind! Watch them turn!", telegraphMs: 1050, count: 1, intervalMs: 0, speed: 390 },
           { kind: "orbit", cue: "Turn back time!", telegraphMs: 800, count: 4, intervalMs: 800, speed: 171, pink: 3 },
           { kind: "aimed", cue: "Little planets!", telegraphMs: 500, count: 7, intervalMs: 280, speed: 270, pink: 3 },
           { kind: "rain", cue: "Meteor shower!", telegraphMs: 550, count: 13, intervalMs: 160, speed: 235, pink: 4 },
@@ -244,6 +248,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "Aurora's fortune belongs to whoever dives deepest!",
         attacks: [
           { kind: "blowhole", cue: "Clear the vents!", telegraphMs: 845, count: 3, intervalMs: 850, speed: 442 },
+          { kind: "flood", cue: "Flood! Take a lift!", telegraphMs: 1100, count: 1, intervalMs: 0, speed: 166 },
           { kind: "tide", cue: "High tide!", telegraphMs: 800, count: 4, intervalMs: 510, speed: 226, pink: 3 },
           { kind: "rain", cue: "Bubbles!", telegraphMs: 500, count: 14, intervalMs: 150, speed: 230, pink: 3 },
           { kind: "spread", cue: "Pearl spray!", telegraphMs: 550, count: 9, arc: 90, speed: 235, pink: 9 },

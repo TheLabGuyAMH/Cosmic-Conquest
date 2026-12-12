@@ -90,10 +90,11 @@ export class FightScene extends Phaser.Scene {
     this.load.on("loaderror", () => { this.broken = true; });
     const locations = bountyById(boss.bounty)!.locations!;
     [...locations.map(l => l.image), boss.scene].forEach((src, i) => this.load.image("set" + i, src));
-    for (const [name, frameWidth] of [["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["aim", 192], ["crew", 152], ["stride", 168], ["effects", 96]] as const) {
+    for (const [name, frameWidth] of [["tumble", 192], ["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["aim", 192], ["crew", 152], ["stride", 168], ["effects", 96]] as const) {
       this.load.spritesheet(name, "./game/serial/" + name + ".webp", { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
+    this.load.spritesheet("pilot", API_BASE + "/api/art/boss/" + boss.bounty + "/pilot.webp", { frameWidth: 384, frameHeight: 384 });
     this.load.image("rig", API_BASE + "/api/art/boss/" + boss.bounty + "/rig.webp");
     this.load.image("lift", "./game/serial/lift.webp");
     this.load.spritesheet("rival", API_BASE + "/api/art/boss/" + boss.bounty + "/duel.webp", { frameWidth: 288, frameHeight: 288 });
@@ -264,7 +265,7 @@ export class FightScene extends Phaser.Scene {
 
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false) {
-    const hunter = key === "guard" || key === "flight" || key === "stride" || key === "hunter" || key === "aim";
+    const hunter = key === "tumble" || key === "guard" || key === "flight" || key === "stride" || key === "hunter" || key === "aim";
     const crew = key === "crew" || key === "follies";
     const edge = hunter ? 1.25 : crew ? 1.6 : 1.15;
     if (hunter || crew) {
@@ -394,9 +395,11 @@ export class FightScene extends Phaser.Scene {
       const bx = lerp(b.px,b.x) + 42 - ([0, 12, 0, 4, -3, 9, 0, 0, 0, 0, -3, 4, 14, 2][pose] ?? 0);
       const foot = lerp(b.py,b.y) + b.h;
       const wide = a.width > 400;
-      const rigSize = (sim.phase === 3 ? 199 : 181) * (wide ? 1 : .81);
+      const change = sim.phase === 3 && sim.line ? (1800-sim.line.ms)/730 : 1;
+      const cockpit = sim.phase === 3 && change >= .36 && !down;
+      const rigSize = 181 * (wide ? 1 : .81);
       if (!down) g.fillStyle(INK,.55).fillEllipse(bx,a.ground-1,sim.phase === 1 ? 84 : 136,10);
-      if (sim.phase > 1) {
+      if (sim.phase > 1 && !cockpit) {
         // The chassis enters sideways while the rider vaults up. Keep the
         // native aspect ratio and the bottom of the hull above the deck.
         const approach = Math.max(0, 1 - (a.ground-foot)/99);
@@ -407,10 +410,6 @@ export class FightScene extends Phaser.Scene {
         rig.setDisplaySize(rigSize,height);
         rig.y = Math.min(a.ground-height/2+1,foot+rigSize*.135);
         this.cel("lift",0,center-5,foot+4,124).setDisplaySize(124,15);
-        if (sim.phase === 3 && !down) {
-          const trail = (sim.t % 540)/540;
-          this.cel("effects",8,b.x+97+12*trail,foot+13-42*trail,16+23*trail).setAlpha(1-trail);
-        }
       }
       // Keep each drawing's planted foot at the same height. The widest
       // poses need more space, and the upper lane has less headroom.
@@ -426,8 +425,18 @@ export class FightScene extends Phaser.Scene {
       const recoil = sim.staggerMs > 0 ? 12 * Math.sin(sim.staggerMs * Math.PI / 650)
         : 2.4 * Math.sin(Math.PI * sim.bossFlashMs / 60);
       const ax = fall ? Math.max(size/2+8,bx + fall.dx*(wide ? 1 : .60)) : bx + recoil;
-      this.actor("rival",pose,ax,feet+1-size/2+sole,size);
-      if (sim.staggerMs > 0 || (down && pose !== 27)) {
+      if (cockpit) this.drawCockpit(lerp(b.px,b.x)+42+recoil,foot,route.frame,!!signal);
+      else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
+      if (change < 1 || (down && this.overMs < 420)) {
+        const u = down ? this.overMs/420 : change;
+        const ring = 125*u;
+        for (let i=0;i<9;i++) {
+          const theta = i*2*Math.PI/9;
+          this.cel("effects",i%3===0 ? 7 : 8,bx+ring*Math.sin(theta),foot+ring*Math.cos(theta),
+            55+56*Math.sin(Math.PI*u)).setAlpha(1-u*u);
+        }
+      }
+      if ((!cockpit && sim.staggerMs > 0) || (down && pose !== 27)) {
         for (let i = 0; i < 3; i++) {
           const t = (sim.t+this.overMs)/165 + i*2.094;
           this.cel("effects",5,ax+36*Math.cos(t),feet-size*.91+8*Math.sin(t),16).setRotation(t);
@@ -442,8 +451,8 @@ export class FightScene extends Phaser.Scene {
       }
       else if (sim.bossFlashMs > 0) this.cel("stunts",7,sim.impact.x,sim.impact.y,27+(60-sim.bossFlashMs)*.38)
         .setRotation(sim.stats.shotsHit * .7).setAlpha(Math.min(1,sim.bossFlashMs/35));
-      if (braced && !move) this.cel("effects",route.frame,b.x-4,b.y+18,32);
-      if (move && move.t >= 0 && move.t < 175) {
+      if (!cockpit && braced && !move) this.cel("effects",route.frame,b.x-4,b.y+18,32);
+      if (!cockpit && move && move.t >= 0 && move.t < 175) {
         const u = move.t / 175;
         const x = bx - size * .33;
         const y = route.frame === 0 ? foot-size*.42 : route.frame === 2 ? foot-size*.79 : foot;
@@ -517,6 +526,7 @@ export class FightScene extends Phaser.Scene {
         this.cel("effects",9,cx-(warning ? 0 : 22),y-(warning ? 0 : 17),warning ? 27+5*pulse : 23);
         continue;
       }
+      if (p.motion && this.drawFinale(p,x,y)) continue;
       if (y > a.ground + 4 || y < 34) continue;
       if ((p.age ?? 0) < 0) {
         const radius = p.motion === "chute" ? 22 : p.motion === "blowhole" ? 16 : 11;
@@ -596,6 +606,10 @@ export class FightScene extends Phaser.Scene {
     const land = finish ? (finish.contact < 0 ? 0 : Math.max(0,95-finish.contact)) : h.landMs;
     const radius = Math.max(12,38-(a.ground-feet)*.12);
     g.fillStyle(INK,.49).fillEllipse(x,a.ground-1,radius,5);
+    if (h.brakeMs > 0 && !finish && h.grounded && !h.duckMs) {
+      const u = 1-h.brakeMs/88;
+      this.cel("stunts",6,x-h.facing*(22+17*u),feet-7,39+9*u).setAlpha(1-u);
+    }
     if (stride || land > 0) {
       const gait = land > 0 ? 1-land/95 : (h.stride%43)/43;
       this.cel("stunts",6,x-12-18*gait,feet-7,41+16*gait).setAlpha(.88*(1-gait));
@@ -627,6 +641,144 @@ export class FightScene extends Phaser.Scene {
     }
     this.hideSpare();
     this.drawHud(a);
+  }
+
+  // The final machine is painted together with its driver. Keep the driver
+  // over the target during the change, including on the tall, narrow stage.
+  private drawCockpit(x: number, feet: number, world: number, calling: boolean) {
+    const sim = this.sim;
+    const a = sim.arena;
+    const waiting = sim.attack.state === "telegraph";
+    const release = sim.throwMs > 95 || calling;
+    const windup = (waiting && sim.attack.ms < 620) ||
+      (sim.attack.state === "attack" && sim.attack.nextMs < 180);
+    const frame = release ? 2 : windup || sim.staggerMs ? 1 : 0;
+    const wide = a.width > 400;
+    const width = wide ? 235 : 171;
+    const size = width * (frame === 2 ? [1.09,1.10,1.15,1.16,1.04][world] : 1);
+    const lunge = frame === 2 ? 9 : 0;
+    const cx = Math.min(a.width-size/2-5,x-8-lunge);
+    const base = Math.min(a.ground+1, feet + (wide ? 106 : 53));
+    const cy = base - .49*size;
+    const g = this.g;
+    // The drive train is alive even between throws.
+    const spin = sim.t*.006;
+    for (let i=0;i<3;i++) {
+      const u = (sim.t/625+i/3)%1;
+      const tailX = cx+size*.30+47*u;
+      if (world === 4) {
+        g.lineStyle(1.6,0x9cffff,1-u).strokeCircle(tailX,cy+38-73*u,3+8*u);
+      } else if (world < 3) {
+        this.cel("effects",8,tailX,base-12-19*u,29+32*u).setAlpha((1-u)*.8);
+      }
+    }
+    this.actor("pilot",frame,cx,cy,size);
+    if (world === 3) {
+      const hand = cx+size*(frame === 2 ? .11 : .06);
+      const face = base-size*.23;
+      // Use a separate gear so the pivot is on the clock face.
+      this.cel("stunts",3,hand,face,size*.134).setRotation(spin);
+    }
+    if (waiting || sim.throwMs > 290) {
+      const u = waiting ? 1-Math.min(1,sim.attack.ms/615) : sim.throwMs/380;
+      this.cel("effects",5,cx-size*.35,cy-size*.10,11+31*u).setRotation(spin).setAlpha(.72+.26*u);
+    }
+    if (sim.staggerMs) {
+      for (let i=0;i<3;i++) {
+        this.cel("effects",5,cx+32*Math.cos(spin+i*2.094),base-size*.90+9*Math.sin(spin+i*2.094),15);
+      }
+    }
+  }
+
+  private drawFinale(p: Sim["projectiles"][number], x: number, y: number) {
+    const { arena: a, t } = this.sim;
+    const g = this.g;
+    const warning = p.age! < 0;
+    const pulse = .7+.3*Math.cos(t*.029);
+    const floor = a.ground;
+    switch (p.motion) {
+      case "broil": {
+        const w = p.w!;
+        if (warning) {
+          const heat = Math.max(0,1+p.age!/740);
+          g.fillStyle(0xff4d00,.44*heat).fillRect(x,floor-50,w,50);
+          g.lineStyle(3,0xffb63c,pulse).lineBetween(x,floor-2,x+w,floor-2);
+          if (heat > 0) this.cel("effects",7,x+w/2,floor-8,13+heat*31).setAlpha(heat);
+        } else {
+          this.cel("promenade",0,x+w/2,y-2,w+7).setOrigin(.5,0);
+          for (let i=0;i<3;i++) {
+            const u = (p.age!/320+i/3)%1;
+            this.cel("effects",5,x+w*(i+.5)/3,y-26*u,9*(1-u)).setAlpha(1-u);
+          }
+        }
+        return true;
+      }
+      case "express": {
+        const dir = Math.sign(p.vx);
+        const cx = dir===1 ? 14 : x;
+        if (warning) {
+          for (let i=0; i<3; i++) {
+            const u = cx+dir*(i*16+3);
+            g.fillStyle(GOLD,pulse).fillTriangle(u,floor-26,u+dir*12,floor-18,u,floor-10);
+          }
+        } else {
+          const cart = this.actor("promenade",11,x+p.w!/2,floor+p.w!*.03,p.w!,dir===1);
+          cart.setTint(0xea8f43).setTintMode(Phaser.TintModes.OVERLAY);
+          this.cel("effects",5,x+(dir===1 ? p.w! : 0),floor-12,12+10*pulse);
+          this.cel("stunts",6,x+(dir===1?0:p.w!),floor-7,43).setFlipX(dir===1).setAlpha(pulse);
+        }
+        return true;
+      }
+      case "searchlight": {
+        if (warning) {
+          const locked = p.age! > -580;
+          const lampX = a.boss.x+8, lampY = a.boss.y+37;
+          const rim = locked ? 0xff6329 : PAPER;
+          g.fillStyle(locked ? 0xffb73c : PAPER,locked ? .43 : .2)
+            .fillTriangle(lampX,lampY,x-31,floor,x+31,floor);
+          for (const side of [-1,1]) {
+            const end = x+side*31;
+            g.lineStyle(3,INK,.55).lineBetween(lampX,lampY,end,floor-3);
+            g.lineStyle(1.8,rim,.97).lineBetween(lampX,lampY,end,floor-3);
+          }
+          g.lineStyle(5,INK,.74).strokeEllipse(x,floor-5,56,10);
+          g.lineStyle(3,rim,pulse).strokeEllipse(x,floor-5,56,10);
+          if (locked) {
+            this.cel("effects",5,x,floor-8,24+6*pulse);
+            g.lineStyle(2.5,0xfffbd1,pulse).strokeCircle(x,y,26);
+          }
+        }
+        this.cel("stunts",2,x,y,61).setRotation(warning ? .14*Math.sin(t*.018) : p.vx ? p.age!*.006 : -.3);
+        return true;
+      }
+      case "rewind": {
+        const u = p.age!/1000;
+        const turn = u>1 && u<1.61;
+        if (turn) {
+          g.lineStyle(2,0xffc650,pulse).strokeCircle(x,y,25);
+          g.fillStyle(PAPER).fillTriangle(x+27,y-6,x+38,y,x+27,y+6);
+        }
+        this.cel("stunts",3,x,y,41).setAlpha(warning ? .6 : 1)
+          .setRotation(Math.min(1.34,u,2.95-u)*-5);
+        if (p.pink) this.cel("effects",9,x,y,30);
+        return true;
+      }
+      case "flood": {
+        const wave = warning ? floor-2 : y;
+        g.fillStyle(0x065786,.76).fillRect(0,wave,a.width,floor-wave);
+        for (let j=0;j<a.width;j+=6) {
+          const crest = wave+2*Math.cos(.071*j+.018*t);
+          g.fillStyle(0x22b6c3,.92).fillRect(j,crest,6,8);
+          g.fillStyle(PAPER,.95).fillRect(j,crest,6,2.5);
+        }
+        for (let j=0;j<a.width;j+=93) {
+          const u = (t/530+j*.013)%1;
+          this.cel("stunts",4,j+18+8*u,wave-8*u,warning ? 24 : 43).setAlpha(1-u);
+        }
+        return true;
+      }
+      default: return false;
+    }
   }
 
   // Set dressing is visual only. Use the simulation clock so it freezes on pause.

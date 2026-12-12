@@ -136,6 +136,19 @@ def foley():
                     + .53*bell(886,.18,.372)),
         "accent4": (brush(85,1400,.125) + .55*brush(2200,8100,.18,.054,.033)
                     + .44*fizz() + .55*strike(145,.095,.022,170)),
+        # The last round. An iron lid followed by a hiss, two rail joints
+        # and a steam whistle, a hotel bell, a wound spring and a breaking wave.
+        "finale0": (wood(163)+.61*bell(412,.18,.045)+brush(1900,8300,.24,.07,.05)
+                    +.5*brush(420,3500,.24,.24,.084)),
+        "finale1": (sum(wood(162 if i%2 else 195,i*.114) for i in range(6))
+                    +sum(.39*strike(f,.32,.09,-33) for f in (523,659,784))
+                    +brush(1350,5800,.21,.18,.057)),
+        "finale2": (.75*bell(1320,.26)+bell(1050,.32,.16)
+                    +brush(770,4200,.18,.036,.06)),
+        "finale3": (sum(wood(203+i*46,.023*i**1.43) for i in range(11))
+                    +.45*bell(660,.24,.59)+.54*strike(109,.11,.57,210)),
+        "finale4": (brush(70,950,.32,0,.12)+brush(630,5800,.24,.18,.08)
+                    +.5*fizz()+.46*strike(82,.25,.071,130)),
         "whistle": (strike(1530,.116,0,-530)+.28*strike(3020,.095,0,-610)
                     + .9*strike(1760,.12,.136,-290)+brush(1700,6400,.108,0,.017)),
         "crash": (wood(113)+.84*strike(64,.159,0,105)+brush(124,1600,.128)

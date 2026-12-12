@@ -48,12 +48,15 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   if (dropping || parried) {
     h.jumpBufferMs = h.coyoteMs = 0;
     h.vy = parried ? launchVelocity(h.y, H.jumpVelocity * .87) : 120;
-    h.dashMs = h.airMs = 0;
+    h.spinSpeed = h.dashMs = h.airMs = 0;
     h.variableJump = false;
   }
   const dir = Number(input.right) - Number(input.left);
+  h.brakeMs = Math.max(0, h.brakeMs-tick);
+  if (grounded && !h.dashMs && dir*h.vx < -125) h.brakeMs = 88;
   if (dir) h.facing = dir > 0 ? 1 : -1;
   if (input.dash && !h.dashCooldown && !parried && !dropping) {
+    h.spinSpeed = h.brakeMs = 0;
     h.dashDir = h.facing;
     h.dashMs = H.dashMs;
     h.dashCooldown = H.dashCooldownMs;
@@ -64,6 +67,9 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   if (h.jumpBufferMs > 0 && h.coyoteMs > 0 && !h.dashMs) {
     h.jumpBufferMs = h.coyoteMs = h.landMs = h.airMs = 0;
     h.vy = launchVelocity(h.y, H.jumpVelocity);
+    // A low ceiling leaves room for a hop but not a full somersault.
+    h.spinSpeed = h.vy <= -420 ? -h.vy : 0;
+    h.brakeMs = 0;
     h.variableJump = true;
     sim.events.push("jump");
   }
@@ -71,6 +77,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   // A short launch impulse survives a one-frame tap. Releasing trims only
   // the rising part of that jump, never a parry or a knockback.
   if (h.variableJump && input.jumpHeld === false && h.airMs >= 50) {
+    if (h.vy < -218) h.spinSpeed = 0;
     h.vy = Math.max(h.vy, -218);
     h.variableJump = false;
   }
@@ -103,13 +110,15 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   }
   h.grounded = h.y + H.height >= floor;
   if (h.grounded) {
-    if (!grounded && h.airMs > 80 && h.vy > 180) {
+    if (!grounded && h.airMs > 80 && (h.spinSpeed || h.vy > 180)) {
+      // A lift just under the apex catches a roll softly. Finish the
+      // landing drawings there without playing a hard impact.
       h.landMs = 95;
-      sim.events.push("land");
+      if (h.vy > 180) sim.events.push("land");
     }
     h.guardMs = h.parryMs = 0;
     h.y = floor - H.height;
-    h.vy = h.airMs = 0;
+    h.vy = h.airMs = h.spinSpeed = 0;
     h.variableJump = false;
   } else h.airMs += tick;
   const duck = input.drop && floor === a.ground && h.grounded && !h.dashMs && !h.recoilMs;
