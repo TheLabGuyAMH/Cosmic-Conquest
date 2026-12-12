@@ -1,5 +1,5 @@
 import { atContact, type Catch } from "./gloves";
-import { aimY, throwOrigin } from "./gesture";
+import { aimX, aimY, throwOrigin } from "./gesture";
 import { cross, aimSide, struckByRival, type Crossing } from "./crossing";
 import { advanceFinale, releaseFinale } from "./finale";
 import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
@@ -33,7 +33,7 @@ export interface Arena {
   height: number;
   ground: number;
   // The rival starts on the right and can cross the stage in the first round.
-  boss: { x: number; y: number; px: number; py: number; vx: number; w: number; h: number; focus: number };
+  boss: { x: number; y: number; px: number; py: number; vx: number; w: number; h: number; focus: number; lean: number };
 }
 
 export function arenaFor(wide: boolean): Arena {
@@ -41,7 +41,7 @@ export function arenaFor(wide: boolean): Arena {
   const height = wide ? 360 : 420;
   const ground = height - (wide ? 55 : 76);
   const x = width - (wide ? 158 : 125), y = ground - 94;
-  return { width, height, ground, boss: { x, y, px: x, py: y, vx: 0, w: 82, h: 94, focus: 67 } };
+  return { width, height, ground, boss: { x, y, px: x, py: y, vx: 0, w: 82, h: 94, focus: 67, lean: -6 } };
 }
 
 export type Projectile = {
@@ -121,7 +121,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -371,10 +371,16 @@ export function step(sim: Sim, input: ArcadeInput): void {
   const hand = hunterFrame(sim, true);
   const origin = h.x + ARCADE_HERO.width/2 + (h.dashMs ? h.dashDir : aimSide(sim))*hand.handX;
   const muzzleY = h.y + ARCADE_HERO.height - hand.handY;
-  const targetX = a.boss.x + (sim.crossing ? 42 : 36);
+  const targetX = aimX(sim);
   const targetY = aimY(sim);
   function fire(big: boolean) {
-    const speed = big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed;
+    // When answering a wind-up, a card has to be fast enough to cross
+    // a wide arena. Use the range at launch, not the distance remaining.
+    // It can still arrive late. Only contact interrupts an attack.
+    const answering = big && sim.attack.state === "telegraph";
+    const speed = !big ? ARCADE_HERO.shotSpeed : answering
+      ? Math.max(ARCADE_HERO.specialSpeed, Math.hypot(targetX-origin,targetY-muzzleY) / .32)
+      : ARCADE_HERO.specialSpeed;
     const lowLane = h.grounded && h.y + ARCADE_HERO.height >= a.ground;
     const angle = chase ? (lowLane ? Math.atan2(a.ground-27-muzzleY, a.width*.41) : 0)
       : Math.atan2(targetY - muzzleY, targetX - origin);
@@ -400,8 +406,9 @@ export function step(sim: Sim, input: ArcadeInput): void {
     shot.py = shot.y;
     if (shot.big) {
       const angle = Math.atan2(targetY - shot.y, targetX - shot.x);
-      shot.vx = Math.cos(angle) * ARCADE_HERO.specialSpeed;
-      shot.vy = Math.sin(angle) * ARCADE_HERO.specialSpeed;
+      const speed = Math.hypot(shot.vx,shot.vy);
+      shot.vx = Math.cos(angle) * speed;
+      shot.vy = Math.sin(angle) * speed;
     }
     shot.x += shot.vx * s;
     shot.y += shot.vy * s;
@@ -550,6 +557,13 @@ function duel(sim: Sim, dt: number) {
   const attacks = sim.boss.phases[sim.phase - 1].attacks;
   const at = sim.attack;
   const attack = attacks[at.index % attacks.length];
+  // One audible weight shift per volley. Wait until the elbow draws
+  // back or the thrower sets the front foot. Interrupting cancels the cue.
+  if (sim.phase < 3 && at.state === "telegraph" &&
+      (attack.kind === "aimed" || attack.kind === "wave")) {
+    const plant = attack.telegraphMs * (attack.kind === "aimed" ? .39 : .38);
+    if (at.ms > plant && at.ms - dt <= plant) sim.events.push("plant");
+  }
   at.ms -= dt;
   if (at.state === "rest" && at.ms <= 0) {
     at.state = "telegraph";

@@ -1,5 +1,5 @@
 import { rollingFrame } from "./machinery";
-import { actorScale, gesture } from "./gesture";
+import { actorScale, gesture, heldProp } from "./gesture";
 import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
 import { crossingPose, aimSide, leadingEdge } from "./crossing";
@@ -103,7 +103,9 @@ export class FightScene extends Phaser.Scene {
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
-    this.load.spritesheet("gesture", API_BASE + "/api/art/boss/" + boss.bounty + "/gesture.webp", { frameWidth: 320, frameHeight: 320 });
+    for (const sheet of ["gesture","release"]) {
+      this.load.spritesheet(sheet, API_BASE + "/api/art/boss/" + boss.bounty + "/" + sheet + ".webp", { frameWidth: 320, frameHeight: 320 });
+    }
     this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
     this.load.spritesheet("stunt", API_BASE + "/api/art/boss/" + boss.bounty + "/stunt.webp", { frameWidth: 288, frameHeight: 288 });
     this.load.spritesheet("pilot", API_BASE + "/api/art/boss/" + boss.bounty + "/pilot.webp", { frameWidth: 384, frameHeight: 384 });
@@ -516,7 +518,14 @@ export class FightScene extends Phaser.Scene {
       } else if (acting !== undefined) {
         const ink = actorScale(sim);
         const shift = sim.staggerMs ? recoil : 0;
-        this.actor("gesture",acting,lerp(b.px,b.x)+42+shift,feet-188*ink,400*ink);
+        const center = lerp(b.px,b.x)+42+shift;
+        this.actor(acting < 16 ? "gesture" : "release",acting % 16,center,feet-188*ink,400*ink);
+        const palm = heldProp(route.frame,acting);
+        if (palm && (acting !== 24 || sim.phase === 1)) {
+          const x = center + ink*palm.x, y = feet - ink*palm.y;
+          if (acting === 24) this.cel("hazards",route.frame*4,x,y,ink*60);
+          else this.cel("effects",route.frame,x,y,ink*34).setRotation(acting === 17 ? .35 : -.2);
+        }
       } else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
       if (change < 1 || (down && this.overMs < 420)) {
         const u = down ? this.overMs/420 : change;
@@ -543,7 +552,11 @@ export class FightScene extends Phaser.Scene {
       }
       else if (sim.bossFlashMs > 0) this.cel("stunts",7,sim.impact.x,sim.impact.y,27+(60-sim.bossFlashMs)*.38)
         .setRotation(sim.stats.shotsHit * .7).setAlpha(Math.min(1,sim.bossFlashMs/35));
-      if (!cockpit && !pass && braced && !move) this.cel("effects",route.frame,b.x-4,b.y+18,32);
+      // A held prop is already inked into the wind-up. Keep the floating
+      // cue for a machine, where there is no throwing hand.
+      if (!cockpit && !pass && braced && !move && acting === undefined) {
+        this.cel("effects",route.frame,b.x-4,b.y+18,32);
+      }
       if (!cockpit && move && move.t >= 0 && move.t < 175) {
         const u = move.t / 175;
         const x = bx - size * .33;
@@ -591,7 +604,16 @@ export class FightScene extends Phaser.Scene {
       const x = lerp(shot.px, shot.x);
       const y = lerp(shot.py, shot.y);
       if (shot.big) {
-        this.cel("stunts",5,x,y,39).setFlipX(true).setRotation(sim.t/97);
+        // A long return travels more than a card length per tick. Leave
+        // two fading impressions so the player can follow it to contact.
+        const turn = sim.t/97;
+        if (Math.hypot(shot.vx,shot.vy) > ARCADE_HERO.specialSpeed+1) {
+          for (const n of [2,1]) {
+            this.cel("stunts",5,x-n*(shot.x-shot.px),y-n*(shot.y-shot.py),39-4*n)
+              .setFlipX(true).setRotation(turn-.17*n).setAlpha(n===1 ? .48 : .22);
+          }
+        }
+        this.cel("stunts",5,x,y,39).setFlipX(true).setRotation(turn);
       } else {
         const dx = shot.vx / ARCADE_HERO.shotSpeed, dy = shot.vy / ARCADE_HERO.shotSpeed;
         g.fillStyle(0x46fff3,.8).fillTriangle(x-26*dx,y-26*dy,x+4*dy,y-4*dx,x-4*dy,y+4*dx);

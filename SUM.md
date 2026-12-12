@@ -2,6 +2,17 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · The return throw
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Give each rival 16 new poses for loading, throwing, shifting weight and getting back up. Time repeated poses between actual releases. Align the held object with the throwing hand, remove the floating duplicate and track the ribs in both directions. Keep the same ten arrangements of the game’s recordings. Add the sound of a heel plant and sleeve before a volley or a sweep.
+- Proposal, unreviewed by Anthony. Give a card thrown during a wind-up enough speed to cover the initial distance in 320 ms. The old speed could make even an immediate response too late on a wide stage. Cards keep their speed while steering. A late card still spends the charge and deals damage. The last round on Normal still forces a dodge after two consecutive counters.
+- I ran the previous and current builds in separate Chrome profiles. Both logs show the same Mars Normal warning at 400 ms remaining, with the hunter at 36 and Quill at 410.785, three hearts and two cards. Both spent a card on the same tick. The earlier build fired four stamps and the hunter lost a heart. The new card connected at 45,933 ms, 100 ms before the original first throw. The counter test used scripted keys. A late press in the simulation still took 10 points off the rival without cancelling the volley.
+- In my separate run the script played both chases. I chose the duel inputs, pausing between moves. I stopped the first volley from the back line, jumped the cart, took a hit during the swoop and lost to the second volley in round one. The result screen and local database read 3,536. A separate full keyboard script won with 18,334 points, 20 cleared, three parries and no hits. The capture shows 5,814 frames in 96.865 seconds with six intervals longer than 23 ms.
+- Type check, build and 157 tests passed. Inspected renders from 22 selected poses per rival using the game in isolated Chrome. The production build loaded 60 sounds and Mars’s new sheet on a simulated 393 × 852 touch display. Tested jump, dash, pause, resume and exit. No physical controller or phone evidence.
+- The private Arcade folder dated 2026-12-12 contains Pitch-Throws, Pitch-Cast, Pitch-Knockout, Pitch-Reel and Pitch-Comparison. I checked the saved copies and reviewed sampled frames with sound across the three recordings. Slow motion uses the game audio at normal speed as marked. The comparison player keeps the recorded Mars reel and existing Studio MDHR panel separate. The half-speed pause was 9 ms apart. The story link opens the previously reviewed Stance-Story. The benchmark remains open, particularly the acting in the gaps between attacks.
+
 ## 2026-12-12 · Footwork through a turn
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact instructions under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

@@ -26,3 +26,5 @@
 
 - 2026-12-12 · Use the rival’s timed pose for glove position and chest height so release, aiming and collisions agree. Use the old offscreen descent for the warning so the hunter can read the lane without changing the original arrival time.
 - 2026-12-12 · Keep the hunter’s leg joints through a duck, crossing and parry. Replacing the whole body moved planted boots and reset the airborne turn even when the player missed.
+- 2026-12-12 · Time the repeated throw poses between actual releases because a fixed recovery cut the arm back to neutral on longer volleys. Track the moving ribcage separately from the feet.
+- 2026-12-12 · Set the answering card’s speed from the launch distance because even an immediate answer from the far side of a wide arena could arrive after the throw. Keep impact as the test for a counter so a late press can still miss the opening.

@@ -214,6 +214,9 @@ def foley():
                     +wood(512+60*(i%2),i**.88*.046)) for i in range(11))+strike(90,.142,0,92)),
         "roll4": (brush(96,1560,.213,.005,.035)+.69*brush(1280,6600,.163,.082,.038)
                   +sum(.44*strike(270+i*63,.04,.047*i,-138) for i in (0,1,3,4,7))),
+        # Heel bites, then a cuff brushes past on the preparatory turn.
+        "plant": (.74*wood(139)+.39*wood(228,.026)+.57*brush(150,785,.07,.004,.01)
+                  +brush(630,3550,.055,.051,.037)+.39*brush(1720,6600,.029,.099,.016)),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0

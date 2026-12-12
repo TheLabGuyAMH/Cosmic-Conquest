@@ -304,7 +304,7 @@ export function useMusic(track: Track | null) {
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
   // Keep the repeated high calls below the band, especially in long duels.
-  roll: .176, lock: .146, counter: .191, arrive: .096, swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
+  plant: .092, roll: .176, lock: .146, counter: .191, arrive: .096, swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
   shot: .030, hit: .043, jump: .15, land: .11, dash: .16, pop: .17,
   hurt: .32, parry: .162, special: .147, phase: .30, scene: .15,
   duel: .28, won: .32, lost: .32, throw: .13, machine: .29, accent: .235,
@@ -344,7 +344,7 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0, intensity = 1) {
   } else if (kind === "whistle") {
     // The call keeps its two-note rhythm but each crew has its own register.
     source.playbackRate.value = [1, .89, 1.06, .94, .79][world] ?? 1;
-  } else if (kind === "shot" || kind === "hit" || kind === "land" || kind === "heel" || kind === "rung" || kind === "metal" || kind === "swish") {
+  } else if (kind === "shot" || kind === "hit" || kind === "land" || kind === "plant" || kind === "heel" || kind === "rung" || kind === "metal" || kind === "swish") {
     source.playbackRate.value = [1,.961,1.053,.982,1.021][take++ % 5];
   }
   const gain = ac.createGain();

@@ -320,10 +320,18 @@ each get one page. The server checks case completion before serving the strip.
 Captions remain live text, and upright screens move the title above the picture.
 
 The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
-can supply each unlocked rival’s 40 movement and signature drawings, 16 throw
-and counter poses, vehicle and 16 cockpit poses. Each 4 × 4 `gesture.webp`
-sheet uses a common baseline. The throwing hand, impact frame and launch all
-follow the same clock. Aim follows the ribs. A duck can evade a shot in flight.
+can supply each unlocked rival’s 40 movement and signature drawings, 32 throw, recovery
+and counter poses, vehicle and 16 cockpit poses. The 4 × 4 `gesture.webp` and `release.webp`
+sheets share a baseline. A repeated pitch runs through the interval between
+throws, with the elbow leading the hand and the next pitch loading during
+recovery. The hunter tracks the ribs in both directions. A duck can evade
+an ordinary shot in flight.
+
+During a wind-up, a card launches at the faster of its usual speed and the speed
+needed to cross the initial distance in 320 ms. It steers without slowing down.
+The interrupt still requires contact before release. A late card still costs
+one card and deals the same damage. The limit on consecutive counters in
+the last round on Normal stays in place.
 
 The boots and knees keep moving under the 16 upper bodies in `gloves.webp`
 and the 16 turns in `pivot.webp`. The hunter drops to one knee or stands
@@ -351,7 +359,8 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 59 effects. The five low obstacles sound like a flare, rattling
+That script also makes 60 effects. A short heel scuff marks the weight shift
+before a pitch or a floor sweep. The five low obstacles sound like a flare, rattling
 parcels, a bell, a ratchet and breaking surf. Other sounds include a scarf rush on a full turn,
 a street thud, a ringing deck and one arrival sound per crew. Rivals that throw
 a star keep their own cue. Landing volume follows impact speed.

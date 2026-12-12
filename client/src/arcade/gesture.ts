@@ -13,6 +13,23 @@ const grips = [
   [[-150,211],[-134,134],[-170,14]],
 ];
 
+// Palm centres for the loaded elbow, reaching knuckles and floor sweep.
+// Like the release coordinates above, these follow the art in each case.
+const palms = [
+  [[55,224],[-117,166],[-81,28]],
+  [[43,221],[-106,167],[-69,28]],
+  [[-74,222],[-122,167],[-100,23]],
+  [[30,229],[-136,178],[-89,26]],
+  [[55,228],[-106,178],[-78,21]],
+];
+
+export function heldProp(world: number, frame: number) {
+  const index = frame === 17 ? 0 : frame === 18 ? 1 : frame === 24 ? 2 : -1;
+  if (index < 0) return;
+  const [x,y] = palms[world][index];
+  return {x,y};
+}
+
 export function actorScale(sim: Sim) {
   const wide = sim.arena.width > 400;
   return sim.phase === 1 ? (wide ? .65 : .49) : (wide ? .412 : .455);
@@ -32,33 +49,40 @@ export function throwOrigin(sim: Sim, attack: ArcadeAttack) {
 
 type Action = "aimed" | "spread" | "wave" | "rain";
 
-// Frames progress by time in the attack, never by number of paint calls.
-// A short series of throws needs a fresh wind-up before each release.
-function prepare(kind: Action, u: number) {
-  switch (kind) {
-    case "aimed": return u < .19 ? 0 : u < .44 ? 15 : 1;
-    case "spread": return u < .15 ? 15 : u < .55 ? 4 : 5;
-    case "wave": return u < .18 ? 14 : u < .55 ? 8 : 9;
-    case "rain": return u < .24 ? 0 : u < .61 ? 4 : 5;
-  }
+// Original contact drawings are 0–15. The second sheet continues at 16.
+// Each pair is the start of a drawing (fraction of a movement), then its index.
+// Hold the weight at either end and move fastest through the release.
+type Strip = readonly [number, number][];
+const windup: Record<Action, Strip> = {
+  aimed: [[0,15],[.14,23],[.28,16],[.46,22],[.61,1],[.82,17],[.92,18]],
+  spread: [[0,0],[.16,28],[.34,4],[.58,29],[.76,5],[.91,31]],
+  wave: [[0,0],[.14,27],[.29,26],[.44,8],[.62,9],[.90,24]],
+  rain: [[0,0],[.15,28],[.33,4],[.53,29],[.71,5],[.89,30]],
+};
+
+const followThrough: Record<Action, Strip> = {
+  aimed: [[0,2],[.17,19],[.32,20],[.51,21],[.68,16],[.86,23]],
+  spread: [[0,7],[.24,31],[.43,7],[.60,23],[.78,15]],
+  wave: [[0,10],[.21,25],[.40,26],[.63,27],[.85,0]],
+  rain: [[0,6],[.25,31],[.43,7],[.63,23],[.83,15]],
+};
+
+// A volley is a cycle measured between consecutive contacts. A 450 ms
+// interval must not detour through a neutral pose at the 380 ms mark.
+const repeat: Record<Exclude<Action,"spread">, Strip> = {
+  aimed: [[0,2],[.16,19],[.28,20],[.40,21],[.51,22],[.65,1],[.81,17],[.91,18]],
+  wave: [[0,10],[.11,25],[.21,26],[.33,27],[.48,28],[.62,8],[.74,9],[.93,24]],
+  rain: [[0,6],[.31,31],[.60,5],[.82,30]],
+};
+
+function drawing(strip: Strip, t: number) {
+  let i = strip.length - 1;
+  while (i > 0 && t < strip[i][0]) i--;
+  return strip[i][1];
 }
 
-function recover(kind: Action, ms: number, next: number) {
-  // If it is one continuous shower, beat on the downstroke and keep
-  // both hands high. Save the full arm drop for the very last release.
-  const rapid = ms + next <= 435;
-  switch (kind) {
-    case "rain": return rapid ? (ms < 95 ? 6 : 5)
-      : ms < 105 ? 6 : ms < 210 ? 7 : ms < 300 ? 5 : 0;
-    case "aimed": return rapid ? (ms < 78 ? 2 : next > 113 ? 3 : 1)
-      : ms < 85 ? 2 : ms < 180 ? 3 : ms < 277 ? 11 : 15;
-    case "spread": return ms < 126 ? 7 : ms < 220 ? 5 : ms < 308 ? 0 : 15;
-    case "wave": return ms < 106 ? 10 : ms < 206 ? 11 : ms < 290 ? 14 : 0;
-  }
-}
-
-// Leave the signature props, crossing, boarding and final cockpit to their
-// own sequences. In rest, the attack cursor already points to the next move.
+// Keep signature props, crossings, boarding and the cockpit on their own clocks.
+// In rest the cursor already points to the next attack.
 export function gesture(sim: Sim) {
   if (sim.phase === 3 || sim.over === "won" || sim.crossing || sim.boardingMs) return;
   const hit = sim.staggerMs;
@@ -67,27 +91,41 @@ export function gesture(sim: Sim) {
   const rest = a.state === "rest";
   const list = sim.boss.phases[sim.phase-1].attacks;
   const action = list[(a.index-Number(rest))%list.length];
-  if (!action || rest && !sim.throwMs) return;
+  if (!action || (rest && !sim.throwMs)) return;
   const kind = action.kind;
   if (kind !== "aimed" && kind !== "spread" && kind !== "wave" && kind !== "rain") return;
-  if (a.state === "telegraph") return prepare(kind,1-a.ms/action.telegraphMs);
-  if (sim.throwMs) return recover(kind,380-sim.throwMs,rest || kind==="spread" ? Infinity : a.nextMs);
-  // The first throw starts on the next simulation tick. Between slower
-  // throws the rival has time to draw the arm fully back.
-  return prepare(kind,a.fired ? 1-a.nextMs/Math.max(1,action.telegraphMs) : 1);
+  if (a.state === "telegraph") return drawing(windup[kind],1-a.ms/action.telegraphMs);
+  if (!rest && !a.fired) return drawing(windup[kind],1);
+  if (rest || action.kind === "spread") return drawing(followThrough[kind],1-sim.throwMs/380);
+  // nextMs includes any fractional tick left over from the last release.
+  // Start the cycle on the launch drawing even on the first shortened beat.
+  if (sim.throwMs === 380) return repeat[action.kind][0][1];
+  return drawing(repeat[action.kind],1-a.nextMs/action.intervalMs);
 }
 
-// Heights from the sole to the ribs on the sixteen drawings. Ease the
-// aim between poses over several ticks. Shots already in flight keep
-// their own path, so a sudden duck can still beat one.
-const ribs = [158,177,161,138,96,147,184,178,91,134,109,128,178,143,138,185];
+// Ribcage position relative to the planted feet, in the 400-unit drawing.
+// A forward lunge moves the target toward the hunter even though the shoes
+// stay on the same spot. Ease both axes, leaving shots in flight untouched.
+const ribs = [
+  [-9,158],[10,177],[-15,161],[-42,138],[-8,96],[-5,147],[1,184],[0,178],
+  [-19,91],[-24,134],[-47,109],[-16,128],[14,178],[-4,143],[-9,138],[-8,185],
+  [0,158],[11,166],[0,154],[-19,139],[-43,138],[-25,144],[12,155],[3,172],
+  [-48,114],[-52,100],[-36,123],[-23,146],[-10,116],[-6,139],[7,163],[6,176],
+];
 export function followTorso(sim: Sim, crouching: boolean) {
   const b = sim.arena.boss;
   const frame = gesture(sim);
   const rest = sim.phase === 1 ? (sim.arena.width > 400 ? 106 : 78) : 67;
-  const target = frame !== undefined ? ribs[frame]*actorScale(sim)
-    : crouching ? rest*.72 : rest;
-  b.focus += Math.max(-6,Math.min(6,target-b.focus));
+  const ink = actorScale(sim);
+  const height = frame !== undefined ? ribs[frame][1]*ink : crouching ? rest*.72 : rest;
+  const lean = frame !== undefined ? ribs[frame][0]*ink : -6;
+  b.focus += Math.max(-6,Math.min(6,height-b.focus));
+  b.lean += Math.max(-5,Math.min(5,lean-b.lean));
+}
+
+export function aimX(sim: Sim) {
+  const b = sim.arena.boss;
+  return b.x + 42 + (sim.crossing ? 0 : b.lean);
 }
 
 export function aimY(sim: Sim) {
