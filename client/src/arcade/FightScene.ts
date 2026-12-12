@@ -94,9 +94,9 @@ export class FightScene extends Phaser.Scene {
     const locations = bountyById(boss.bounty)!.locations!;
     [...locations.map(l => l.image), boss.scene].forEach((src, i) => this.load.image("set" + i, src));
     for (const [name, frameWidth] of [["tumble", 256], ["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["braced", 256], ["crew", 152], ["runner", 256], ["effects", 96]] as const) {
-      // Public game art is cached for a week. The previous jump sheet
-      // contains entire figures in 192px cells, incompatible with this rig.
-      const src = "./game/serial/" + name + ".webp" + (name === "tumble" ? "?grid=256" : "");
+      // The cached 192px tumble sheet contained full figures. This rig
+      // uses a different asset and brings its own legs.
+      const src = "./game/serial/" + (name === "tumble" ? "acrobat" : name) + ".webp";
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
@@ -686,7 +686,11 @@ export class FightScene extends Phaser.Scene {
     if (art.articulated) {
       this.drawHunter(hunterParts(art),x,feet,facing,tint,opacity);
     } else {
-      this.actor(art.key,art.frame,x,feet-art.sole,art.size,facing<0)
+      // The widest parry stretches out both arms. Keep the ink inside
+      // the frame without moving the player's feet or changing collision.
+      const center = art.key === "guard" && !h.duckMs
+        ? Math.max(x, 5 + art.size*91/192 - this.stage.x) : x;
+      this.actor(art.key,art.frame,center,feet-art.sole,art.size,facing<0)
         .setTint(tint).setTintMode(Phaser.TintModes.OVERLAY).setAlpha(opacity);
     }
     if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && !h.parryMs && !dash && !sim.over) {

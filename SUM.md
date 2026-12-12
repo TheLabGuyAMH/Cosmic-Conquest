@@ -14,6 +14,11 @@ Newest first. Owner's words are quoted exactly.
 - The private Airborne player shows a 30-second gameplay edit alongside the existing Studio MDHR trailer panel, which stays in its original file. Isolated Chrome showed gaps of 26 ms in a normal-speed sample and 15 ms after a half-speed seek. The player fit a 393 px viewport. I reviewed sampled frames and all audio for the new 20-second opening and intermission, the 19-second before and after, the new comparison edit and both runs. The slow motion uses the investigation music. The normal-speed clips carry gameplay audio. The six new deliverables matched byte for byte at their saved paths.
 - Still open. The full-body dash and injury poses break continuity with the stride. Tuttle’s gestures and the crew have fewer transitions than the reference. Simulated controllers, pause-assisted play and trailer footage cannot verify the same control feel as playing both games on hardware. No claim of parity or a new combined Cuphead film.
 
+### Release check
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit 1a8c1523f99b95c6742f5b6b260af79ef6f695b0 in TheLabGuyAMH/Cosmic-Conquest against 30e8030b1233b16a5e47770d848714266fbe9c1d. **In Spec** for this release and **Out Of Spec** for the full benchmark. The reviewer ran 47 tests, checked logs and opened two images. The reviewer did not play the game, listen to its audio or check the other captures. The reviewer flagged the smaller target area during the roll as a design choice still to tune on hardware.
+- After that review I gave the replacement art a new filename, acrobat.webp, to avoid a cached old sheet. I moved the extended parry drawing just inside the frame when close to the left edge. Its position for collisions is unchanged. I checked the widest pose at the minimum horizontal position on both layouts with a fixed browser scene. Both loaded the 1,024 pixel sheet and showed the full hand and scarf. Final type check, build and 136 tests passed.
+
 ## 2026-12-12 · Footwork on Luna
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s words under “Movement, timing and the original sound” and the Arcade brief below.
