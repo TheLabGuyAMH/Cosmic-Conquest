@@ -286,40 +286,46 @@ function Intro({
   problem: string | null;
 }) {
   const touch = useCoarsePointer();
+  const startButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // The map can leave a phone scrolled to the lower ports. Show the
+    // artwork first while keeping Enter available on the keyboard.
+    window.scrollTo(0, 0);
+    startButton.current?.focus({ preventScroll: true });
+  }, []);
   return (
-    <main className="fight-card rise-in" data-testid="screen-arcade-intro">
-      <FaceOff boss={boss} />
-      <p className="bout-number pulp-title">{BOUNTIES.find(b => b.id === boss.bounty)!.locations!.map(l => l.name).join(" → ")} → Duel</p>
-      <h1 className="fight-card-title pulp-title">{boss.name}</h1>
-      <p className="arcade-taunt marker-text">{boss.taunt}</p>
-      <ModeSwitch mode={mode} onMode={onMode} />
-      <p className="duel-tip">{boss.challenge}{mode === "normal" && " Hear a whistle? Parry the pink crew member to sweep shots away."}</p>
-      <HowToFight touch={touch} />
-      <div className="arcade-row">
-        <button className="retro-btn gold arcade-go" onClick={onStart} disabled={busy} autoFocus data-testid="button-arcade-start">
-          {busy ? "Stepping in…" : "Fight!"}
-        </button>
-        <button className="retro-btn teal" onClick={onBack}>
-          Back to the map
-        </button>
-      </div>
-      {problem && (
-        <p className="fight-card-note" role="alert">
-          {problem}
-        </p>
-      )}
+    <main className="fight-card programme rise-in" data-testid="screen-arcade-intro">
+      <section className="programme-cover">
+        <p className="programme-title pulp-title">{routeFor(boss.bounty).title}</p>
+        <FaceOff boss={boss} />
+        <p className="bout-number pulp-title">{BOUNTIES.find(b => b.id === boss.bounty)!.locations!.map(l => l.name).join(" → ")} → Duel</p>
+        <h1 className="fight-card-title pulp-title">{boss.name}</h1>
+        <p className="arcade-taunt marker-text">{boss.taunt}</p>
+      </section>
+      <section className="programme-play" aria-label="Fight instructions">
+        <ModeSwitch mode={mode} onMode={onMode} />
+        <p className="duel-tip">{boss.challenge}</p>
+        <dl>
+          <dt>Move</dt>
+          <dd>{touch ? "Slide to run. Slide down to duck or drop." : "Arrows or WASD to run. Down to duck or drop."}</dd>
+          <dt>{touch ? "Jump" : "Z"}</dt>
+          <dd>Hold to reach a lift. Tap again near a pink star to parry.</dd>
+          <dt>{touch ? "Dash" : "X"}</dt>
+          <dd>Dash through danger, even in midair.</dd>
+          <dt>{touch ? "Card" : "V"}</dt>
+          <dd>Land a card during a warning to stop the attack.</dd>
+          {!touch && <><dt>C / P</dt><dd>C toggles automatic fire. P pauses.</dd></>}
+        </dl>
+        {mode === "normal" && <p className="programme-rule">Parry a whistling crew member to clear shots. In round three, two counters in a row trigger <b>“Dodge!”</b> Cards still hurt the rival but can’t stop that attack.</p>}
+        <div className="arcade-row">
+          <button className="retro-btn gold arcade-go" onClick={onStart} disabled={busy} ref={startButton} data-testid="button-arcade-start">
+            {busy ? "Stepping in…" : "Fight!"}
+          </button>
+          <button className="retro-btn teal" onClick={onBack}>Back to the map</button>
+        </div>
+        {problem && <p className="fight-card-note" role="alert">{problem}</p>}
+      </section>
     </main>
-  );
-}
-
-function HowToFight({ touch }: { touch: boolean }) {
-  return (
-    <ul className="how-to-fight">
-      <li>{touch ? "Slide left or right to run. Slide down to duck or drop through a lift." : "Arrows or A and D to run. Down or S to duck or drop through a lift."}</li>
-      <li>{touch ? "Jump and Dash on the right. A dash passes through anything." : "Z or Space to jump, X or Shift to dash. A dash passes through anything."}</li>
-      <li>Jump over stripes or land on a gold lift. Hold Jump for height. Tap Jump again near a pink star to parry. You fire automatically.</li>
-      <li>{touch ? "Save cards for the duel. Tap Card during a warning to stop an attack." : "V throws a card. Hit during a warning to stop the attack. C switches firing off and on, P pauses."}</li>
-    </ul>
   );
 }
 

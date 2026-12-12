@@ -1731,8 +1731,6 @@
   .bout-number { font-size: .95rem; color: hsl(0 72% 44%); }
 
   .arcade-taunt { margin: 0.6rem auto 1rem; max-width: 28rem; font-size: 1.02rem; line-height: 1.45; }
-  .how-to-fight { margin: 0 auto 1.1rem; max-width: 28rem; padding-left: 1.1rem; text-align: left; font-size: 0.9rem; line-height: 1.45; list-style: disc; }
-  .how-to-fight li + li { margin-top: 0.3rem; }
   .arcade-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
   .arcade-go { font-size: 1.5rem; padding: 8px 30px; }
 

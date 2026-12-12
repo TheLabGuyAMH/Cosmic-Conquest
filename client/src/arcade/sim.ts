@@ -73,9 +73,11 @@ export interface Sim {
   footwork: number;
   walking: boolean;
   boardingMs: number;
+  suspension: { y: number; v: number };
   impact: { x: number; y: number };
   throwMs: number;
   staggerMs: number;
+  counterStreak: number;
   arena: Arena;
   mode: ArcadeMode;
   boss: ArcadeBoss;
@@ -113,7 +115,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -134,7 +136,7 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
   const x = 40;
   const y = arena.ground - ARCADE_HERO.height;
   return {
-    t: 0, act: 0, travelMs: 0, beat: 0, reel: REEL_MS[0], runners: [], ledges: [], hurdles: [], bursts: [], footwork: 0, walking: false, boardingMs: 0, impact: { x: 0, y: 0 }, throwMs: 0, staggerMs: 0,
+    t: 0, act: 0, travelMs: 0, beat: 0, reel: REEL_MS[0], runners: [], ledges: [], hurdles: [], bursts: [], footwork: 0, walking: false, boardingMs: 0, suspension: { y: 0, v: 0 }, impact: { x: 0, y: 0 }, throwMs: 0, staggerMs: 0, counterStreak: 0,
     arena,
     mode,
     boss,
@@ -171,9 +173,14 @@ const heroCentre = (sim: Sim) => ({ x: sim.hero.x + ARCADE_HERO.width / 2, y: si
 
 function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   const a = sim.arena;
+  // A rival that got a shot off can be interrupted again.
+  sim.counterStreak = 0;
   const speed = speedOf(sim, attack.speed);
   const pink = attack.pink ? (n + 1) % attack.pink === 0 : false;
   const from = muzzle(a);
+  if (sim.phase === 3) {
+    sim.suspension.v += n === 0 ? 167 : 95;
+  }
   if (releaseFinale(sim,attack,n,speed)) {
     sim.throwMs = 380;
     return;
@@ -183,7 +190,7 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   const accent = n === 0 && signature;
   // Let the crew clear the lane ahead of a physical charge.
   if (signature && "count" in attack && n === (sim.phase === 1 ? 0 : attack.count-1)) callCrew(sim);
-  if (!machine || (sim.mode === "normal" && n === 0)) {
+  if (!machine || sim.phase === 3 || (sim.mode === "normal" && n === 0)) {
     sim.throwMs = 380;
     if (!machine) sim.events.push(accent ? "accent" : "throw");
   }
@@ -387,8 +394,12 @@ export function step(sim: Sim, input: ArcadeInput): void {
     if (chase) return shot.x < a.width + 8 && !shootCrew(sim, shot.x, shot.y);
     if (Math.abs(shot.x - targetX) > 30 || Math.abs(shot.y - targetY) > 46)
       return shot.x > -10 && shot.x < a.width && shot.y > -10 && shot.y < a.ground + 10;
-    if (shot.big && sim.attack.state === "telegraph") {
+    if (shot.big && sim.attack.state === "telegraph" && sim.counterStreak < 2) {
+      // Stored cards should buy openings without cancelling the entire round.
+      // A third card still does full damage during the marked attack.
+      if (sim.mode === "normal" && sim.phase === 3) sim.counterStreak++;
       sim.staggerMs = 650;
+      if (sim.phase === 3) sim.suspension.v -= 183;
       sim.attack = { index: sim.attack.index + 1, state: "rest", ms: 1100, fired: 0, nextMs: 0 };
       sim.cue = null;
       sim.events.push("parry");
@@ -493,6 +504,7 @@ function duel(sim: Sim, dt: number) {
     if (sim.phase === 1) sim.boardingMs = 410;
     sim.returnPass = undefined;
     sim.phase = reached;
+    if (reached === 3) sim.suspension.v = 185;
     sim.projectiles = [];
     sim.throwMs = 0;
     sim.attack = { index: 0, state: "rest", ms: 900, fired: 0, nextMs: 0 };
@@ -509,6 +521,7 @@ function duel(sim: Sim, dt: number) {
     at.state = "telegraph";
     at.ms = attack.telegraphMs;
     sim.cue = attack.cue;
+    if (sim.phase === 3) sim.events.push("windup");
   } else if (at.state === "telegraph" && at.ms <= 0) {
     at.state = "attack";
     at.fired = 0;

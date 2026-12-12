@@ -13,3 +13,5 @@
 - 2026-12-12 · Tie the somersault to upward velocity so the hunter can meet a high lift feet first. Trigger the landing drawings on soft contact and reserve the sound for a hard landing.
 - 2026-12-12 · Use the same path for each final attack’s warning and collision. A negative age marks the harmless lead time, so a moving spotlight can lock to a spot before the bell drops.
 - 2026-12-12 · Let the rival pass behind the hunter without pushing them. Only the approaching attack can hurt, so turning to fire on the return feels fair. Wait for the landing before bringing in the vehicle to prevent a midair jump between phases.
+- 2026-12-12 · Draw the driver at a fixed point on the vehicle. Keep the wheels on the street and apply the launch impulse to the seat so a pose change never enlarges or lifts the chassis. Run the spring on the same clock as the target to keep hits aligned.
+- 2026-12-12 · Let two consecutive counters buy time in the final round on Normal, then require a dodge. Saved cards were enough to cancel five consecutive attacks in the Mars playtest. Preserve their damage and leave Easy unchanged.

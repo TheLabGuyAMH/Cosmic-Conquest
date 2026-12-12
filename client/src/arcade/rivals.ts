@@ -1,3 +1,4 @@
+import { suspension } from "./cockpit";
 import { advanceCrossing, bracing, homeMark } from "./crossing";
 import { ARCADE_HERO, routeFor } from "@shared/arcade";
 import type { Sim } from "./sim";
@@ -113,30 +114,17 @@ export function moveRival(sim: Sim) {
   sim.walking = Math.abs(dx) > .22 && !move;
   // A ground actor can jump freely. High machines heave less so the
   // rider's head stays clear of the health strip even during a throw.
+  // The two wheeled chassis ride on the deck. In the final round a
+  // driver's sprung seat takes the kick instead of lifting the wheels.
+  const rolling = style < 2;
   const wave = phase === 2 ? 5 : 13;
-  const ride = 106 + wave * Math.sin(rhythm * .93) + (phase === 3 ? 5 : 0);
-  const mounted = ride + Math.min(5, (move?.lift ?? 0) * .1);
+  const ride = rolling ? (phase === 3 ? (wide ? 110 : 92) : 106)
+    : 106 + wave * Math.sin(rhythm * .93) + (phase === 3 ? 5 : 0);
+  const mounted = ride + (phase === 3 && rolling ? 0 : Math.min(5, (move?.lift ?? 0) * .1));
   // The rider springs up as the carriage rolls in and settles onto it.
   const boarding = 1 - sim.boardingMs / 410;
   const lift = phase === 1 ? move?.lift ?? 0
     : mounted * (1 - (1 - boarding)**3) + 10 * arc(boarding);
-  const y = arena.ground - b.h - lift;
+  const y = arena.ground - b.h - lift + (phase === 3 ? suspension(sim) : 0);
   b.y += Math.max(-9, Math.min(9, y - b.y));
-}
-
-// A raised fist holds until the warning expires. Scheduled releases punch
-// through, a card makes the driver recoil instead, then return to the wheel.
-export function driverPose(sim: Sim, calling: boolean) {
-  const a = sim.attack;
-  if (sim.staggerMs > 0) return sim.staggerMs > 186 ? 6 : 3;
-  if (sim.throwMs > 0) {
-    const elapsed = 380 - sim.throwMs;
-    return elapsed < 63 ? 5 : elapsed < 199 ? 2 : elapsed < 261 ? 5 : elapsed < 332 ? 4 : 3;
-  }
-  if (calling) return 4;
-  if (a.state === "telegraph" || a.state === "attack") {
-    const ms = a.state === "attack" ? a.nextMs : a.ms;
-    return ms < 265 ? 1 : ms < 453 ? 4 : ms < 641 ? 3 : 0;
-  }
-  return 0;
 }

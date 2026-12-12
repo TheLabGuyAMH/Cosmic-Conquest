@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Drivers and wheel contact
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s words under “Movement, timing and the original sound” and the Arcade brief below.
+
+- Proposal, unreviewed by Anthony. Give each driver 16 drawings at a fixed rail. Anchor the two rolling vehicles at the tire edges and let the driver recoil in the seat. Keep the other three vehicles aloft. Give each machine its own warning sound over the eight arrangements of the game’s Suno recordings.
+- In the first Mars run I cancelled five attacks in succession with cards. On Normal, after two consecutive counters in round three, the next warning now says “Dodge!” and the card still deals damage. The machine fires and counters become available again. Easy stays unchanged. The introduction explains this alongside the illustration, with vertical stacking on a narrow screen.
+- The second Mars run used scripted inputs until round three. I chose keys with pauses between moves from then on. Rigby fired Express Mail through the third card. The result screen and local score agree on a knockout for 14,100 points. The result screen shows one hit taken. On a simulated upright phone I checked the Neptune introduction, jump, dash, pause, resume and exit.
+- The type check, build and 121 tests passed. Five full Normal browser playthroughs with scripted keys reached knockouts. I sampled frames across both new films and checked their audio. I verified copies of Drivers-Comparison, Drivers-Five-Worlds, Drivers-Contact, Drivers-Keys and Drivers-Intro in the local OneDrive folder and checked the existing Crossing-Opening file. Cloud sync is unverified.
+- The comparison still shows abrupt changes of pose against the studio footage. Paused keyboard decisions and scripted runs do not establish how the game feels at speed on a physical controller.
+
 ## 2026-12-12 · Across the diner
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s words under “Movement, timing and the original sound” and the Arcade brief below.

@@ -250,7 +250,13 @@ The scoreboard counts the crew cleared, the duel and the time taken. Rivals warn
 text and sounds. Parry a pink star for a card, then land the card during a warning to cancel
 the attack. The second phase puts the rival on a machine. In the third, the machine surges
 between heights and the rival drives from inside the cockpit. A second attack changes
-the safe part of the stage. The hunter can interrupt it during the warning.
+the safe part of the stage. The hunter can interrupt it during the warning. Each driver winds up behind
+a fixed rail. A counter knocks them back. The cart and train keep their wheels
+on the ground while the seat rebounds. The airborne vehicles move with the driver.
+A fast volley uses shorter gestures so the driver can recover between throws.
+In the last round on Normal a second counter in a row triggers a blue “Dodge!”
+warning on the next attack. Cards still deal their full damage. Once that attack
+launches the next warning is open to a counter again. Easy always allows a counter.
 Each episode has its own first attack and cast of repeat enemies.
 In round one the rival braces, then slides or dives across the stage. Luna, Mars
 and Saturn slide first. Venus and Neptune dive first. Jump the low pass or duck
@@ -283,7 +289,7 @@ or parry accounts for the room left below the score bar.
 The first visit to a mode each session plays its skippable story. The Arcade preview works
 before the first case closes. Intermissions hold a still from the next set with a caption.
 The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
-can supply each unlocked rival’s 40 drawings on foot, vehicle and seven cockpit poses.
+can supply each unlocked rival’s 40 drawings on foot, vehicle and 16 cockpit poses.
 
 ## Sound (owner's call, 2026-09-26)
 
@@ -291,7 +297,7 @@ Arcade reuses the voice cast and makes eight arrangements from existing Suno tak
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also packs 38 effects, including the slide, dive, five final attack cues and crew whistle,
+That script also packs 43 effects, including a separate warning for each vehicle before a final-round attack,
 into one bank and regenerates its index. Web Audio plays them and the five crews' wordless
 calls. All respect the sound toggle.
 

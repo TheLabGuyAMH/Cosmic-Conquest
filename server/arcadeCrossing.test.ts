@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
 import { aimSide, crossingPose, leadingEdge } from "../client/src/arcade/crossing.js";
-import { driverPose } from "../client/src/arcade/rivals.js";
+import { axle, cockpit, driverPose } from "../client/src/arcade/cockpit.js";
 
 const idle = { left:false, right:false, jump:false, fire:false, special:false, dash:false };
 const cases = Object.values(ARCADE_BOSSES);
@@ -45,7 +45,7 @@ test("high and low passes cross the stage, hurt only on the way in and respect d
         if (launched && !sim.crossing) { returned = true; break; }
       }
       assert.ok(returned && warnings>=65 && live>32);
-      for (const frame of [4,5,6,8,9,10,11,high?10:7]) assert.ok(frames.has(frame));
+      for (const frame of [0,1,2,4,5,6,7,high?10:3]) assert.ok(frames.has(frame));
       assert.equal(sim.hero.hp, dodge ? 3 : 2, [boss.bounty,wide,high,dodge].join(" "));
       assert.equal(b.x,home);
       assert.equal(b.y+b.h,sim.arena.ground);
@@ -79,7 +79,7 @@ test("the hunter can turn, hit the rival behind them, and keep the arena through
   }
 });
 
-test("cards stop a pass before takeoff, and the seven cockpit drawings react to the throw clock",()=>{
+test("cards stop a pass before takeoff, and the sixteen cockpit drawings react to the throw clock",()=>{
   for (const boss of cases) for (const high of [true,false]) {
     const sim = faceOff(boss,true,high);
     sim.meter = 1;
@@ -105,9 +105,11 @@ test("cards stop a pass before takeoff, and the seven cockpit drawings react to 
     sim.throwMs=ms;
     poses.add(driverPose(sim,false));
   }
-  sim.staggerMs=650;
-  poses.add(driverPose(sim,false));
-  assert.deepEqual([...poses].sort(),[0,1,2,3,4,5,6]);
+  for (let ms=650;ms>0;ms-=17) {
+    sim.staggerMs=ms;
+    poses.add(driverPose(sim,false));
+  }
+  assert.deepEqual([...poses].sort((a,b)=>a-b),Array.from({length:16},(_,i)=>i));
 });
 
 
@@ -145,5 +147,96 @@ test("the opening crew passes the hunter before the rival reaches the same lane"
       if (crew) assert.ok(crew.x+42 < edge.x);
     }
     assert.ok(active>0);
+  }
+});
+
+test("the final round signals once per wind-up and drives the arm and suspension on every launch",()=>{
+  for(const boss of cases) for(const mode of ["easy","normal"] as const) {
+    const sim = newSim(boss, mode, 9, true);
+    sim.act=2;
+    sim.reel=0;
+    sim.phase=3;
+    sim.bossHp=sim.bossMaxHp*.3;
+    sim.attack.ms=0;
+    const attack=boss.phases[2].attacks[0];
+    if (!("count" in attack)) assert.fail("Expected a machine");
+    let warnings=0, launches=0, dip=0, lift=0;
+    for (let i=0;i<360;i++) {
+      // An impact freezes the pose for several ticks. Count only its onset.
+      const previousThrow = sim.throwMs;
+      step(sim,idle);
+      if (sim.events.includes("windup")) warnings++;
+      if (sim.throwMs > previousThrow) {
+        assert.equal(driverPose(sim,false),9);
+        assert.ok(sim.suspension.v>0);
+        launches++;
+      }
+      dip=Math.max(dip,sim.suspension.y);
+      lift=Math.min(lift,sim.suspension.y);
+      if (sim.attack.state==="rest" && launches===attack.count && !sim.throwMs) break;
+    }
+    assert.equal(warnings,1);
+    assert.equal(launches,attack.count);
+    assert.ok(dip>4 && dip<10 && lift<0);
+    assert.ok(Math.abs(sim.suspension.y)<1);
+  }
+});
+
+test("driver and vehicle stay registered across poses on both stages",()=>{
+  const aspects=[305/335,313/335,314/335,335/327,310/335];
+  for(const [world,boss] of cases.entries()) for(const wide of [true,false]){
+    const {width,ground,boss:rival}=newSim(boss,"normal",17,wide).arena;
+    for(const lift of world < 2 ? (wide ? [104,110,116] : [86,92,98]) : [90,110,132]) {
+      const r=cockpit(world,width,ground,rival.x+42,ground-lift,aspects[world]);
+      if (world < 2) assert.equal(r.base,ground);
+      assert.ok(r.base<=ground && r.cx + r.size/2 <= width-5);
+      assert.ok(r.seatY - r.driver*.8 >= 46);
+      assert.ok(r.seatX + r.driver*.42 < width);
+      assert.ok(Math.abs(r.seatX - (r.driverX + 18*r.driver/384)) < .01);
+      assert.ok(Math.abs(r.seatY - (r.driverY + 145*r.driver/384)) < .01);
+    }
+  }
+});
+
+test("the tire edges in the two vehicle paintings meet the same road",()=>{
+  for (const [world,h,tires] of [
+    [0,305,[[95,299],[199,289]]],
+    [1,314,[[101,305],[145,302],[207,297],[268,291]]],
+  ] as const) for (const size of [146,181,204,218]) {
+    const { angle, margin } = axle(world, size);
+    for (const [x,y] of tires) {
+      const after = (x-167.5)*Math.sin(angle)+(y-h/2)*Math.cos(angle);
+      const gap = (h/2-after)*size/335 - margin;
+      assert.ok(Math.abs(gap)<1.5);
+    }
+  }
+});
+
+test("two final-round counters leave one attack to dodge on Normal, then reset",()=>{
+  for (const mode of ["easy","normal"] as const) {
+    const sim = newSim(cases[1],mode,7,true);
+    sim.act=2;
+    sim.phase=3;
+    sim.reel=0;
+    sim.attack.ms=0;
+    sim.bossHp=sim.bossMaxHp*.3;
+    sim.hero.x=340;
+    sim.meter=3;
+    for (let index=0;index<3;index++) {
+      for(let i=0;i<110 && sim.attack.state!=="telegraph";i++) step(sim,idle);
+      assert.equal(sim.attack.state,"telegraph");
+      assert.equal(sim.counterStreak,mode==="normal" ? index : 0);
+      const hp=sim.bossHp;
+      step(sim,{...idle,special:true});
+      for(let n=0;n<45 && sim.bossHp===hp;n++) step(sim,idle);
+      assert.equal(sim.bossHp,hp-10);
+      assert.equal(sim.staggerMs>0,index<2 || mode==="easy");
+    }
+    if(mode==="normal") {
+      assert.equal(sim.counterStreak,2);
+      for(let i=0;i<60 && sim.counterStreak;i++) step(sim,idle);
+      assert.equal(sim.counterStreak,0);
+      assert.ok(sim.projectiles.length);
+    }
   }
 });

@@ -158,8 +158,21 @@ def foley():
                   +.65*brush(470,2100,.22,.435,.06)+.21*strike(337,.22,.16,125)),
         "swoop": (brush(330,3500,.15,.06,.06)+.75*brush(850,6010,.21,.21,.093)
                   +.3*strike(395,.17,.09,-237)+.27*strike(278,.22,.29,295)),
+        # A single preparatory sound at the start of the final wind-up.
+        # The iron lid, stamp lever, valve, ratchet and ballast tank all
+        # finish before the shortest warning expires.
+        "windup0": (.77*bell(423,.083)+wood(175,.041)+.49*bell(847,.072,.082)
+                    +brush(900,3900,.066,.102,.012)),
+        "windup1": (wood(208)+.86*wood(229,.079)+.83*strike(76,.055,.126,133)
+                    +brush(510,4400,.061,.133)+.57*wood(363,.212)),
+        "windup2": (brush(210,1400,.083,.021,.032)+brush(1480,6900,.062,.103,.024)
+                    +.46*strike(558,.091,.032,-180)+wood(326,.242)),
+        "windup3": (sum(wood(500-i*40,i**1.19*.038)*(.82-.05*i) for i in range(6))
+                    +.44*strike(224,.048,.264,72)),
+        "windup4": (brush(75,1100,.105,0,.027)+.38*strike(92,.077,.032,42)
+                    +sum(.46*strike(425+i*182,.031,.057*i,-254) for i in range(5))),
     }
-    room = rng.normal(size=RATE)*np.exp(-t/.055)
+    room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
     room *= .16/np.linalg.norm(room)
     room[0] = 1

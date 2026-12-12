@@ -91,24 +91,24 @@ export function struckByRival(sim: Sim) {
 export function crossingPose(sim: Sim) {
   const c = sim.crossing;
   if (!c) {
-    if (bracing(sim)) return { frame: sim.attack.ms < 420 ? 5 : 4, flip:false };
+    if (bracing(sim)) return { frame: sim.attack.ms < 420 ? 1 : 0, flip:false };
     return;
   }
   const { run, rest, leap } = progress(c);
   const flip = rest >= 136 && leap < .88;
   let frame: number;
-  if (c.age < spring) frame = c.age < 40 ? 5 : c.age < 111 ? 6 : c.high ? 15 : 12;
+  if (c.age < spring) frame = c.age < 40 ? 1 : c.age < 111 ? 2 : c.high ? 11 : 8;
   else if (rest < 0) {
-    if (c.high) frame = run < .17 || run > .86 ? 10 : 14;
-    else frame = run < .16 || run > .81 ? 7 : 13;
-  } else if (rest < 136) frame = c.high ? 11 : 12;
-  else if (rest < stop) frame = 5;
-  else if (leap < .18) frame = 8;
-  else if (leap < .31) frame = 15;
-  else if (leap < .68) frame = 9;
-  else if (leap < .85) frame = 15;
-  else if (leap < 1) frame = 10;
-  else frame = rest < stop+vault+134 ? 11 : 4;
+    if (c.high) frame = run < .17 || run > .86 ? 6 : 10;
+    else frame = run < .16 || run > .81 ? 3 : 9;
+  } else if (rest < 136) frame = c.high ? 7 : 8;
+  else if (rest < stop) frame = 1;
+  else if (leap < .18) frame = 4;
+  else if (leap < .31) frame = 11;
+  else if (leap < .68) frame = 5;
+  else if (leap < .85) frame = 11;
+  else if (leap < 1) frame = 6;
+  else frame = rest < stop+vault+134 ? 7 : 0;
   return { frame, flip };
 }
 

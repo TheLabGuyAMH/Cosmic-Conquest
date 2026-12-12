@@ -1,6 +1,7 @@
 import { streetSpeed } from "./course";
 import { crossingPose, aimSide, leadingEdge } from "./crossing";
-import { signature, curtain, driverPose } from "./rivals";
+import { signature, curtain } from "./rivals";
+import { axle, cockpit as cockpitMount, driverPose } from "./cockpit";
 import { hunterFrame, finishMotion } from "./hunter";
 import Phaser from "phaser";
 import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
@@ -133,6 +134,23 @@ export class FightScene extends Phaser.Scene {
     cam.setZoom(RENDER_SCALE);
     cam.centerOn(a.width / 2, a.height / 2);
     cam.setBackgroundColor("#3a2a1c");
+    if (routeFor(boss.bounty).frame < 2) {
+      const wheel = this.textures.createCanvas("rivet",96,96)!;
+      const pen = wheel.getContext();
+      pen.strokeStyle = "#fff0af";
+      pen.lineWidth = 5;
+      pen.beginPath();
+      pen.arc(48,48,40,-.49,.12);
+      pen.stroke();
+      pen.fillStyle = "#ffc65a";
+      pen.strokeStyle = "#482213";
+      pen.lineWidth = 3;
+      pen.beginPath();
+      pen.arc(68,48,5,0,2*Math.PI);
+      pen.fill();
+      pen.stroke();
+      wheel.refresh();
+    }
     this.scenery = [0,1,2].map(i => this.backdrop(i));
     this.backgrounds = [0,1,2].map(i => {
       const bg = this.add.image(0, a.ground/2, "set" + i).setOrigin(0, .5);
@@ -412,6 +430,7 @@ export class FightScene extends Phaser.Scene {
         const height = rigSize * rig.height / rig.width;
         rig.setDisplaySize(rigSize,height);
         rig.y = Math.min(a.ground-height/2+1,foot+rigSize*.135);
+        if (route.frame < 2) this.drawWheels(route.frame,rig);
         this.cel("lift",0,center-5,foot+4,124).setDisplaySize(124,15);
       }
       // Keep each drawing's planted foot at the same height. The widest
@@ -428,7 +447,7 @@ export class FightScene extends Phaser.Scene {
       const recoil = sim.staggerMs > 0 ? 12 * Math.sin(sim.staggerMs * Math.PI / 650)
         : 2.4 * Math.sin(Math.PI * sim.bossFlashMs / 60);
       const ax = fall ? Math.max(size/2+8,bx + fall.dx*(wide ? 1 : .60)) : bx + recoil;
-      if (cockpit) this.drawCockpit(lerp(b.px,b.x)+42+recoil,foot,route.frame,!!signal);
+      if (cockpit) this.drawCockpit(lerp(b.px,b.x)+42,foot,route.frame,!!signal);
       else if (pass) {
         const c = sim.crossing;
         const body = Math.min(wide ? 214 : 159,(feet-46)*1.40);
@@ -663,47 +682,60 @@ export class FightScene extends Phaser.Scene {
     this.drawHud(a);
   }
 
-  // The final machine is painted together with its driver. Keep the driver
-  // over the target during the change, including on the tall, narrow stage.
+  // Wheel centres come from the painted hubs. A brass bolt and a rim glint
+  // turn with distance travelled so braking stops the wheel immediately.
+  private drawWheels(world: number, rig: Phaser.GameObjects.Image) {
+    const { x, displayWidth: size } = rig;
+    const { angle: rake, margin } = axle(world,size);
+    rig.setRotation(rake);
+    rig.y = this.sim.arena.ground + margin - rig.displayHeight/2;
+    const deck = this.sim.arena.ground;
+    const hubs = world === 0 ? [[105,30,28], [208,44,27]]
+      : [[151,45,32], [216,53,34], [279,61,34]];
+    const ratio = size/335;
+    for (const [axle, rise, r] of hubs) {
+      const dx = (axle - 167.5)*ratio, dy = rig.displayHeight/2 - rise*ratio;
+      const cx = x + dx*Math.cos(rake) - dy*Math.sin(rake);
+      const cy = rig.y + dx*Math.sin(rake) + dy*Math.cos(rake);
+      const radius = r*ratio;
+      const angle = (x-this.sim.arena.width) / radius;
+      this.g.fillStyle(0x211018,.54).fillEllipse(cx,deck-1,2.1*radius,6);
+      this.cel("rivet",0,cx,cy,radius*2).setRotation(angle);
+    }
+  }
+
   private drawCockpit(x: number, feet: number, world: number, calling: boolean) {
     const sim = this.sim;
     const a = sim.arena;
-    const waiting = sim.attack.state === "telegraph";
     const frame = driverPose(sim, calling);
-    const wide = a.width > 400;
-    const width = wide ? 235 : 171;
-    const size = width * (frame === 2 ? [1.09,1.10,1.15,1.16,1.04][world] : 1);
-    const lunge = frame === 2 ? 9 : 0;
-    const cx = Math.min(a.width-size/2-5,x-8-lunge);
-    const base = Math.min(a.ground+1, feet + (wide ? 106 : 53));
-    const cy = base - .49*size;
-    const g = this.g;
-    // The drive train is alive even between throws.
+    const texture = this.textures.getFrame("rig");
+    const mount = cockpitMount(world, a.width, a.ground, x, feet, texture.height / texture.width);
+    const { cx, base, height, size, driver, driverX, driverY, seatX, seatY } = mount;
+    const cy = base - height/2;
     const spin = sim.t*.006;
     for (let i=0;i<3;i++) {
       const u = (sim.t/625+i/3)%1;
       const tailX = cx+size*.30+47*u;
       if (world === 4) {
-        g.lineStyle(1.6,0x9cffff,1-u).strokeCircle(tailX,cy+38-73*u,3+8*u);
+        this.g.lineStyle(1.6,0x9cffff,1-u).strokeCircle(tailX,cy+38-73*u,3+8*u);
       } else if (world < 3) {
         this.cel("effects",8,tailX,base-12-19*u,29+32*u).setAlpha((1-u)*.8);
       }
     }
-    if (frame < 3) this.actor("pilot",frame,cx,cy,size);
-    else this.actor("stunt",frame-3,cx,cy,size);
+    const rig = this.cel("rig",0,cx,cy,size).setDisplaySize(size,height);
+    if (world < 2) this.drawWheels(world,rig);
     if (world === 3) {
-      const hand = cx+size*(frame === 2 ? .11 : .06);
-      const face = base-size*.23;
-      // Use a separate gear so the pivot is on the clock face.
-      this.cel("stunts",3,hand,face,size*.134).setRotation(spin);
+      this.cel("stunts",3,cx+size*.10,base-height*.215,size*.122).setRotation(spin);
     }
-    if (waiting || sim.throwMs > 290) {
-      const u = waiting ? 1-Math.min(1,sim.attack.ms/615) : sim.throwMs/380;
-      this.cel("effects",5,cx-size*.35,cy-size*.10,11+31*u).setRotation(spin).setAlpha(.72+.26*u);
+    // Anchor the brass rail. The body changes pose independently of the hull.
+    this.actor("pilot",frame,driverX,driverY,driver);
+    if (sim.attack.state === "telegraph" || sim.throwMs > 290) {
+      const u = sim.attack.state === "telegraph" ? 1-Math.min(1,sim.attack.ms/615) : sim.throwMs/380;
+      this.cel("effects",5,x-45,feet-(a.width>400 ? 93 : 69),11+26*u).setRotation(spin).setAlpha(.74+.26*u);
     }
     if (sim.staggerMs) {
       for (let i=0;i<3;i++) {
-        this.cel("effects",5,cx+32*Math.cos(spin+i*2.094),base-size*.90+9*Math.sin(spin+i*2.094),15);
+        this.cel("effects",5,seatX+32*Math.cos(spin+i*2.094),seatY-driver*.69+9*Math.sin(spin+i*2.094),15);
       }
     }
   }
@@ -911,9 +943,11 @@ export class FightScene extends Phaser.Scene {
       hud.strokeRoundedRect(x, y, 10, 15, 2);
     }
 
-    if (sim.cue !== this.lastCue) {
-      this.lastCue = sim.cue;
-      this.cueText.setText(sim.cue ?? "");
+    const cue = sim.cue && sim.counterStreak === 2 ? "Dodge!  " + sim.cue : sim.cue;
+    if (cue !== this.lastCue) {
+      this.lastCue = cue;
+      this.cueText.setText(cue ?? "").setColor(sim.counterStreak === 2 ? "#97f8ff" : "#e0a92a");
+      this.cueText.setScale(Math.min(1, (a.width-28)/Math.max(1,this.cueText.width)));
     }
     const line = sim.cue ? null : sim.line?.text ?? null;
     if (line !== this.lastLine) {

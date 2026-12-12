@@ -36,5 +36,10 @@
   "whistle": 34,
   "crash": 35,
   "slide": 36,
-  "swoop": 37
+  "swoop": 37,
+  "windup0": 38,
+  "windup1": 39,
+  "windup2": 40,
+  "windup3": 41,
+  "windup4": 42
 }

@@ -41,3 +41,28 @@
   .route-bill .mode-switch { margin-bottom:.65rem; }
   .serial-duo { height:15svh; }
 }
+
+/* A single folded programme. Keep the face-off and launch button in view. */
+.programme.fight-card { width:min(94%,65rem); display:grid; grid-template-columns:1.12fr 1fr; padding:0; }
+.programme-cover,.programme-play { padding:clamp(1rem,2.5vw,1.9rem); min-width:0; align-content:center; }
+.programme-cover { border-right:2px dashed #ae8d61; }
+.programme-title { font-size:clamp(1.8rem,3vw,2.55rem); line-height:1.1; color:#215d66; margin-bottom:.55rem; }
+.programme-cover .serial-duo { height:auto; aspect-ratio:2.02; }
+.programme .fight-card-title { font-size:clamp(2.15rem,4.6vw,3.3rem); line-height:1.05; margin:.5rem auto; }
+.programme .arcade-taunt { margin-bottom:0; }
+.programme-play dl { display:grid; grid-template-columns:auto 1fr; align-items:baseline; gap:.42rem .8rem; text-align:left; font-size:.93rem; line-height:1.35; margin:1rem auto; }
+.programme-play dt { color:#93271b; font-weight:850; }
+.programme-rule { border-top:1px solid #ac8856; padding-top:.6rem; line-height:1.35; font-size:.9rem; }
+.programme .arcade-row { margin-top:1rem; }
+@media(max-width:800px) {
+  .programme.fight-card { grid-template-columns:1fr; max-width:30rem; }
+  .programme-cover { border-right:none; border-bottom:2px dashed #ae8d61; }
+  .programme-cover,.programme-play { padding:.75rem; }
+  .programme-cover .serial-duo { height:clamp(7rem,16svh,11rem); aspect-ratio:auto; margin-bottom:.4rem; }
+  .programme-cover .arcade-taunt { font-size:.875rem; line-height:1.25; margin-top:0; }
+  .programme .bout-number { font-size:.8rem; }
+  .programme-play dl { font-size:.875rem; gap:.34rem .6rem; margin:.65rem auto; }
+  .programme .mode-switch { margin-bottom:.6rem; }
+  .programme .duel-tip,.programme-rule { font-size:.875rem; line-height:1.25; }
+  .programme .arcade-row { margin:.75rem auto .25rem; }
+}
