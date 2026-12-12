@@ -1,6 +1,6 @@
 import { atContact, type Catch } from "./gloves";
 import { aimX, aimY, throwOrigin } from "./gesture";
-import { cross, aimSide, struckByRival, type Crossing } from "./crossing";
+import { cross, aimSide, passStar, turnBack, struckByRival, type Crossing } from "./crossing";
 import { advanceFinale, releaseFinale } from "./finale";
 import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
 import { onStripe, type Hurdle } from "./course";
@@ -121,7 +121,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -354,9 +354,14 @@ export function step(sim: Sim, input: ArcadeInput): void {
     h.withdrawMs = 0;
     const near = (p: Projectile) => p.pink && (p.age ?? 0) >= 0 && overlapsHero(sim,p,ARCADE_HERO.parryReach);
     const pink = sim.projectiles.find(p => p.crew && near(p)) ?? sim.projectiles.find(near);
-    if (pink) {
-      if (pink.crew) sim.returnPass = sendBack(pink);
-      sim.projectiles.splice(sim.projectiles.indexOf(pink), 1);
+    const star = passStar(sim);
+    // Prefer a loose projectile at the palm. One tap earns one card
+    // even if the projectile and a charging rival are touching.
+    if (pink || (star && overlapsHero(sim,star,ARCADE_HERO.parryReach))) {
+      if (pink) {
+        if (pink.crew) sim.returnPass = sendBack(pink);
+        sim.projectiles.splice(sim.projectiles.indexOf(pink), 1);
+      } else turnBack(sim);
       sim.stats.parries++;
       addCard(sim);
       sim.events.push("parry");

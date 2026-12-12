@@ -69,5 +69,14 @@
   "brace1": 67,
   "brace2": 68,
   "brace3": 69,
-  "brace4": 70
+  "brace4": 70,
+  "skid": 71,
+  "flop": 72,
+  "vault": 73,
+  "stomp0": 74,
+  "stomp1": 75,
+  "stomp2": 76,
+  "stomp3": 77,
+  "stomp4": 78,
+  "reverse": 79
 }

@@ -1,6 +1,6 @@
 import { followTorso } from "./gesture";
 import { suspension } from "./cockpit";
-import { advanceCrossing, bracing, homeMark } from "./crossing";
+import { advanceCrossing, bracing, homeMark, trackPass } from "./crossing";
 import { ARCADE_HERO, routeFor } from "@shared/arcade";
 import type { Sim } from "./sim";
 
@@ -99,7 +99,7 @@ export function moveRival(sim: Sim) {
   const wide = arena.width > 400;
   const home = homeMark(arena.width);
   const move = signature(sim);
-  followTorso(sim, !!ready || move?.pose === 17 || move?.pose === 14);
+  if (!trackPass(sim)) followTorso(sim, move?.pose === 17 || move?.pose === 14);
   const rhythm = t / [465, 360, 750, 270, 595][style];
   let stride = (1 + Math.sin(rhythm)) / 2;
   if (style === 1) stride = ease((stride - .26) * 2);

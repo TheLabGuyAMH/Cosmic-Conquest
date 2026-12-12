@@ -11,6 +11,7 @@ import { newSim, step, reportOf, type Sim } from "../client/src/arcade/sim.js";
 const buttons = { drop: false, fire: true, jump: false, dash: false, special: false, left: false, right: false };
 
 test("each live case supplies both locations, its first villain, an isolated strip and voiced bookends", () => {
+  assert.ok(readFileSync("client/public/game/serial/reversal.webp").length > 1024);
   const cases = BOUNTIES.filter(b => b.available);
   assert.deepEqual(Object.keys(ROUTES), cases.map(b => b.id));
   assert.deepEqual(Object.keys(ARCADE_BOSSES), Object.keys(ROUTES));
@@ -22,7 +23,7 @@ test("each live case supplies both locations, its first villain, an isolated str
     assert.equal(b.locations!.length, 2);
     const assets = [boss.scene, ...b.locations!.map(l => l.image)].map(src => "client/public/" + src);
     assets.push("client/public/game/serial/panorama-"+n+".webp", "client/public/game/serial/ferries.webp");
-    assets.push("art/boss/"+b.id+"/acting.webp", "art/boss/"+b.id+"/stance.webp", "art/boss/"+b.id+"/gesture.webp", "art/boss/"+b.id+"/release.webp", "art/boss/"+b.id+"/story.webp", "art/boss/"+b.id+"/duel.webp", "art/boss/"+b.id+"/rig.webp", "art/boss/"+b.id+"/pilot.webp", "art/boss/"+b.id+"/stunt.webp", ...["call", "wrap"].map(line => "audio/voice/arcade/"+b.id+"/"+line+".mp3"));
+    assets.push("art/boss/"+b.id+"/crossing.webp", "art/boss/"+b.id+"/acting.webp", "art/boss/"+b.id+"/stance.webp", "art/boss/"+b.id+"/gesture.webp", "art/boss/"+b.id+"/release.webp", "art/boss/"+b.id+"/story.webp", "art/boss/"+b.id+"/duel.webp", "art/boss/"+b.id+"/rig.webp", "art/boss/"+b.id+"/pilot.webp", "art/boss/"+b.id+"/stunt.webp", ...["call", "wrap"].map(line => "audio/voice/arcade/"+b.id+"/"+line+".mp3"));
     for (const file of assets) assert.ok(readFileSync(file).length > 1024, file);
   }
 });

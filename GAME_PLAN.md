@@ -260,7 +260,10 @@ launches the next warning is open to a counter again. Easy always allows a count
 Each episode has its own first attack and cast of repeat enemies.
 In round one the rival braces, then slides or dives across the stage. Luna, Mars
 and Saturn slide first. Venus and Neptune dive first. Jump the low pass or duck
-the high one. A card during the warning stops either attack. The hunter turns
+the high one. Alternatively, tap Jump a second time in the air as the pink
+star reaches the hunter. The rival tumbles back from the point of contact.
+This earns the usual parry card without taking health from the rival.
+A card during the warning stops either attack. The hunter turns
 to fire back after the rival passes. The return vault is safe and leaves the rival
 open to hits. The vehicle waits until the rival lands.
 Each street places striped obstacles below moving lifts. Several have an upper route.
@@ -354,6 +357,13 @@ near the pass, allowing for the hunter’s position, the rival’s speed and
 the time to reach the top of a jump. This changes the prompt only. A card
 must still reach the rival before takeoff.
 
+The 40 drawings in each case's 4 × 10 `crossing.webp` follow the outward
+pass, landing, turn, return leap and reversal. The hunter aims at the moving
+chest. Each rival has a different launch speed under the hunter's gravity.
+A dive lands after its forward movement stops. The landing sound and the
+dust wait until contact. The older `stunt.webp` remains available to earlier
+clients behind the same case check.
+
 During a wind-up, a card launches at the faster of its usual speed and the speed
 needed to cross the initial distance in 320 ms. It steers without slowing down.
 The interrupt still requires contact before release. A late card still costs
@@ -386,7 +396,9 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 71 effects, including five short reactions to a hit, the car bell and rush of air. Each rival has a distinct step on
+That script also makes 80 effects. The last nine cover braking, a dive landing,
+takeoff, five rival landings and a reversal. Earlier effects include five short
+reactions to a hit, the car bell and rush of air. Each rival has a distinct step on
 landing after a stride of more than 19 full-size drawing units. A short heel scuff marks the weight shift
 before a pitch or a floor sweep. The five low obstacles sound like a flare, rattling
 parcels, a bell, a ratchet and breaking surf. Other sounds include a scarf rush on a full turn,

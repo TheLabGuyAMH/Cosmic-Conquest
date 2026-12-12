@@ -2871,7 +2871,7 @@ test("arcade: a boss's name and fighting style stay on the server until its case
   for (const boss of Object.values(ARCADE_BOSSES)) assert.equal(lockedText.includes(boss.name), false);
   assert.equal((await fetch(base + "/api/arcade/boss/heart-of-luna", { headers: { Cookie: cookie } })).status, 404);
   const asset = (url: string) => fetch(base + url, { headers: { Cookie: cookie } });
-  const media = ["/api/art/boss/heart-of-luna/acting.webp", "/api/art/boss/heart-of-luna/stance.webp", "/api/art/boss/heart-of-luna/release.webp", "/api/art/boss/heart-of-luna/gesture.webp", "/api/art/boss/heart-of-luna/story.webp", "/api/art/boss/heart-of-luna/duel.webp", "/api/art/boss/heart-of-luna/rig.webp", "/api/art/boss/heart-of-luna/pilot.webp", "/api/art/boss/heart-of-luna/stunt.webp", "/api/voice/arcade/heart-of-luna/call", "/api/voice/arcade/heart-of-luna/wrap"];
+  const media = ["/api/art/boss/heart-of-luna/crossing.webp", "/api/art/boss/heart-of-luna/acting.webp", "/api/art/boss/heart-of-luna/stance.webp", "/api/art/boss/heart-of-luna/release.webp", "/api/art/boss/heart-of-luna/gesture.webp", "/api/art/boss/heart-of-luna/story.webp", "/api/art/boss/heart-of-luna/duel.webp", "/api/art/boss/heart-of-luna/rig.webp", "/api/art/boss/heart-of-luna/pilot.webp", "/api/art/boss/heart-of-luna/stunt.webp", "/api/voice/arcade/heart-of-luna/call", "/api/voice/arcade/heart-of-luna/wrap"];
   for (const url of media) assert.equal((await asset(url)).status, 404, url);
   const refused = await post("/api/arcade/runs", { bounty: "heart-of-luna", mode: "normal" }, cookie);
   assert.equal(refused.status, 404);
@@ -2887,7 +2887,7 @@ test("arcade: a boss's name and fighting style stay on the server until its case
   assert.match((await asset(story)).headers.get("cache-control") ?? "", /no-store/);
   const other = cookieOf(await fetch(base + "/api/player"));
   assert.equal((await fetch(base+story,{headers:{Cookie:other}})).status,404);
-  for (const url of ["/api/art/boss/red-sands/acting.webp", "/api/art/boss/red-sands/stance.webp", "/api/art/boss/red-sands/release.webp", "/api/art/boss/red-sands/gesture.webp", "/api/art/boss/red-sands/story.webp", "/api/art/boss/red-sands/duel.webp", "/api/art/boss/red-sands/pilot.webp", "/api/art/boss/red-sands/stunt.webp", "/api/art/boss/heart-of-luna/other.webp", "/api/voice/arcade/heart-of-luna/line", "/api/arcade/boss/constructor"]) {
+  for (const url of ["/api/art/boss/red-sands/crossing.webp", "/api/art/boss/red-sands/acting.webp", "/api/art/boss/red-sands/stance.webp", "/api/art/boss/red-sands/release.webp", "/api/art/boss/red-sands/gesture.webp", "/api/art/boss/red-sands/story.webp", "/api/art/boss/red-sands/duel.webp", "/api/art/boss/red-sands/pilot.webp", "/api/art/boss/red-sands/stunt.webp", "/api/art/boss/heart-of-luna/other.webp", "/api/voice/arcade/heart-of-luna/line", "/api/arcade/boss/constructor"]) {
     assert.equal((await asset(url)).status, 404, url);
   }
   const open = await (await fetch(base + "/api/arcade/bosses", { headers: { Cookie: cookie } })).json();

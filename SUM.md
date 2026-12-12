@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · The turnaround
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Give each rival 40 full-body drawings for the slide, dive, return and reversal. Use the same gravity as the hunter for the leap home. Let a second jump on the pink star turn a rush back. It earns an ordinary parry card without taking health from the rival. Keep the ten arrangements from the existing Suno masters. Add nine effects for contact, takeoff and recovery.
+- In isolated Chrome, scripted keys played both streets. I played the Venus duels on Normal with pauses to choose inputs. I lost in round two at 4,059. In the recording Vance went straight from a dive to sitting in midair. After adding eight recovery drawings per rival and a flash at the hand, I reversed the dive and the slide, ducked another dive and lost in round three at 6,351. A separate scripted Mars run cleared 19 enemies and won with 18,247 points without damage. It captured 5,820 frames in 97 seconds.
+- Type check, build and all 171 tests passed, including 20 scripted clears, 480 cue checks and reversals for all 40 combinations of rival, move, difficulty and screen shape. Checked rendering in Chrome and touch jump, dash, pause, resume and exit on a simulated 393 × 852 phone. Physical controllers and phones remain untested.
+- Private folder dated 2026-12-12. Vault-Reversal is the second Venus duel with pauses cut. Vault-Knockout is Mars. Vault-Motion compares the earlier Mars build and first Venus attempt with the new drawings and timing. Slow motion uses the original Showdown music. Vault-Cast shows the passes on five worlds. Vault-Story starts with two prior illustrated pages and carries Mars through Quill’s voiced challenge. Vault-Sounds plays the nine effects on their own. Vault-Comparison pairs Vault-Reel with the existing Studio MDHR trailer as separate videos. Checked play, pause, seeking, half speed, mobile width and end in Chrome.
+- The Cuphead benchmark remains open for expressive movement, enemy variety, sound and challenge.
+
 ## 2026-12-12 · The first move
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

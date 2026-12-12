@@ -4,7 +4,7 @@ import { actorScale, gesture, heldProp } from "./gesture";
 import { stanceParts } from "./stance";
 import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
-import { crossingCue, crossingPose, aimSide, leadingEdge } from "./crossing";
+import { crossingCue, crossingPose, aimSide, leadingEdge, passDust, passStar } from "./crossing";
 import { signature, curtain } from "./rivals";
 import { axle, cockpit as cockpitMount, driverPose } from "./cockpit";
 import { hunterFrame, finishMotion } from "./hunter";
@@ -98,18 +98,17 @@ export class FightScene extends Phaser.Scene {
     const world = routeFor(boss.bounty).frame;
     this.load.image("panorama", "./game/serial/panorama-" + world + ".webp");
     this.load.spritesheet("ferries", "./game/serial/ferries.webp", { frameWidth: 360, frameHeight: 120 });
-    for (const [name, frameWidth] of [["pivot",256], ["hazards",144], ["rush", 256], ["cavalcade", 192], ["tumble", 256], ["guard", 256], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96]] as const) {
+    for (const [name, frameWidth] of [["pivot",256], ["hazards",144], ["rush", 256], ["cavalcade", 192], ["tumble", 256], ["guard", 256], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96], ["reversal", 192]] as const) {
       // New URLs keep old full-body sheets out of the jointed rig.
       const sheet = name === "tumble" ? "acrobat" : name === "guard" ? "gloves" : name;
       const src = "./game/serial/" + sheet + ".webp";
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
-    for (const sheet of ["gesture","release","acting"]) {
+    for (const sheet of ["gesture","release","acting","crossing"]) {
       this.load.spritesheet(sheet, API_BASE + "/api/art/boss/" + boss.bounty + "/" + sheet + ".webp", { frameWidth: 320, frameHeight: 320 });
     }
     this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
-    this.load.spritesheet("stunt", API_BASE + "/api/art/boss/" + boss.bounty + "/stunt.webp", { frameWidth: 288, frameHeight: 288 });
     this.load.spritesheet("pilot", API_BASE + "/api/art/boss/" + boss.bounty + "/pilot.webp", { frameWidth: 384, frameHeight: 384 });
     this.load.image("rig", API_BASE + "/api/art/boss/" + boss.bounty + "/rig.webp");
     this.load.image("lift", "./game/serial/lift.webp");
@@ -283,9 +282,11 @@ export class FightScene extends Phaser.Scene {
         this.shake(220, 5);
         playBlip("hurt");
       } else if (e === "parry") {
-        this.popText.setText(sim.returnPass ? "Return!" : sim.staggerMs ? "Counter!" : "Parry!");
+        const reverse = sim.crossing?.rebound && sim.crossing.rebound.start === sim.crossing.age;
+        if (reverse) this.shake(105,3);
+        this.popText.setText(reverse ? "Reversal!" : sim.returnPass ? "Return!" : sim.staggerMs ? "Counter!" : "Parry!");
         this.popMs = 650;
-        playBlip(sim.staggerMs ? "counter" : "parry");
+        playBlip(reverse ? "reverse" : sim.staggerMs ? "counter" : "parry");
       } else if (e === "phase") {
         this.shake(320, 3);
         playBlip("phase");
@@ -296,6 +297,7 @@ export class FightScene extends Phaser.Scene {
         playBlip(e);
       } else {
         const world = routeFor(sim.boss.bounty).frame;
+        if (e === "stomp") this.shake(88,world === 4 ? 1.2 : 2.2);
         if (e === "accent" && world === 1 && sim.phase === 1) this.shake(98,2);
         const roll = e === "throw" && sim.act === 2 && sim.projectiles.at(-1)?.motion === "wave";
         playBlip(roll ? "roll" : e,world);
@@ -538,8 +540,20 @@ export class FightScene extends Phaser.Scene {
       if (cockpit) this.drawCockpit(lerp(b.px,b.x)+42,foot,route.frame,!!signal);
       else if (pass) {
         const c = sim.crossing;
-        const body = Math.min(wide ? 214 : 159,(feet-46)*1.40);
+        const body = wide ? 224 : 224*.74;
         const cx = lerp(b.px,b.x)+42;
+        const height = Math.max(0, a.ground-feet);
+        const shade = Math.min(1,height/150);
+        g.fillStyle(INK,.44-.26*shade).fillEllipse(cx,a.ground-1,(wide ? 112 : 85)*(1-.44*shade),8-shade*3);
+        const dust = passDust(sim);
+        if (dust) {
+          const { t, x, skid } = dust;
+          for (const side of [-1,1]) {
+            const drift = (skid ? 30 : 0)+side*(22+47*t);
+            this.cel("effects",8,x+drift*(wide ? 1 : .7),a.ground-8-15*t,31+60*t)
+              .setFlipX(side>0).setAlpha(.85*(1-t*t));
+          }
+        }
         const edge = leadingEdge(sim);
         if (edge && c) {
           // A streak behind the boot, sparks at the leading edge.
@@ -550,8 +564,18 @@ export class FightScene extends Phaser.Scene {
               .setAlpha(.84*(1-u)).setFlipX(true);
           }
         }
-        this.actor("stunt",pass.frame,cx,feet-body*140/288,body,pass.flip);
-        if (edge) this.cel("effects",5,edge.x,edge.y,15+6*Math.sin(sim.t/32)).setRotation(sim.t/70);
+        // The last six source pixels are padding. Keep one scale
+        // through the turn in the air, including the top of the leap.
+        this.actor("crossing",pass.frame,cx,feet-body*154/320,body);
+        const star = passStar(sim);
+        if (star) {
+          const x = star.x + lerp(b.px,b.x)-b.x;
+          const y = star.y + feet-b.y-b.h;
+          const pulse = 2*Math.sin(sim.t/39);
+          this.cel("effects",9,x,y,43+pulse).setTint(0x39162a).setTintMode(Phaser.TintModes.FILL);
+          this.cel("effects",9,x,y,39+pulse).setTint(0xfff9dd).setTintMode(Phaser.TintModes.FILL);
+          this.cel("effects",9,x,y,33+pulse);
+        }
       } else if (acting !== undefined) {
         const ink = actorScale(sim);
         const shift = sim.staggerMs ? recoil : 0;
@@ -784,7 +808,9 @@ export class FightScene extends Phaser.Scene {
           .setFlipX(dir>0).setAlpha(.9*plume*(1-gait));
       }
     }
-    if (h.parryMs && !finish) {
+    const reply = sim.crossing?.rebound;
+    const age = reply ? sim.crossing!.age-reply.start : Infinity;
+    if (h.parryMs && !finish && age>395) {
       const u = 1-h.parryMs/305;
       const radius = 11 + 43*u;
       g.lineStyle(4*(1-u),PINK,1-u).strokeCircle(x,feet-32,radius);
@@ -817,6 +843,13 @@ export class FightScene extends Phaser.Scene {
     }
     if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && h.parryMs <= 90 && !sim.over) {
       this.cel("effects",5,x+facing*art.handX,feet-art.handY,17);
+    }
+    // Place the flash where the pink star met the glove. It stays
+    // there as the two bodies spring apart, even on a held frame.
+    if (reply && age < 396 && !finish) {
+      const i = Math.floor(age/33);
+      const size = [53,67,84,102,111,120,128,136,141,147,151,154][i];
+      this.cel("reversal",i,reply.star.x,reply.star.y,size*(a.width > 400 ? 1 : .78));
     }
     this.hideSpare();
     this.drawHud(a);

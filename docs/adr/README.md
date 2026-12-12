@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-12 · Use the same clock for a rival’s pose, aim point, boots and landing sounds. Start a reversal from the actual moment of contact so it works on either screen shape without sliding the rival to a preset spot.
+
 - 2026-12-12 · Pivot the rival's head on the moving collar and sample the speaking face from the voice recording so recoil can lag the chest without the mouth running ahead of a late line.
 - 2026-12-12 · Separate the move name from Jump or Duck. Predict the crossing from the hunter's position and the pass clock because the old warning outlasted a full jump.
 

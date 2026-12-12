@@ -126,11 +126,11 @@ export function followTorso(sim: Sim, crouching: boolean) {
 export function aimX(sim: Sim) {
   const b = sim.arena.boss;
   const sway = sim.stance?.balance.body ?? 0;
-  return b.x + 42 + (sim.crossing ? 0 : b.lean + 45*sway*actorScale(sim)/.65);
+  return b.x + 42 + b.lean + 45*sway*actorScale(sim)/.65;
 }
 
 export function aimY(sim: Sim) {
   const b = sim.arena.boss;
   const dip = sim.stance?.balance.body ?? 0;
-  return b.y + b.h - (sim.crossing ? 47 : b.focus - 44*dip*actorScale(sim)/.65);
+  return b.y + b.h - b.focus + 44*dip*actorScale(sim)/.65;
 }

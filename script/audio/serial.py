@@ -246,6 +246,28 @@ def foley():
                    +.35*bell(1438,.079,.054)+.27*bell(1712,.061,.088)),
         "brace4": (strike(111,.055,0,146)+brush(90,1390,.055,.012,.017)
                    +.55*strike(526,.037,.056,-276)+.29*brush(440,3690,.06,.037)),
+        # A short dry skid, a diving slap and the heel leaving the pavement.
+        "skid": (brush(480,4050,.142,.003,.024)+.79*brush(96,854,.092,.113)
+                 + .72*wood(175,.086)+.29*strike(638,.137,.01,-298)),
+        "flop": (strike(77,.095,0,106)+.85*wood(154,.008)+.82*brush(440,5200,.032,.012)
+                 +.53*brush(180,1130,.182,.033,.025)+.74*wood(121,.077)),
+        "vault": (wood(213)+.56*wood(224,.041)+brush(260,2160,.168,.046,.042)
+                  +.37*strike(332,.207,.074,384)),
+        # Let each costume settle a beat after the boots hit the ground.
+        "stomp0": (strike(71,.143,0,141)+wood(126,.021)+brush(90,1300,.13,.024)
+                   +.40*bell(717,.108,.087)+.30*bell(477,.087,.135)),
+        "stomp1": (wood(147)+.9*wood(192,.053)+.78*strike(92,.093,0,79)
+                   +brush(550,6050,.06,.032,.018)+.72*brush(710,4200,.076,.126,.027)),
+        "stomp2": (wood(136)+.85*wood(179,.034)+strike(112,.118,.019,92)
+                   +brush(434,3200,.135,.061,.072)+.30*bell(1462,.125,.068)),
+        "stomp3": (strike(64,.14,0,92)+wood(127,.012)+.62*brush(149,840,.082,.01)
+                   +.72*wood(691,.102)+.6*wood(808,.174)+.22*bell(1103,.189,.15)),
+        "stomp4": (wood(184)+.74*strike(143,.096,.01,-54)+brush(94,1950,.098,.014)
+                   +.46*brush(560,4900,.12,.068,.032)+.49*strike(452,.068,.123,-207)),
+        # Dry slap, a quick rising reed and a bright two-note answer.
+        "reverse": (strike(81,.074,.005,271)+.94*wood(178)+brush(540,7800,.049,.008)
+                    +.64*strike(288,.086,.042,804)+.38*bell(784,.19,.087)
+                    +.38*bell(1175,.16,.158)+.37*brush(210,2860,.105,.055,.032)),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
