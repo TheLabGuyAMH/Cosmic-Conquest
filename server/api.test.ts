@@ -2240,7 +2240,7 @@ test("standoff: a Luna replay plays cards before the draw; a first play never do
   assert.equal((await progressOf("heart-of-luna", cookie)).standoff, undefined);
 });
 
-test("standoff: every case's replay ends in cards with its own twist, and the result reaches the draw clock", async () => {
+test("standoff: every case's replay ends in cards with its own twist, and the result reaches the draw clock", async (t) => {
   const { openStandoff, saveStandoff, standoffOf } = await import("./gameStorage.js");
   const { dealStandoff } = await import("./standoff.js");
   const { standoffDeckFor } = await import("./bounties.js");
@@ -2346,8 +2346,25 @@ test("standoff: every case's replay ends in cards with its own twist, and the re
       draw = await post("/api/bounties/heart-of-luna/draw", {}, cookie);
     }
     assert.equal(draw.status, 200);
-    await wait(afterMs);
-    return (await (await post("/api/bounties/heart-of-luna/shot", {}, cookie)).json()).won;
+    // Measure from the real draw record. Sleeping for 1600 ms left a busy
+    // runner only 100 ms for scheduling, HTTP and database work.
+    const { db } = await import("./storage.js");
+    const { duelShots } = await import("../shared/schema.js");
+    const { and, eq } = await import("drizzle-orm");
+    const row = await db.select({ drawAt: duelShots.drawAt }).from(duelShots)
+      .where(and(eq(duelShots.visitorId, visitor), eq(duelShots.bountyId, "heart-of-luna"))).get();
+    assert.ok(row);
+    const when = Date.parse(row.drawAt) + afterMs;
+    const clock = t.mock.method(Date, "now", () => when);
+    try {
+      const shot = await post("/api/bounties/heart-of-luna/shot", {}, cookie);
+      assert.equal(shot.status, 200);
+      const result = await shot.json();
+      assert.equal(result.elapsed, afterMs);
+      return result.won;
+    } finally {
+      clock.mock.restore();
+    }
   };
   assert.equal(await shoot(1450), false);
   // ...and 1.6 s is in time once the villain's nerve has broken (the plain window would have missed).
