@@ -2,6 +2,37 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12: handoff to Codex
+
+Session: https://claude.ai/code/session_01GF8wU55SbeGv6SRpHgCVZu
+
+### Owner's words
+
+1. > I'm goin to hand off the rest of this to Codex so make sure it's ready for hand off as is
+
+### State at handoff (the working agent's words)
+
+- `main` holds all four items from the 2026-12-10 plan: the new opening, Standoff step 2, the arcade (drawn in shapes) and the mole bounty ("Play with friends"). On the mole-bounty commit `c9e93ef`, typecheck, 89 tests and the build passed, as did GitHub's "Typecheck & Build" check and the Vercel deploy, and the live site served the tested build.
+- `AGENTS.md` now points to `CLAUDE.md` for the project's rules, because Codex reads `AGENTS.md` only.
+- `.agents/skills/` already holds the project skills in Codex's format.
+
+### Next work (every item waits on the owner)
+
+1. Arcade art batches A to C (hero, bosses, effects) and the sound effects, one batch at a time after spending approval. The prompts and the style block are in GAME_PLAN.md. Claude sessions made art through the ElevenLabs connector; Codex needs its own image tool. Boss art goes in `art/boss/` behind a new `/api/art/boss/:bounty/:file` route (gated like `/api/art/showdown`, file names checked, `sendFile` with `root`), plus `art/boss/**` in `vercel.json` `includeFiles`. Never put it in `client/public` or `placeholders.py`.
+2. The host's voice lines (`HOST_LINES` in `shared/game.ts`), after the owner signs off the copy.
+3. The mole bounty's team Standoff, where the mole slips a bad card into the shared hand, after the first play-test.
+4. Play-tests: the opening, the Standoff numbers, the arcade's feel, one mole round with friends.
+5. The public-repo question in the 2026-12-10 entry.
+
+### Approved gap-fills
+
+None new. For review: the working agent decided that the mole is told whom they cover for (`partyMe` in `server/partyStorage.ts`, shown in their sealed envelope). Removing it is a small change to that function, its test and the envelope text.
+
+### Open questions for the owner
+
+- Delete the merged branch `claude/laughing-clarke-5mgjkm` on GitHub. The cloud session was not allowed to delete it.
+- The questions in the 2026-12-10 entry still stand.
+
 ## 2026-12-10: the shooter, possible; build plan for all four approved
 
 Session: https://claude.ai/code/session_01GF8wU55SbeGv6SRpHgCVZu
