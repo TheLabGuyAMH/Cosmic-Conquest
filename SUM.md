@@ -18,6 +18,8 @@ Newest first. Owner's words are quoted exactly.
 - The sheet is 1,254 pixels wide and each trimmed panel is 406 high. The 640-wide stage displays about 862 pixels of art across the chase, for about 222 pixels of pan. The recording shows the buildings moving more slowly than the street. Checked the 163 passing total and heard both launch bells. The music arrangements are unchanged from the previous update. Matched the Office and Showdown recordings to six-second passages in both runs by waveform. Express-Music plays each source followed by those same bars under gameplay at comparable volume.
 - Checked the saved films with sampled frames and audio. Fixed a black frame at the start of each passage of Express-Music and verified all four cuts.
 
+- [GitHub run 49018768010](https://github.com/TheLabGuyAMH/Cosmic-Conquest/actions/runs/49018768010) reported that the Luna test’s supposedly instant second request won the duel. Request latency could exceed 100 ms. Shared the existing clock helper between the early and late tests and checked a reaction exactly 99 ms after the stored draw. The failed test passed alone, then type check, build and 163 tests passed together. This follow-up changes tests and this record only.
+
 ## 2026-12-12 · Between attacks
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s requests quoted in full under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

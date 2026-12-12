@@ -1,4 +1,4 @@
-import { test, before, beforeEach, after } from "node:test";
+import { test, before, beforeEach, after, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "fs";
 import { rm } from "fs/promises";
@@ -1685,7 +1685,30 @@ test("game: the travel posters and Captain Cosmo notice closed cases", async () 
   assert.doesNotMatch(bountyById("heart-of-luna")!.aftermath!, /Cookie|Gearhart|Vela/);
 });
 
-test("game: a shot faster than a human hand misses, and the duel can be drawn again", async () => {
+// Only vary the player’s reaction time. Counting HTTP or database delays
+// can turn an early press into a win or push a legal press past the limit.
+async function lunaShotAt(t: TestContext, cookie: string, afterMs: number) {
+  const visitor = visitorOf(cookie);
+  const { db } = await import("./storage.js");
+  const { duelShots } = await import("../shared/schema.js");
+  const { and, eq } = await import("drizzle-orm");
+  const row = await db.select({ drawAt: duelShots.drawAt }).from(duelShots)
+    .where(and(eq(duelShots.visitorId, visitor), eq(duelShots.bountyId, "heart-of-luna"))).get();
+  assert.ok(row);
+  const when = Date.parse(row.drawAt) + afterMs;
+  const clock = t.mock.method(Date, "now", () => when);
+  try {
+    const shot = await post("/api/bounties/heart-of-luna/shot", {}, cookie);
+    assert.equal(shot.status, 200);
+    const result = await shot.json();
+    assert.equal(result.elapsed, afterMs);
+    return result.won;
+  } finally {
+    clock.mock.restore();
+  }
+}
+
+test("game: a shot faster than a human hand misses, and the duel can be drawn again", async (t) => {
   const { shotLands } = await import("../shared/game.js");
   assert.equal(shotLands(10, 600, 1000, 100), false);
   assert.equal(shotLands(140, 600, 1000, 100), true);
@@ -1694,8 +1717,7 @@ test("game: a shot faster than a human hand misses, and the duel can be drawn ag
   await post("/api/bounties/heart-of-luna/accuse", { suspect: "cookie", proof: "dome" }, cookie);
   await wait(850);
   assert.equal((await post("/api/bounties/heart-of-luna/draw", {}, cookie)).status, 200);
-  const instant = await (await post("/api/bounties/heart-of-luna/shot", {}, cookie)).json();
-  assert.equal(instant.won, false);
+  assert.equal(await lunaShotAt(t, cookie, 99), false);
   assert.equal((await post("/api/bounties/heart-of-luna/claim", { suspect: "cookie" }, cookie)).status, 409);
   await winDuel("heart-of-luna", cookie);
   assert.equal((await post("/api/bounties/heart-of-luna/claim", { suspect: "cookie" }, cookie)).status, 200);
@@ -2346,25 +2368,7 @@ test("standoff: every case's replay ends in cards with its own twist, and the re
       draw = await post("/api/bounties/heart-of-luna/draw", {}, cookie);
     }
     assert.equal(draw.status, 200);
-    // Measure from the real draw record. Sleeping for 1600 ms left a busy
-    // runner only 100 ms for scheduling, HTTP and database work.
-    const { db } = await import("./storage.js");
-    const { duelShots } = await import("../shared/schema.js");
-    const { and, eq } = await import("drizzle-orm");
-    const row = await db.select({ drawAt: duelShots.drawAt }).from(duelShots)
-      .where(and(eq(duelShots.visitorId, visitor), eq(duelShots.bountyId, "heart-of-luna"))).get();
-    assert.ok(row);
-    const when = Date.parse(row.drawAt) + afterMs;
-    const clock = t.mock.method(Date, "now", () => when);
-    try {
-      const shot = await post("/api/bounties/heart-of-luna/shot", {}, cookie);
-      assert.equal(shot.status, 200);
-      const result = await shot.json();
-      assert.equal(result.elapsed, afterMs);
-      return result.won;
-    } finally {
-      clock.mock.restore();
-    }
+    return lunaShotAt(t, cookie, afterMs);
   };
   assert.equal(await shoot(1450), false);
   // ...and 1.6 s is in time once the villain's nerve has broken (the plain window would have missed).
