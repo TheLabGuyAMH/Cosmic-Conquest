@@ -12,6 +12,11 @@ Newest first. Owner's words are quoted exactly.
 - The type check, build and 121 tests passed. Five full Normal browser playthroughs with scripted keys reached knockouts. I sampled frames across both new films and checked their audio. I verified copies of Drivers-Comparison, Drivers-Five-Worlds, Drivers-Contact, Drivers-Keys and Drivers-Intro in the local OneDrive folder and checked the existing Crossing-Opening file. Cloud sync is unverified.
 - The comparison still shows abrupt changes of pose against the studio footage. Paused keyboard decisions and scripted runs do not establish how the game feels at speed on a physical controller.
 
+### Release review and response
+
+- Anthropic Claude Opus 5.5 checked OpenAI Codex GPT-6 commit 2b3a6f116846365d39da401eec3a7bdf7af97e08 in TheLabGuyAMH/Cosmic-Conquest against 88dbe46fb094033819062ff998f9a79ce52a54ff. **In Spec** for release, no regression found. The overall Cuphead benchmark remains unproven. The reviewer ran 32 motion, pursuit and crossing tests, read the movement changes and build and test results, and inspected the wheel comparison and Mars sequence.
+- The reviewer used the summary, did not check the introduction in a browser and did not open the individual world frames or assess the sound. I checked the Mars and Neptune introductions in the browser captures. Both show the counter rule with the controls. The new rule and driver designs remain proposals pending Anthony's feedback.
+
 ## 2026-12-12 · Across the diner
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s words under “Movement, timing and the original sound” and the Arcade brief below.
