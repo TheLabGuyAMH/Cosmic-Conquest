@@ -13,6 +13,11 @@ Newest first. Owner's words are quoted exactly.
 - Type check, build and 157 tests passed. Inspected renders from 22 selected poses per rival using the game in isolated Chrome. The production build loaded 60 sounds and Mars’s new sheet on a simulated 393 × 852 touch display. Tested jump, dash, pause, resume and exit. No physical controller or phone evidence.
 - The private Arcade folder dated 2026-12-12 contains Pitch-Throws, Pitch-Cast, Pitch-Knockout, Pitch-Reel and Pitch-Comparison. I checked the saved copies and reviewed sampled frames with sound across the three recordings. Slow motion uses the game audio at normal speed as marked. The comparison player keeps the recorded Mars reel and existing Studio MDHR panel separate. The half-speed pause was 9 ms apart. The story link opens the previously reviewed Stance-Story. The benchmark remains open, particularly the acting in the gaps between attacks.
 
+### Release check
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit 1cf91b647713c178deedabc0ad5d67718e74f73c in TheLabGuyAMH/Cosmic-Conquest against 6d5e244325ce53ae09b6620cbe9444743da4dd58. **In Spec** for this release candidate, **Out Of Spec** for the full Cuphead objective. The reviewer passed 68 checks in eight suites and inspected logs and selected frames. Reviewer permissions denied a command for reading the gameplay diff and new discussion notes. Its conclusions were based on tests and partial visuals. No independent device play or audio check.
+- The reviewer questioned a counter shown with an empty meter. I checked the key handling, collision code and three consecutive captures. The meter goes from one card to zero on launch. “Counter!” appears after the card connects. In a separate zero-versus-one simulation, pressing on tick 12 with zero cards did nothing and Quill threw on tick 36. With one card it fired on tick 12 and connected on tick 30. No change needed.
+
 ## 2026-12-12 · Footwork through a turn
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact instructions under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
