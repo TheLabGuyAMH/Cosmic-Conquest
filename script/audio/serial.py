@@ -334,6 +334,19 @@ def foley():
         +.52*brush(271,2530,.098),
     ]):
         bank[f"spring{district}"] = release + voice
+    # The preparation belongs to the rival, not the shot. Short
+    # responses finish just before the release, even on the faster rig.
+    bank["gather0"] = (brush(460,4800,.09,0,.032)+.54*brush(96,470,.093,.06,.031)
+                       +sum(strike(hz,.053,.13,7)*v for hz,v in
+                            [(588,.55),(931,.47),(1439,.51),(3410,.29)]))
+    bank["gather1"] = (.74*wood(209)+brush(130,1100,.082,.012,.033)
+                       +.84*wood(285,.082)+.37*reed(218,613,.182,.092))
+    bank["gather2"] = (.69*brush(250,920,.093,0,.037)+.76*brush(860,6510,.058,.063,.024)
+                       +.89*brush(178,492,.07,.105,.025)+wood(427,.158)*.46)
+    bank["gather3"] = (sum(wood(822-i*46,i*.057-i*i*.0035)*(.88-.04*i) for i in range(6))
+                       +bell(1580,.046,.211)*.6+strike(210,.046,.234,180))
+    bank["gather4"] = (brush(168,2700,.092,.031,.045)+.32*reed(298,851,.22,.012)
+                       +sum(strike(620+i*150,.026,.048*i,-344)*.59 for i in range(5)))
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
     room *= .16/np.linalg.norm(room)

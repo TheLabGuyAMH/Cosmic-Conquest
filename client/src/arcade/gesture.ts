@@ -112,13 +112,18 @@ const ribs = [
   [0,158],[11,166],[0,154],[-19,139],[-43,138],[-25,144],[12,155],[3,172],
   [-48,114],[-52,100],[-36,123],[-23,146],[-10,116],[-6,139],[7,163],[6,176],
 ];
-export function followTorso(sim: Sim, crouching: boolean) {
+export function followTorso(sim: Sim, move?: { lean: number; height: number }) {
   const b = sim.arena.boss;
   const frame = gesture(sim);
   const rest = sim.phase === 1 ? (sim.arena.width > 400 ? 106 : 78) : 67;
   const ink = actorScale(sim);
-  const height = frame !== undefined ? ribs[frame][1]*ink : crouching ? rest*.72 : rest;
-  const lean = frame !== undefined ? ribs[frame][0]*ink : -6;
+  const height = frame !== undefined ? ribs[frame][1]*ink : move?.height ?? rest;
+  const lean = frame !== undefined ? ribs[frame][0]*ink : move?.lean ?? -6;
+  if (move) {
+    b.focus = height;
+    b.lean = lean;
+    return;
+  }
   b.focus += Math.max(-6,Math.min(6,height-b.focus));
   b.lean += Math.max(-5,Math.min(5,lean-b.lean));
 }

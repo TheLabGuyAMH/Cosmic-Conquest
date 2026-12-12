@@ -222,7 +222,7 @@ test("each street has its own crossings with room to ride above every stripe", (
   }
 });
 
-test("five distinct opening moves pass through nine poses and one accented release", () => {
+test("five distinct opening moves pass through sixteen poses and one accented release", () => {
   for (const wide of [false,true]) {
     const paths = new Set<string>();
     for (const boss of Object.values(ARCADE_BOSSES)) {
@@ -238,14 +238,14 @@ test("five distinct opening moves pass through nine poses and one accented relea
         if (move) poses.add(move.pose);
         if (sim.events.includes("accent")) {
           accents++;
-          assert.equal(move?.pose, 17);
+          assert.equal(move?.pose, routeFor(boss.bounty).frame === 4 ? 11 : 9);
         }
         const b = sim.arena.boss;
         assert.ok(b.x >= sim.hero.x + H.width + 26);
         assert.ok(Math.abs(b.y - b.py) <= 9.01);
         if (i%8 === 0) path.push([Math.round(b.x), Math.round(b.y)]);
       }
-      assert.deepEqual([...poses].sort(),[14,15,16,17,18,19,20,21,22]);
+      assert.deepEqual([...poses],Array.from({length:16},(_,n)=>n));
       assert.equal(accents,1);
       paths.add(JSON.stringify(path));
     }

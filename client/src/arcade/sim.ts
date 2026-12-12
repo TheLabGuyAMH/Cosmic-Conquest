@@ -6,7 +6,7 @@ import { advanceFinale, releaseFinale } from "./finale";
 import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
 import { onStripe, type Hurdle } from "./course";
 import { shiftWeight, type Stance } from "./stance";
-import { moveRival } from "./rivals";
+import { moveRival, flourishOrigin } from "./rivals";
 import { hunterFrame } from "./hunter";
 import { releaseMachine, advanceMachine, obstacleWidth } from "./machinery";
 import { RECOIL_MS, beforeMove, launchVelocity, moveHunter, type Lift } from "./movement";
@@ -36,7 +36,7 @@ export interface Arena {
   height: number;
   ground: number;
   // The rival starts on the right and can cross the stage in the first round.
-  boss: { x: number; y: number; px: number; py: number; vx: number; w: number; h: number; focus: number; lean: number };
+  boss: { x: number; y: number; px: number; py: number; vx: number; w: number; h: number; focus: number; lean: number; plantX?: number };
 }
 
 export function arenaFor(wide: boolean): Arena {
@@ -125,7 +125,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -185,7 +185,7 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   sim.counterStreak = 0;
   const speed = speedOf(sim, attack.speed);
   const pink = attack.pink ? (n + 1) % attack.pink === 0 : false;
-  const from = throwOrigin(sim,attack);
+  const from = flourishOrigin(sim,attack.kind) ?? throwOrigin(sim,attack);
   if (sim.phase === 3) {
     sim.suspension.v += n === 0 ? 167 : 95;
   }
@@ -261,6 +261,7 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
     sim.projectiles.push({ ...p, motion: attack.kind, age: -560, warningMs: 560 });
   } else if (attack.kind === "orbit" || attack.kind === "skip" || attack.kind === "gust") {
     const p = shot(from.x, from.y, Math.PI, 10);
+    if (attack.kind === "orbit") p.center = to.x;
     sim.projectiles.push({ ...p, motion: attack.kind, age: 0, base: n, startY: from.y });
   } else if (attack.kind === "wave") {
     const h = attack.height;
@@ -317,12 +318,13 @@ export function step(sim: Sim, input: ArcadeInput): void {
   sim.staggerMs = Math.max(0, sim.staggerMs - dt);
   const ride = beforeMove(sim);
   const chase = sim.act < 2;
+  let flat = false;
   if (chase) {
     advanceRoute(sim, dt);
     if (sim.reel) return;
   } else {
     sim.boardingMs = Math.max(0, sim.boardingMs - dt);
-    moveRival(sim);
+    flat = !!moveRival(sim);
     if (sim.phase > 1) {
       const span = a.width - 216;
       const low = sim.ledges[0] ??= { x: 0, y: 0, w: 83 };
@@ -417,9 +419,11 @@ export function step(sim: Sim, input: ArcadeInput): void {
     shot.x += shot.vx * s;
     shot.y += shot.vy * s;
   }
+  // A diving body turns broadside. Lower shots that would hit an
+  // upright torso must pass beneath it until the feet unfold.
   sim.shots = sim.shots.filter((shot) => {
     if (chase) return shot.x < a.width + 8 && !shootCrew(sim, shot.x, shot.y);
-    if (Math.abs(shot.x - targetX) > 30 || Math.abs(shot.y - targetY) > 46)
+    if (Math.abs(shot.x - targetX) > (flat ? 46 : 30) || Math.abs(shot.y - targetY) > (flat ? 15 : 46))
       return shot.x > -10 && shot.x < a.width && shot.y > -10 && shot.y < a.ground + 10;
     if (shot.big && sim.attack.state === "telegraph" && sim.counterStreak < 2) {
       // Stored cards should buy openings without cancelling the entire round.
@@ -492,7 +496,11 @@ export function step(sim: Sim, input: ArcadeInput): void {
     } else if (p.motion === "orbit") {
       const angle = age * 5 + (p.base ?? 0) * Math.PI;
       p.x += Math.cos(angle) * 128 * s;
-      p.y = a.ground - 56 + 43 * Math.sin(angle);
+      // Lock the crest to the hunter's lane at release. Measuring
+      // height by elapsed time put both gears at knee level on a phone.
+      // The horizontal stutter keeps its clock even if the hunter moves.
+      const turn = (p.x - (p.center ?? p.px)) * .034 + (p.base ?? 0) * Math.PI;
+      p.y = a.ground - 56 - 43 * Math.cos(turn);
     }
     if (p.startY !== undefined && age < .36) {
       const t = age / .36;
@@ -592,6 +600,13 @@ function duel(sim: Sim, dt: number) {
       (attack.kind === "aimed" || attack.kind === "wave")) {
     const plant = attack.telegraphMs * (attack.kind === "aimed" ? .39 : .38);
     if (at.ms > plant && at.ms - dt <= plant) sim.events.push("plant");
+  }
+  if (sim.phase < 3 && at.state === "telegraph") {
+    const draw = attack.kind === "skip" ? .42 : attack.kind === "stamp" ? .422
+      : attack.kind === "gust" ? .408 : attack.kind === "orbit" ? .471
+      : attack.kind === "tide" ? .407 : 0;
+    const start = attack.telegraphMs * draw;
+    if (draw && at.ms > start && at.ms-dt <= start) sim.events.push("gather");
   }
   at.ms -= dt;
   if (at.state === "rest" && at.ms <= 0) {

@@ -2,6 +2,14 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · The first blow
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Keep a constant body scale during each signature move, anchor the belt and boots, follow the painted chest and cue the preparation by ear. Generated and packed 80 drawings from the five game rivals. A flat Neptune dive exposes a lower, wider target. The new sounds use the same local instruments as the existing bank. Compared the original Showdown opening to the Arcade take and listened to the mix.
+- At first the repeated stamp fired 15 units above the deck. The rival now moves on the contact tick. The first full test run caught both Saturn gears hitting low on a narrow screen. Tie the crest and trough to the hunter’s lane at each release. The original crew timing test, the new trajectory test, all 190 local tests, type check and build passed. Tested Saturn jump, dash, pause and resume on a simulated touch screen.
+- On Mars Normal, scripted inputs cleared both streets. I played the duel in short runs with pauses. Dodged the first two stamps, countered the slide, got hit by the courier, ducked the dive and reached the machine with one heart. Lost at 3,832. The cuts between inputs skip some music. The separate continuous scripted run finished with two hearts at 17,865. Recorded 5,596 frames in 93.25 seconds in headless Chrome. Two intervals exceeded 23 ms. Physical play and the Cuphead standard are still open.
+
 ## 2026-12-12 · At the visor
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests in “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

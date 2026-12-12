@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-12 · Register each rival’s signature drawings to the belt and floor at a fixed scale so the body keeps its size when a prop extends. Use release position for Saturn’s alternating arcs so the narrow stage still has a high lane and a low lane.
+
 - 2026-12-12 · Join the visor to the chest with a rounded area for loose projectiles and parries. Take the position from the drawn belt and roll, so a falling stamp cannot pass through the face while the brim, scarf and crouching lane stay forgiving.
 
 - 2026-12-12 · Measure the rebound from a landing separately from the path of a moving platform so a passing lift or camera cannot give a free jump. Draw the audience behind the warning ink and leave it out of the score simulation.

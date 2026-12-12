@@ -118,7 +118,7 @@ export class FightScene extends Phaser.Scene {
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
-    for (const sheet of ["gesture","release","acting","crossing"]) {
+    for (const sheet of ["gesture","release","acting","crossing","flourish"]) {
       this.load.spritesheet(sheet, API_BASE + "/api/art/boss/" + boss.bounty + "/" + sheet + ".webp", { frameWidth: 320, frameHeight: 320 });
     }
     this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
@@ -352,7 +352,7 @@ export class FightScene extends Phaser.Scene {
           this.lastSound.set(kind,sim.t);
           if (gap<540) level = Math.max(.32,gap/540);
         }
-        playBlip(kind,world,level,kind==="jump" || kind==="dash" || kind==="rung" || kind==="swish" ? player : 0);
+        playBlip(kind,world,level,kind==="gather" ? .36 : kind==="jump" || kind==="dash" || kind==="rung" || kind==="swish" ? player : 0);
       }
     }
     if (sim.meter !== this.lastMeter) {
@@ -551,7 +551,6 @@ export class FightScene extends Phaser.Scene {
       const fall = down ? curtain(this.overMs,b.y+b.h,a.ground) : null;
       const signal = sim.projectiles.find(p => p.crew && p.age! >= -650 && p.age! < 0);
       const pose = fall ? fall.pose : sim.staggerMs > 0 || (sim.line && sim.phase > 1 && sim.line.ms > 1300) ? 2
-        : move ? move.pose
         : signal && !braced ? (signal.age! < -450 ? 23 : 24)
         : sim.throwMs > 292 ? 1 : sim.throwMs > 204 ? 12 : sim.throwMs > 130 ? 5
         : sim.throwMs > 61 ? 3 : sim.throwMs > 0 ? 13
@@ -585,9 +584,9 @@ export class FightScene extends Phaser.Scene {
       const normal = [126, 155, 125, 124, 131, 139, 135, 118, 131, 131, 119, 133, 149, 112][pose];
       const rest = [123,152,138,165,158][pose - 23];
       const landing = Math.min(1, this.overMs/654);
-      const natural = (normal ?? rest ?? move!.size) * (scale + (wide ? .32 : .07)*landing);
+      const natural = (normal ?? rest) * (scale + (wide ? .32 : .07)*landing);
       const feet = fall?.foot ?? foot;
-      const size = Math.min(natural, (feet - 44) * (pose === 17 && route.frame === 0 ? 1.5 : 1.02));
+      const size = Math.min(natural, (feet - 44) * 1.02);
       const sole = size * (SOLE[route.frame][pose] ?? 4) / 288;
       const recoil = sim.staggerMs > 0 ? 12 * Math.sin(sim.staggerMs * Math.PI / 650)
         : 2.4 * Math.sin(Math.PI * sim.bossFlashMs / 60);
@@ -630,6 +629,20 @@ export class FightScene extends Phaser.Scene {
           this.cel("effects",9,x,y,43+pulse).setTint(0x39162a).setTintMode(Phaser.TintModes.FILL);
           this.cel("effects",9,x,y,39+pulse).setTint(0xfff9dd).setTintMode(Phaser.TintModes.FILL);
           this.cel("effects",9,x,y,33+pulse);
+        }
+      } else if (move && sim.phase < 3) {
+        const { pose, scale, tuck, belt, t } = move;
+        const cx = lerp(b.px,b.x)+42;
+        this.actor("flourish",pose,cx-belt*scale,feet-(152+tuck)*scale,320*scale);
+        // Split the dust on either side of the seal. Neptune's
+        // backwash follows the hand that touches the deck.
+        if (sim.phase === 1 && t >= 0 && t < 185 && (route.frame === 1 || route.frame === 4)) {
+          const u = t/185;
+          const x = cx - (route.frame === 1 ? 82 : 101)*scale;
+          for (const side of [-1,1]) {
+            this.cel("stunts",route.frame === 1 ? 6 : 4,x+side*(24+43*u)*scale,
+              a.ground-(9+17*u)*scale,(31+55*u)*scale).setFlipX(side>0).setAlpha(1-u*u);
+          }
         }
       } else if (acting !== undefined) {
         const ink = actorScale(sim);

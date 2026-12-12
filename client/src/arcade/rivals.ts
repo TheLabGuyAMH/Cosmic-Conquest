@@ -1,77 +1,113 @@
 import { followTorso } from "./gesture";
 import { suspension } from "./cockpit";
 import { advanceCrossing, bracing, homeMark, trackPass } from "./crossing";
-import { ARCADE_HERO, routeFor } from "@shared/arcade";
+import { ARCADE_HERO, ARCADE_STEP_MS, routeFor } from "@shared/arcade";
 import type { Sim } from "./sim";
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const ease = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 const arc = (x: number) => 4 * clamp(x) * (1 - clamp(x));
 
+// First millisecond of each drawing relative to release. Fast sweeps
+// use short exposures, while the load and the impact have time to read.
+const beats = [
+  [-1000,-852,-719,-625,-517,-417,-277,-173,-78,0,61,115,164,212,275,331],
+  [-1000,-860,-730,-628,-511,-422,-345,-260,-102,0,74,136,189,244,296,344],
+  [-1000,-875,-759,-645,-520,-408,-271,-154,-80,0,72,127,184,231,283,337],
+  [-1000,-842,-704,-582,-471,-388,-299,-200,-81,0,59,117,172,231,283,339],
+  [-1000,-871,-755,-620,-562,-486,-407,-314,-230,-156,-88,0,99,178,259,327],
+];
+// Rib position relative to the belt line and the floor in the 320px
+// drawings. The diver rotates around her centre of mass in mid-air.
+// Her toes rise by 120 source pixels as she levels off.
+const chest = [
+  [[-20,148],[-9,156],[-13,150],[-27,121],[-29,136],[-20,148],[-16,153],[-31,141],[-22,157],[-7,141],[18,146],[2,149],[-22,157],[2,168],[-14,161],[-5,167]],
+  [[4,154],[4,152],[-13,129],[-5,102],[2,110],[4,156],[0,146],[-2,116],[14,148],[-14,112],[-9,101],[7,142],[-7,165],[0,171],[-4,162],[0,171]],
+  [[0,160],[2,161],[-7,158],[-18,159],[-7,159],[-18,160],[-14,161],[13,171],[-4,154],[7,150],[-4,147],[5,149],[-2,156],[-11,166],[-5,163],[-2,172]],
+  [[2,145],[-4,146],[-2,145],[7,146],[-7,120],[4,124],[-7,124],[-14,120],[-20,123],[-11,102],[-9,98],[-16,104],[-9,128],[-25,108],[-9,128],[0,139]],
+  [[-4,164],[-11,144],[0,144],[-22,135],[-29,125],[-27,123],[-24,134],[0,114],[-25,146],[-34,23],[-27,158],[-22,119],[-29,141],[-14,144],[-4,164],[-7,170]],
+];
+function flourishScale(sim: Sim) {
+  return sim.phase === 1 ? (sim.arena.width > 400 ? .77 : .57) :
+    (sim.arena.width > 400 ? .51 : .55);
+}
+
+// Palm or pan centre on the release drawing. The stamp falls
+// from above and the diver sends a spout up from below the stage.
+export function flourishOrigin(sim: Sim, kind: string) {
+  if (sim.phase === 3) return;
+  const grip = kind === "skip" ? [-131,142] : kind === "orbit" ? [-119,146]
+    : kind === "gust" ? [-119,174] : undefined;
+  if (!grip) return;
+  const scale = flourishScale(sim);
+  const b = sim.arena.boss;
+  return {x:b.x+42+scale*grip[0], y:b.y+b.h-scale*grip[1]};
+}
+
 // Time is relative to contact. A negative time is the wind-up, zero is
 // release, and the last part is recovery. A counter cancels the entire move.
-export function signature(sim: Sim) {
+export function signature(sim: Sim, ahead = 0) {
   const a = sim.attack;
   if (sim.staggerMs || sim.over || (a.state === "rest" && !sim.throwMs)) return;
   const list = sim.boss.phases[sim.phase - 1].attacks;
   const attack = list[(a.index - Number(a.state === "rest")) % list.length];
   if (!attack) return;
-  // A repeated throw has a shorter recovery. Advance to the next wind-up
-  // only once the planted frame has held, even in the fast third round.
-  const elapsed = 380 - sim.throwMs;
-  const repeating = a.state === "attack" && a.fired > 0;
-  const interval = a.nextMs + elapsed;
-  const recovery = Math.min(350,interval * .42);
-  // Let the second leap begin at ground level even when the gap between
-  // stamps is shorter than a full follow-through and take-off.
-  const t = a.state === "telegraph" ? -a.ms
-    : a.state === "attack" && !a.fired ? -1
-    : !repeating ? elapsed
-    : elapsed < recovery ? 380 * elapsed / recovery
-    : -Math.max(1, a.nextMs * Math.max(1, 430 / (interval - recovery)));
-
-  // Pairs are the atlas frame and the side of its square in scene units.
-  // Cropped poses have different extents. Keep the head and hips on model
-  // while the glove, cape or legs move beyond the normal silhouette.
-  const strike = (cel: [number,number], reach: number, lift: number) =>
-    ({ pose: cel[0], size: cel[1], reach, lift, t });
+  if (!("intervalMs" in attack) ||
+      !(attack.kind === "skip" || attack.kind === "stamp" || attack.kind === "gust" ||
+        attack.kind === "orbit" || attack.kind === "tide")) return;
+  const world = routeFor(sim.boss.bounty).frame;
+  // A repeat goes from the impact through recovery and straight back
+  // to the loaded pose. Measure it from the next release, even after
+  // the 380 ms throw timer has expired.
+  const repeat = a.state === "attack" && a.fired > 0;
+  const interval = attack.intervalMs;
+  const windup = Math.min(interval * .64, 495);
+  const next = Math.max(0,a.nextMs-ahead);
+  const t = a.state === "telegraph" ? -Math.max(.01,a.ms-ahead) * 1000 / attack.telegraphMs
+    : a.state === "attack" && !a.fired ? (ahead ? 0 : -1)
+    : !repeat ? 380 - sim.throwMs
+    : !next || sim.throwMs === 380 ? 0
+    : next > windup ? 380 * (interval - next) / (interval - windup)
+    : -495 * next / windup;
+  let pose = 15;
+  while (pose > 0 && t < beats[world][pose]) pose--;
+  const scale = flourishScale(sim);
+  const [dx,dy] = chest[world][pose];
+  const tuck = world === 4 && pose === 9 ? 120 : 0;
+  const belt = world === 0 && pose === 9 ? 9 : world === 2 && pose === 10 ? 6 : 0;
+  // Advance from the planted foot only during the push, then stay
+  // where the landing took us. The second stride has less room.
+  const prior = a.state === "rest" ? attack.count-1 : a.fired - Number(repeat && t >= 0 && next > 0);
+  const push = (start: number, end: number) =>
+    (prior ? 1 : 0) + (prior ? .42 : 1) * ease((t-start)/(end-start));
+  // Stay inside the vertical travel budget on the shorter return
+  // jump. Never carry any of that flight into the contact drawing.
+  const jump = (ms: number, height: number) => {
+    const duration = ms * (repeat ? windup / 495 : 1);
+    return Math.min(height, duration * .16) * Math.sin(Math.PI * clamp(-t/ms));
+  };
+  let reach: number, lift = 0;
   switch (attack.kind) {
-    case "skip": {
-      const swing = ease((t + 210) / 255) * (1 - ease((t - 145) / 235));
-      return strike(t < -835 ? [18,110] : t < -690 ? [14,119] : t < -515 ? [19,124]
-        : t < -260 ? [15,139] : t < -92 ? [16,133] : t < 0 ? [20,158]
-        : t < 117 ? [17,187] : t < 227 ? [21,139] : [22,126],
-        8 + 78 * swing, 29 * arc((t + 230) / 300));
-    }
-    case "stamp": {
-      const rise = arc((t + 430) / 430);
-      return strike(t < -846 ? [18,116] : t < -700 ? [14,107] : t < -548 ? [19,117]
-        : t < -430 ? [15,135] : t < -152 ? [16,103] : t < 0 ? [20,113]
-        : t < 131 ? [17,134] : t < 269 ? [21,118] : [22,121],
-        25 + 51 * ease((t + 430) / 430) * (1-ease((t-100)/280)), 72 * rise);
-    }
-    case "gust": {
-      const gust = ease((t + 510) / 650);
-      return strike(t < -823 ? [18,121] : t < -695 ? [14,125] : t < -560 ? [19,128]
-        : t < -384 ? [15,128] : t < -116 ? [16,115] : t < 0 ? [20,132]
-        : t < 110 ? [17,153] : t < 215 ? [21,129] : [22,126],
-        78 - 73 * gust, 44 * arc((t + 480) / 800));
-    }
-    case "orbit": {
-      const dash = ease((t + 150) / 215) * (1 - ease((t - 80) / 265));
-      return strike(t < -858 ? [18,120] : t < -703 ? [14,121] : t < -572 ? [19,123]
-        : t < -380 ? [15,121] : t < -190 ? [16,120] : t < 0 ? [20,126]
-        : t < 109 ? [17,144] : t < 221 ? [21,141] : [22,120],
-        14 + 114 * dash, 9 * Math.sin(Math.PI * dash));
-    }
-    case "tide": {
-      const jump = (t + 435) / 555;
-      return strike(t < -815 ? [18,143] : t < -675 ? [14,145] : t < -463 ? [15,100]
-        : t < -340 ? [19,116] : t < -145 ? [16,86] : t < 0 ? [20,135]
-        : t < 134 ? [17,174] : t < 252 ? [21,128] : [22,109],
-        5 + 94 * ease(jump), 95 * arc(jump));
-    }
+    case "skip":
+      reach = 51 * push(-388,-77);
+      break;
+    case "stamp":
+      reach = 54 * push(-405,0);
+      lift = jump(405,64);
+      break;
+    case "gust":
+      reach = -42 * push(-395,-45);
+      break;
+    case "orbit":
+      reach = 87 * push(-182,83);
+      lift = 11 * arc((t+182)/265);
+      break;
+    case "tide":
+      reach = 76 * push(-419,0);
+      lift = jump(419,67);
+      break;
   }
+  return { pose, t, reach, lift, scale, belt, tuck, lean:dx*scale, height:(dy+tuck)*scale };
 }
 
 // Carry the rider off the machine on a ballistic arc, then a smaller
@@ -98,8 +134,12 @@ export function moveRival(sim: Sim) {
   const style = routeFor(sim.boss.bounty).frame;
   const wide = arena.width > 400;
   const home = homeMark(arena.width);
-  const move = signature(sim);
-  if (!trackPass(sim)) followTorso(sim, move?.pose === 17 || move?.pose === 14);
+  // duel() advances the attack clock after movement. Project the
+  // next pose here so the impact, aim and ink share a single tick.
+  const move = signature(sim, ARCADE_STEP_MS);
+  if (!trackPass(sim)) followTorso(sim, phase < 3 ? move : undefined);
+  if (move && phase === 1) b.plantX ??= b.x;
+  else b.plantX = undefined;
   const rhythm = t / [465, 360, 750, 270, 595][style];
   let stride = (1 + Math.sin(rhythm)) / 2;
   if (style === 1) stride = ease((stride - .26) * 2);
@@ -107,8 +147,8 @@ export function moveRival(sim: Sim) {
   const reach = ready ? 0 : move?.reach ?? [68, 78, 84, 93, 75][style] * stride;
   // On phones there is less ground to give up. No opponent can push a
   // stationary hunter into a hazard by walking through them.
-  const advance = Math.max(hero.x + ARCADE_HERO.width + 26, home - reach * (wide ? 1 : .44));
-  const limit = move ? [5, 4, 3, 12, 6][style] : [2, 3.5, 1.85, 4.5, 2.3][style];
+  const advance = Math.max(hero.x + ARCADE_HERO.width + 26, Math.min(home, (b.plantX ?? home) - reach * (wide ? 1 : .44)));
+  const limit = move ? [5, 5, 4, 12, 7][style] : [2, 3.5, 1.85, 4.5, 2.3][style];
   const active = ready || move || (sim.attack.state === "rest" && !sim.staggerMs && !sim.throwMs);
   // Take up speed over several ticks and brake before reversing. The
   // last few pixels stop at the hunter even during a full-speed rush.
@@ -134,4 +174,5 @@ export function moveRival(sim: Sim) {
     : mounted * (1 - (1 - boarding)**3) + 10 * arc(boarding);
   const y = arena.ground - b.h - lift + (phase === 3 ? suspension(sim) : 0);
   b.y += Math.max(-9, Math.min(9, y - b.y));
+  return phase < 3 && !!move?.tuck;
 }

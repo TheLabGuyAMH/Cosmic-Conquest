@@ -356,13 +356,22 @@ each get one page. The server checks case completion before serving the strip.
 Captions remain live text, and upright screens move the title above the picture.
 
 The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
-can supply each unlocked rival’s 40 movement and signature drawings, 32 throw, recovery
+can supply each unlocked rival’s movement drawings, 32 throw, recovery
 and counter poses, 12 upper-body poses with four separate leg parts,
 vehicle and 16 cockpit poses. The 4 × 4 `gesture.webp` and `release.webp`
 sheets share a baseline. A repeated pitch runs through the interval between
 throws, with the elbow leading the hand and the next pitch loading during
 recovery. The hunter tracks the ribs in both directions. A duck can evade
 an ordinary shot in flight.
+
+Each rival’s 4 × 4 `flourish.webp` has 16 drawings for the signature
+move. Keep the same scale while a prop reaches beyond the body. The belt
+marks the stance, the sole sits at row 312 and the hunter tracks the chest.
+During the flat part of the Neptune dive, the target spreads sideways and
+the legs lift clear of low shots. A leap ends at contact even when the next
+stamp comes sooner. On Saturn each gear remembers the hunter’s position at
+release. The first crests above that spot and the second crosses it low.
+A hunter who moves still has to read the gear’s arc.
 
 Between attacks the rival sidesteps. A planted shoe stays on the street
 as the hips move past it. The other foot steps toward a point ahead of
@@ -420,7 +429,8 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 102 effects, including five local cues for a spring jump. A burst begins with a strong report and
+That script also makes 107 effects. Listen for the five different spring jumps
+and the moment each rival pulls back ahead of a throw. A burst begins with a strong report and
 alternates between two lighter sounds. The first, second and third rounds have
 a cloth thud, a metal clang and a glass chime. Listen for the slight shift
 between left and right as the hunter runs. The runners have five different impacts.
