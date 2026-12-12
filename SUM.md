@@ -14,7 +14,8 @@ Newest first. Owner's words are quoted exactly.
 ### Release check
 
 - Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit d64d5cf9650579f6355130f8f2a368737754a3da in TheLabGuyAMH/Cosmic-Conquest against 58ef04b807db943136e5cb14f3af71fe083fc529. **In Spec** for this release with no regressions found and **Out Of Spec** for the full Cuphead benchmark. The reviewer examined the change, logged build and test results, screenshots and capture logs, and ran 57 checks in seven suites. The reviewer did not play or listen to the recordings.
-- I checked the two screenshots the reviewer queried. The earlier 11:48 image shows the text over the hunter and the later 11:53 image shows the new position beside the cards. The double knock precedes release by about 180 ms. Impact depends on distance. Only targeted strikes get this sound so a shower of drops does not cover up the music. No code changes followed the review.
+- I checked the two screenshots the reviewer queried. The earlier 11:48 image shows the text over the hunter and the later 11:53 image shows the new position beside the cards. The double knock precedes release by about 180 ms. Impact depends on distance. Only targeted strikes get this sound so a shower of drops does not cover up the music. The review requested no change to gameplay.
+- [GitHub run 49006898378](https://github.com/TheLabGuyAMH/Cosmic-Conquest/actions/runs/49006898378) exposed a timing problem in the score test. The test backdated two wins from a running clock, so an 11 ms difference in processing time could make the Easy score 7,199 instead of 7,200. I reproduced it with scoreRun, then held Date.now fixed only during this test. The focused test passed with the original assertions. The scoring formula, gameplay and live clock did not change.
 
 ## 2026-12-12 · Dash, impact and the five episode stories
 

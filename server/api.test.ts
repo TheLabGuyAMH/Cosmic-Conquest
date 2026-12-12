@@ -2882,7 +2882,11 @@ test("arcade: a boss's name and fighting style stay on the server until its case
   assert.equal((await post("/api/arcade/runs", { bounty: "heart-of-luna", mode: "hard" }, cookie)).status, 400);
 });
 
-test("arcade: the server scores a run once, refuses one that can't add up, and the board keeps each hunter's best", async () => {
+test("arcade: the server scores a run once, refuses one that can't add up, and the board keeps each hunter's best", async (t) => {
+  // Both 100-second wins must run for exactly the same time. Counting
+  // the HTTP round trip changes the time bonus on a busy test runner.
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now);
   const report = (r: Partial<{ defeated: boolean; hitsTaken: number; parries: number; shotsHit: number; specials: number; phase: number }>) => ({
     defeated: false, hitsTaken: 3, parries: 0, shotsHit: 0, specials: 0, phase: 1, ...r,
   });
