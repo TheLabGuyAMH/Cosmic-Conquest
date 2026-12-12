@@ -6,7 +6,8 @@ import type { ArcadeInput } from "./sim";
 export interface Controls {
   left: boolean;
   right: boolean;
-  // Held keys (the pad's stick sets left/right directly)
+  // Keep controller, keyboard and touch holds independent.
+  pad: { axis: number; jump: boolean; drop: boolean };
   keys: { left: boolean; right: boolean; drop: boolean };
   drop: boolean;
   jumpHeld: boolean;
@@ -21,6 +22,7 @@ export function createControls(): Controls {
   return {
     left: false,
     right: false,
+    pad: { axis: 0, jump: false, drop: false },
     keys: { left: false, right: false, drop: false },
     drop: false,
     jumpHeld: false,
@@ -34,13 +36,15 @@ export function createControls(): Controls {
 
 // The input for one step; presses are used up by it.
 export function takeInput(c: Controls): ArcadeInput {
+  const manual = c.left || c.right || c.keys.left || c.keys.right;
   const input: ArcadeInput = {
+    axis: manual ? undefined : c.pad.axis,
     left: c.left || c.keys.left,
     right: c.right || c.keys.right,
     fire: c.autoFire,
     jump: c.jump,
-    jumpHeld: c.jumpHeld,
-    drop: c.drop || c.keys.drop,
+    jumpHeld: c.jumpHeld || c.pad.jump,
+    drop: c.drop || c.keys.drop || c.pad.drop,
     dash: c.dash,
     special: c.special,
   };
@@ -49,6 +53,8 @@ export function takeInput(c: Controls): ArcadeInput {
 }
 
 export function releaseAll(c: Controls) {
+  c.pad.axis = 0;
+  c.pad.jump = c.pad.drop = false;
   c.drop = c.keys.drop = c.jumpHeld = false;
   c.left = c.right = c.keys.left = c.keys.right = false;
   c.jump = c.dash = c.special = false;

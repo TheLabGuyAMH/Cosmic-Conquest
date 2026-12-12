@@ -16,6 +16,7 @@ import { REEL_MS, ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type A
 export interface ArcadeInput {
   left: boolean;
   right: boolean;
+  axis?: number;
   fire: boolean;
   // Presses since the last step (a tap between frames still counts)
   jump: boolean;
@@ -87,10 +88,10 @@ export interface Sim {
     vx: number; vy: number;
     coyoteMs: number; jumpBufferMs: number; landMs: number; airMs: number;
     spinSpeed: number; brakeMs: number; duckMs: number; guardMs: number; parryMs: number;
-    recoilMs: number; variableJump: boolean; stride: number;
+    recoilMs: number; variableJump: boolean; stride: number; stepTravel: number;
     grounded: boolean;
     facing: 1 | -1;
-    dashMs: number; dashCooldown: number; dashDir: 1 | -1;
+    dashMs: number; dashCooldown: number; dashDir: 1 | -1; queuedDash: -1 | 0 | 1;
     hurtMs: number;
     fireCooldown: number;
     hp: number;
@@ -115,7 +116,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -141,7 +142,7 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
     mode,
     boss,
     rng: seeded(seed),
-    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, spinSpeed: 0, brakeMs: 0, duckMs: 0, guardMs: 0, parryMs: 0, recoilMs: 0, variableJump: false, stride: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
+    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, spinSpeed: 0, brakeMs: 0, duckMs: 0, guardMs: 0, parryMs: 0, recoilMs: 0, variableJump: false, stride: 0, stepTravel: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, queuedDash: 0, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
     bossHp: hp,
     bossMaxHp: hp,
     bossFlashMs: 0,
@@ -480,6 +481,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       h.variableJump = false;
       h.hp -= 1;
       sim.stats.hitsTaken++;
+      h.queuedDash = 0;
       h.hurtMs = ARCADE_HERO.hurtMs;
       sim.hitStopMs = 70;
       sim.shakeMs = 220;

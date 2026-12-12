@@ -41,5 +41,7 @@
   "windup1": 39,
   "windup2": 40,
   "windup3": 41,
-  "windup4": 42
+  "windup4": 42,
+  "heel": 43,
+  "rung": 44
 }

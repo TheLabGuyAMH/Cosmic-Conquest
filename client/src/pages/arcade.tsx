@@ -1,3 +1,5 @@
+import { useGamepad } from "@/arcade/useGamepad";
+import { drivePad } from "@/arcade/gamepad";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -59,6 +61,7 @@ export default function Arcade() {
   const [act, setAct] = useState(0);
   useMusic(view.kind === "fight" && act === 2 ? "encore-draw" : view.kind === "card" ? "encore-preview" : SERIAL_THEMES[routeFor(view.boss.bounty).frame]);
   const [mode, setModeState] = useState<ArcadeMode>(readMode);
+  const [selected, select] = useState<string>();
   const [board, setBoard] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -134,6 +137,35 @@ export default function Arcade() {
     }
   }, []);
 
+  const { data: chart } = useQuery<{ bosses: ArcadeBossSummary[] }>({ queryKey: BOSSES_KEY, enabled: false });
+  const controller = useGamepad(key => {
+    if (board) {
+      if (key.back || key.confirm) setBoard(null);
+      return;
+    }
+    if (busy) return;
+    const ports = chart?.bosses ?? [];
+    if (view.kind === "card") {
+      const current = ports.find(b => b.bounty === selected) ?? ports.find(b => b.unlocked) ?? ports[0];
+      if (!current) return;
+      if (key.next || key.previous) {
+        const i = (ports.indexOf(current) + (key.next ? 1 : -1) + ports.length) % ports.length;
+        select(ports[i].bounty);
+      } else if (key.confirm && current.unlocked) void pick(current.bounty);
+      else if (key.card && current.unlocked) setBoard(current.bounty);
+    } else if (view.kind === "intro") {
+      if (key.back) toCard();
+      else if (key.next || key.previous) setMode(mode === "normal" ? "easy" : "normal");
+      else if (key.confirm || key.start) void start(view.boss);
+    } else if (view.kind === "result") {
+      const next = ports.slice(routeFor(view.boss.bounty).frame + 1).find(b => b.unlocked);
+      if (key.back) toCard();
+      else if (key.card) setBoard(view.boss.bounty);
+      else if (key.confirm && view.result && view.report.defeated && next) void pick(next.bounty);
+      else if (key.start && (view.result || view.error)) void start(view.boss);
+    }
+  }, undefined, view.kind !== "fight");
+
   if (view.kind === "fight") {
     return <Fight act={act} onAct={setAct} key={view.run.id} view={view} onOver={(r) => finish(view.boss, view.run, view.mode, r)} onLeave={toCard} />;
   }
@@ -145,7 +177,7 @@ export default function Arcade() {
         <BackButton />
       </header>
       {view.kind === "card" && (
-        <FightCard mode={mode} onMode={setMode} onPick={pick} onBoard={setBoard} busy={busy} problem={problem} />
+        <FightCard selected={selected} select={select} mode={mode} onMode={setMode} onPick={pick} onBoard={setBoard} busy={busy} problem={problem} />
       )}
       {view.kind === "intro" && (
         <Intro boss={view.boss} mode={mode} onMode={setMode} onStart={() => start(view.boss)} onBack={toCard} busy={busy !== null} problem={problem} />
@@ -161,6 +193,10 @@ export default function Arcade() {
           problem={problem}
         />
       )}
+      {controller && <p className="arcade-keys">{
+        board ? "Right button to close" : view.kind === "card" ? "D-pad to select · Bottom button to play · Left button for scores"
+        : view.kind === "intro" ? "D-pad for difficulty · Start to fight · Right button for map"
+        : (view.report.defeated ? "Bottom button for next unlocked episode · " : "") + "Start to retry · Right button for map"}</p>}
       {board && <BoardSheet bounty={board} onClose={() => setBoard(null)} />}
     </div>
   );
@@ -169,13 +205,15 @@ export default function Arcade() {
 // --- The fight card: every bout, in contract order ------------------------------------
 
 function FightCard({
-  mode,
+  selected, select, mode,
   onMode,
   onPick,
   onBoard,
   busy,
   problem,
 }: {
+  selected?: string;
+  select: (id: string) => void;
   mode: ArcadeMode;
   onMode: (m: ArcadeMode) => void;
   onPick: (bounty: string) => void;
@@ -185,7 +223,6 @@ function FightCard({
 }) {
   const { data, isPending, isError, refetch } = useQuery<{ bosses: ArcadeBossSummary[] }>({ queryKey: BOSSES_KEY });
   const bosses = data?.bosses ?? [];
-  const [selected, select] = useState<string>();
   const current = bosses.find(b => b.bounty === selected) ?? bosses.find(b => b.unlocked) ?? bosses[0];
   const route = current && routeFor(current.bounty);
   const points = [[19,67], [23,28], [50,49], [73,22], [79,69]];
@@ -363,6 +400,16 @@ function Fight({
   }, [controls]);
 
   useEffect(() => listenToKeyboard(controls, { pause: () => pause(!controls.paused), fireToggled: setAutoFire }), [controls, pause]);
+  const controller = useGamepad((key, held) => {
+    if (lost) return;
+    if (key.start || (paused && key.confirm)) pause(!controls.paused);
+    else if (paused) {
+      if (key.back) onLeave();
+    } else {
+      drivePad(controls,held,key);
+      if (key.toggle) setAutoFire(controls.autoFire);
+    }
+  }, () => pause(true));
   // A locked phone or a switched app pauses the fight
   useEffect(() => {
     const onHide = () => document.visibilityState === "hidden" && pause(true);
@@ -422,11 +469,14 @@ function Fight({
               Leave the fight
             </button>
             <SoundSwitch />
+            {controller && <p className="arcade-keys">Start to resume · Right button to leave</p>}
           </div>
         )}
       </div>
       {touch ? (
         <Pad controls={controls} cards={act === 2 ? cards : 0} autoFire={autoFire} onAutoFire={setAutoFire} />
+      ) : controller ? (
+        <p className="arcade-keys">Stick to run · Down to duck · Bottom button jumps · Right dashes · Left plays a card ({cards}) · Top toggles fire ({autoFire ? "on" : "off"}) · Start pauses</p>
       ) : (
         <p className="arcade-keys">
           <kbd>←</kbd> <kbd>→</kbd> run, <kbd>↓</kbd> duck/drop, <kbd>Z</kbd> jump, <kbd>X</kbd> dash, <kbd>V</kbd> card ({cards}), <kbd>C</kbd> fire{" "}

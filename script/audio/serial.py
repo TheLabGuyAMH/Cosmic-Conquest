@@ -171,6 +171,11 @@ def foley():
                     +.44*strike(224,.048,.264,72)),
         "windup4": (brush(75,1100,.105,0,.027)+.38*strike(92,.077,.032,42)
                     +sum(.46*strike(425+i*182,.031,.057*i,-254) for i in range(5))),
+        # A dry sole on the road, a short metal ring on a lift.
+        "heel": (.67*wood(118)+.25*wood(248,.028)+brush(110,870,.039)
+                 +.47*brush(1600,4500,.019,.01)),
+        "rung": (.66*wood(163)+.24*bell(802,.046)+.13*bell(1480,.028)
+                 +brush(290,2800,.035,.008)),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0

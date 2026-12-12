@@ -1,3 +1,4 @@
+import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
 import { crossingPose, aimSide, leadingEdge } from "./crossing";
 import { signature, curtain } from "./rivals";
@@ -92,7 +93,7 @@ export class FightScene extends Phaser.Scene {
     this.load.on("loaderror", () => { this.broken = true; });
     const locations = bountyById(boss.bounty)!.locations!;
     [...locations.map(l => l.image), boss.scene].forEach((src, i) => this.load.image("set" + i, src));
-    for (const [name, frameWidth] of [["tumble", 192], ["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["aim", 192], ["crew", 152], ["stride", 168], ["effects", 96]] as const) {
+    for (const [name, frameWidth] of [["tumble", 192], ["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["braced", 256], ["crew", 152], ["runner", 256], ["effects", 96]] as const) {
       this.load.spritesheet(name, "./game/serial/" + name + ".webp", { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
@@ -285,7 +286,7 @@ export class FightScene extends Phaser.Scene {
 
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false) {
-    const hunter = key === "tumble" || key === "guard" || key === "flight" || key === "stride" || key === "hunter" || key === "aim";
+    const hunter = key === "tumble" || key === "guard" || key === "flight" || key === "hunter";
     const crew = key === "crew" || key === "follies";
     const edge = hunter ? 1.25 : crew ? 1.6 : 1.15;
     if (hunter || crew) {
@@ -638,8 +639,7 @@ export class FightScene extends Phaser.Scene {
     const finish = sim.over ? finishMotion(sim,this.overMs) : undefined;
     const x = finish?.x ?? lerp(h.px,h.x) + ARCADE_HERO.width/2;
     const feet = finish?.feet ?? lerp(h.py,h.y) + ARCADE_HERO.height;
-    const art = hunterFrame(sim, h.fireCooldown > 0, finish);
-    const stride = art.key === "stride";
+    const art = hunterFrame(sim, h.fireCooldown > 0, finish, alpha);
     const dash = !finish && h.dashMs > 0;
     const land = finish ? (finish.contact < 0 ? 0 : Math.max(0,95-finish.contact)) : h.landMs;
     const radius = Math.max(12,38-(a.ground-feet)*.12);
@@ -648,8 +648,8 @@ export class FightScene extends Phaser.Scene {
       const u = 1-h.brakeMs/88;
       this.cel("stunts",6,x-h.facing*(22+17*u),feet-7,39+9*u).setAlpha(1-u);
     }
-    if (stride || land > 0) {
-      const gait = land > 0 ? 1-land/95 : (h.stride%43)/43;
+    if (land > 0) {
+      const gait = 1-land/95;
       this.cel("stunts",6,x-12-18*gait,feet-7,41+16*gait).setAlpha(.88*(1-gait));
     }
     if (h.parryMs && !finish) {
@@ -668,18 +668,38 @@ export class FightScene extends Phaser.Scene {
       this.cel("stunts",8,x-sign*44,feet-20,48).setFlipX(sign<0);
     }
     const facing = dash ? h.dashDir : aimSide(sim);
-    const hero = this.actor(art.key,art.frame,x,feet-art.sole,art.size,facing<0);
-    if (this.opts.suit.color === "#b9bec4") {
-      // Cool the suit against the sepia streets. Overlay preserves ink
-      // blacks, the bright metal and the red scarf at the same time.
-      hero.setTint(0x429fea).setTintMode(Phaser.TintModes.OVERLAY);
-    } else hero.setTint(color(this.opts.suit.color)).setTintMode(Phaser.TintModes.OVERLAY);
-    if (!finish && h.hurtMs>0 && Math.floor(h.hurtMs/90)%2) hero.setAlpha(.5);
+    const tint = this.opts.suit.color === "#b9bec4" ? 0x429fea : color(this.opts.suit.color);
+    const opacity = !finish && h.hurtMs>0 && Math.floor(h.hurtMs/90)%2 ? .5 : 1;
+    if (art.articulated) {
+      this.drawHunter(hunterParts(art),x,feet,facing,tint,opacity);
+    } else {
+      this.actor(art.key,art.frame,x,feet-art.sole,art.size,facing<0)
+        .setTint(tint).setTintMode(Phaser.TintModes.OVERLAY).setAlpha(opacity);
+    }
     if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && !h.parryMs && !dash && !sim.over) {
       this.cel("effects",5,x+facing*art.handX,feet-art.handY,17);
     }
     this.hideSpare();
     this.drawHud(a);
+  }
+
+  // Draw the border around the complete silhouette, never between joints.
+  private drawHunter(parts: Piece[], x: number, feet: number, side: number, tint: number, opacity: number) {
+    const paint = (part: Piece, dx: number, dy: number) =>
+      this.cel(part.sheet,part.frame,x+side*part.x+dx,feet+part.y+dy,part.size)
+        .setFlipX(side<0).setRotation(side*part.angle);
+    for (const [ink,offset] of [[0x101121,2.9],[0xfff7cf,1.3]]) {
+      for (const p of parts) {
+        for (const [dx,dy] of [[-offset,0],[offset,0],[0,-offset],[0,offset]]) {
+          paint(p,dx,dy).setTint(ink).setTintMode(Phaser.TintModes.FILL);
+        }
+      }
+    }
+    for (const p of parts) {
+      const cel = paint(p,0,0).setAlpha(opacity);
+      if (p.far) cel.setTint(0x9995a5);
+      else cel.setTint(tint).setTintMode(Phaser.TintModes.OVERLAY);
+    }
   }
 
   // Wheel centres come from the painted hubs. A brass bolt and a rim glint

@@ -273,6 +273,22 @@ returning crew member. A second tap near that crew member sends them back throug
 the next volley, clearing ordinary shots along their path. It leaves the machinery intact.
 A press during the brief pause on impact takes effect as soon as movement resumes.
 A jump pressed just before landing or just after stepping off an edge still works.
+A dash tap in the last four ticks of recovery keeps its direction. Taking a hit,
+dropping through a lift or parrying cancels the pending dash.
+
+The hunter’s boots follow the distance covered relative to the street or lift.
+The knees bend as the hips move. The planted boot stays put through the first 38
+pixels of each 56-pixel step on a wide screen. The other boot swings through.
+The two new sheets supply 12 running poses and 16 standing poses from the waist up.
+The shot starts at the hand in the selected drawing. The scarf moves at rest.
+
+Standard gamepads work in the Arcade reel, route map, introduction and fight.
+Use the directional pad to choose an episode or change difficulty on the fight card.
+The bottom face button advances the story, selects a case or jumps. The right
+button dashes, the left spends a card and the top switches automatic fire.
+Use the left stick to vary pace, press down to duck or drop, and use Start to pause
+or resume. Disconnecting pauses the fight. At the result, Start retries, the right
+button returns to the map and the bottom advances after a win if another case is open.
 Regular shots commit at launch. Only the card homes in. The second stretch on Normal
 adds dives from the upper lane. Machine attacks on Normal also send a volley
 overhead with a low escape route and a pink shot to parry. The height of a jump
@@ -297,7 +313,7 @@ Arcade reuses the voice cast and makes eight arrangements from existing Suno tak
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also packs 43 effects, including a separate warning for each vehicle before a final-round attack,
+That script also packs 45 effects, including separate sounds for boots on the street and on metal lifts,
 into one bank and regenerates its index. Web Audio plays them and the five crews' wordless
 calls. All respect the sound toggle.
 

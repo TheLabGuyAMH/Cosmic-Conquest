@@ -1,3 +1,4 @@
+import { runningPose, standingPose } from "./stride";
 import { ARCADE_HERO } from "@shared/arcade";
 import type { Sim } from "./sim";
 
@@ -30,11 +31,11 @@ const tumble = [
 
 // Anchors measured on the drawings. Both the shot and the flash use the
 // outstretched hand, and the boots meet the same surface as the simulation.
-export function hunterFrame(sim: Sim, firing: boolean, finish?: ReturnType<typeof finishMotion>) {
+export function hunterFrame(sim: Sim, firing: boolean, finish?: ReturnType<typeof finishMotion>, alpha = 1) {
   const h = sim.hero;
   const scale = sim.arena.width > 400 ? 1.38 : 1.30;
   const pose = (key: string, frame: number, size: number, sole: number, handX: number, handY: number) =>
-    ({ key, frame, size: size*scale, sole: sole*scale, handX: handX*scale, handY: handY*scale });
+    ({ articulated: false as const, key, frame, size: size*scale, sole: sole*scale, handX: handX*scale, handY: handY*scale });
   const roll = (i: number) => {
     const [size,x,y] = tumble[i];
     return pose("tumble",i,size,size*92/192,x,y);
@@ -71,18 +72,6 @@ export function hunterFrame(sim: Sim, firing: boolean, finish?: ReturnType<typeo
   }
   if (h.landMs > 0) return roll(h.landMs > 66 ? 13 : h.landMs > 31 ? 14 : 15);
   if (h.brakeMs > 0) return roll(h.brakeMs > 40 ? 13 : 0);
-  if ((sim.act < 2 && h.y + ARCADE_HERO.height > sim.arena.ground-2) || Math.abs(h.vx) > 10) {
-    const frame = Math.floor(h.stride/11)%8;
-    const contact = [157,155,158,148,152,156,157,158][frame] / 168 - .5;
-    return pose("stride",frame,75,75*contact,30,46);
-  }
-  if (firing) {
-    // Hold the aim through each shot. A raised target lifts the arm.
-    // The recovery drawing follows the round leaving the hand.
-    const raised = sim.act === 2 && sim.arena.boss.y + 27 < h.y + ARCADE_HERO.height - 83;
-    const recovering = h.fireCooldown > 30 && h.fireCooldown < 90;
-    const frame = raised ? (recovering ? 2 : 6) : (recovering ? 3 : 4);
-    return pose("aim",frame,72,35,29,[56,50,56,48,46,45,52,54][frame]);
-  }
-  return pose("hunter",0,68,33,28,51);
+  if (Math.abs(h.stepTravel) > .01) return runningPose(sim, alpha);
+  return standingPose(sim, firing);
 }

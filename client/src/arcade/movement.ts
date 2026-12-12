@@ -1,3 +1,4 @@
+import { takeStride } from "./stride";
 import { homeMark } from "./crossing";
 import { streetSpeed } from "./course";
 import { ARCADE_HERO as H, ARCADE_STEP_MS as tick } from "@shared/arcade";
@@ -52,13 +53,18 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     h.spinSpeed = h.dashMs = h.airMs = 0;
     h.variableJump = false;
   }
-  const dir = Number(input.right) - Number(input.left);
+  const dir = input.axis ?? Number(input.right) - Number(input.left);
   h.brakeMs = Math.max(0, h.brakeMs-tick);
   if (grounded && !h.dashMs && dir*h.vx < -125) h.brakeMs = 88;
   if (dir) h.facing = dir > 0 ? 1 : -1;
-  if (input.dash && !h.dashCooldown && !parried && !dropping) {
+  // Retain a tap in the final four ticks of recovery, including its
+  // direction. Never replay a dash from before a parry or a drop.
+  if (parried || dropping) h.queuedDash = 0;
+  else if (input.dash && h.dashCooldown <= 4*tick) h.queuedDash = h.facing;
+  if (h.queuedDash && !h.dashCooldown) {
     h.spinSpeed = h.brakeMs = 0;
-    h.dashDir = h.facing;
+    h.dashDir = h.queuedDash;
+    h.queuedDash = 0;
     h.dashMs = H.dashMs;
     h.dashCooldown = H.dashCooldownMs;
     h.vy = 0;
@@ -82,7 +88,8 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     h.vy = Math.max(h.vy, -218);
     h.variableJump = false;
   }
-  if (h.dashMs > 0) {
+  const dashing = h.dashMs > 0;
+  if (dashing) {
     // Fast attack, short coast, no jump in speed at the end.
     h.vx = h.dashDir * H.dashSpeed * (.44 + 1.04 * h.dashMs / H.dashMs);
     h.dashMs = Math.max(0, h.dashMs - tick);
@@ -126,10 +133,12 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   } else h.airMs += tick;
   const duck = input.drop && floor === a.ground && h.grounded && !h.dashMs && !h.recoilMs;
   h.duckMs = duck ? h.duckMs + tick : 0;
-  // One stride per distance, independent of the render rate or idle time.
-  const running = sim.act < 2 && floor === a.ground ? streetSpeed(a.width) : 0;
-  if (h.grounded && !h.dashMs) {
-    // Backpedalling reverses the walk cycle while the hand stays on target.
-    h.stride = (h.stride + (running + h.vx) * seconds + 88) % 88;
+  // Measure the actual displacement after clipping at the edge of the
+  // arena, relative to the surface supporting the foot, not the camera.
+  h.stepTravel = 0;
+  if (h.grounded && !dashing && !h.duckMs) {
+    const carried = ride && ride.y === floor ? ride.x - ride.px! :
+      sim.act < 2 && floor === a.ground ? -streetSpeed(a.width)*seconds : 0;
+    takeStride(sim,h.x-h.px-carried);
   }
 }

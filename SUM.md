@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Footwork on Luna
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s words under “Movement, timing and the original sound” and the Arcade brief below.
+
+- Proposal, unreviewed by Anthony. Use the distance covered over the supporting surface to plant the boots. Compute knees from the hip and ankle. Two new image model sheets provide the leg parts and 28 upper-body poses. Give the street and lifts different sounds under the original band recordings. The previous stride lost the partial step into a boundary. The moving street itself should still count at the edge.
+- Proposal, unreviewed by Anthony. Let a stick control pace and remember the direction of a late dash. A timed jump after a loss started an unintended retry in the first controller test. Reserve retry for Start. The final result screen stayed open on jump and accepted Start. The Mars test logged speeds of 101 and 202 at half and full input, then showed pause on disconnect, resume on reconnect and a return to the route map. Reconnecting required pressing the bottom button to resume.
+- I chose a timed sequence on an emulated standard controller for Luna on Normal, without pausing or looking ahead in a copy of the game. The first attempt earned 1,625 points. The next earned 1,763 and late inputs left the result screen before export. The last cleared 17 Skate Shakes and lost to Cookie for 1,663. A separate scripted keyboard run using a copy of the simulation won with 17,119 points and no hits. A simulated Neptune phone checked jump, dash, pause, resume and leave. Type checking, the production build and 128 tests passed.
+- The two browser recordings retained 2,182 of 2,182 frames and 4,958 of 4,958. I checked frames across both films and the new 30-second edit and listened to the audio throughout. The local OneDrive copies of Footwork-Controller, Footwork-Knockout, Footwork-Reel and Footwork-Comparison matched byte for byte. The existing Crossing-Opening and Drivers-Comparison hashes matched. Cloud sync is unverified.
+- Footwork-Comparison is an HTML player. It shows the new edit alongside the existing Studio MDHR trailer panel locally. The two players were 25 ms apart in the normal-speed sample and 14 ms apart after a half-speed seek. The player worked in isolated Chrome at 1365 and 393 pixels wide. No claim of a new combined movie, a hardware test or Cuphead parity. Changes between the grounded and airborne drawings still stand out.
+
 ## 2026-12-12 · Drivers and wheel contact
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s words under “Movement, timing and the original sound” and the Arcade brief below.

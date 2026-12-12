@@ -1,3 +1,4 @@
+import { useGamepad } from "@/arcade/useGamepad";
 import { useEffect, useRef, useState } from "react";
 import { playBlip } from "@/lib/sound";
 import { ArtImage } from "./ArtImage";
@@ -33,8 +34,13 @@ export function Newsreel({ feature, onDone }: { feature: Feature; onDone: () => 
   done.current = onDone;
   const strip = cuts[feature];
   const [src, title, line, frame] = strip[index];
+  const advance = () => index + 1 === strip.length ? done.current() : setIndex(index + 1);
+  useGamepad(key => {
+    if (key.start || key.back) done.current();
+    else if (key.confirm || key.next) advance();
+  }, undefined, feature === "arcade");
   useEffect(() => {
-    const next = () => index + 1 === strip.length ? done.current() : setIndex(index + 1);
+    const next = advance;
     const key = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") next();
       if (e.key === "Escape") done.current();
@@ -59,7 +65,7 @@ export function Newsreel({ feature, onDone }: { feature: Feature; onDone: () => 
           <span className="marker-text">Spaceways Theatre</span>
           <h1 className="pulp-title">{title}</h1>
           <p>{line}</p>
-          <button className="reel-next pulp-title" onClick={() => index + 1 === strip.length ? onDone() : setIndex(index + 1)}>
+          <button className="reel-next pulp-title" onClick={advance}>
             {index + 1 === strip.length ? "Finish" : "Turn page"} →</button>
         </div>
       </article>
