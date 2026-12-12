@@ -11,10 +11,10 @@ import { SceneBackdrop } from "@/components/SceneBackdrop";
 import { HunterHonors } from "@/components/HunterHonors";
 import { API_BASE, apiRequest, queryClient } from "@/lib/queryClient";
 import { errorMessage, usePlayer } from "@/lib/game";
-import { playVoice, stopVoice, SERIAL_THEMES, setSoundOn, useMusic, useSound, useVoice } from "@/lib/sound";
+import { playVoice, stopVoice, prepareChase, SERIAL_THEMES, setSoundOn, useMusic, useSound, useVoice } from "@/lib/sound";
 import { createControls, listenToKeyboard, releaseAll, type Controls } from "@/arcade/controls";
 import type { FightOptions } from "@/arcade/FightScene";
-import { BOUNTIES, DEFAULT_SUIT, SUITS } from "@shared/game";
+import { bountyById, BOUNTIES, DEFAULT_SUIT, SUITS } from "@shared/game";
 import {
   ARCADE_EASY, routeFor,
   type ArcadeBoardEntry,
@@ -58,8 +58,18 @@ function readMode(): ArcadeMode {
 export default function Arcade() {
   const transition = useRef(0);
   const [view, setView] = useState<View>({ kind: "card" });
-  const [act, setAct] = useState(0);
-  useMusic(view.kind === "fight" && act === 2 ? "encore-draw" : view.kind === "card" ? "encore-preview" : SERIAL_THEMES[routeFor(view.boss.bounty).frame]);
+  // The case theme carries the briefing and the opening page. Let the
+  // chase enter on the turn of the page, independent of loading or pause.
+  const [act, setAct] = useState(-1);
+  const theme = view.kind === "card" ? null : SERIAL_THEMES[routeFor(view.boss.bounty).frame];
+  const caseMusic = view.kind === "card" ? "encore-preview"
+    : bountyById(view.boss.bounty)?.music === "venus" ? "encore-resort" : "encore-case";
+  const opening = view.kind === "intro" || (view.kind === "fight" && act < 0);
+  useMusic(view.kind !== "fight" || act < 0 ? caseMusic : act === 2 ? "encore-draw" : theme);
+  const { on: sound } = useSound();
+  useEffect(() => {
+    if (opening && sound && theme) prepareChase(theme);
+  }, [opening, sound, theme]);
   const [mode, setModeState] = useState<ArcadeMode>(readMode);
   const [selected, select] = useState<string>();
   const [board, setBoard] = useState<string | null>(null);
@@ -115,7 +125,7 @@ export default function Arcade() {
     try {
       const run: ArcadeRunStart = await (await apiRequest("POST", "/api/arcade/runs", { bounty: boss.bounty, mode })).json();
       if (token !== transition.current) return;
-      setAct(0);
+      setAct(-1);
       setView({ kind: "fight", boss, run, mode, wide: window.innerWidth > window.innerHeight * 1.1 });
     } catch (err) {
       if (token === transition.current) setProblem(errorMessage(err));
@@ -167,7 +177,7 @@ export default function Arcade() {
   }, undefined, view.kind !== "fight");
 
   if (view.kind === "fight") {
-    return <Fight act={act} onAct={setAct} key={view.run.id} view={view} onOver={(r) => finish(view.boss, view.run, view.mode, r)} onLeave={toCard} />;
+    return <Fight act={Math.max(0,act)} onAct={setAct} key={view.run.id} view={view} onOver={(r) => finish(view.boss, view.run, view.mode, r)} onLeave={toCard} />;
   }
 
   return (

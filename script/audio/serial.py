@@ -38,6 +38,10 @@ def voices():
 # showdown takes keep a long final bout from repeating the first minute.
 # name, source, beat length, downbeat, first beat, bars, return beat, bars
 CUTS = [
+    # Briefings stay on the original case recording, including its pickup.
+    # Keep the decoded clip small enough to queue the chase alongside it.
+    ("case", "investigate", .514, .080, 0, 8, 32, 8),
+    ("resort", "venus", .835, .080, 0, 4, 16, 4),
     ("preview", "hub", .4025, .047, 0,  8,  128, 16),
     ("malt", "aurelia", .3527, .319, 16, 12, 256, 20),
     ("postal", "office", .4194, .191, 0, 12, 80, 16),
@@ -176,6 +180,12 @@ def foley():
                  +.47*brush(1600,4500,.019,.01)),
         "rung": (.66*wood(163)+.24*bell(802,.046)+.13*bell(1480,.028)
                  +brush(290,2800,.035,.008)),
+        # Scarf catches the air, then flicks past the ear. A lift answers
+        # heel contact with a damped deck resonance and a delayed spring.
+        "swish": (brush(170,960,.058,0,.023)+.71*brush(510,2670,.049,.034,.021)
+                  +.35*brush(1150,6900,.028,.071,.009)+.63*brush(180,840,.025,.089)),
+        "metal": (.82*wood(146)+.71*strike(93,.052,.006,186)+.26*bell(509,.104,.008)
+                  +.17*bell(1238,.056,.019)+.41*wood(211,.052)+brush(250,3100,.043)),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0

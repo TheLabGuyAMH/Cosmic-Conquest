@@ -87,7 +87,8 @@ export interface Sim {
     x: number; y: number; px: number; py: number;
     vx: number; vy: number;
     coyoteMs: number; jumpBufferMs: number; landMs: number; airMs: number;
-    spinSpeed: number; brakeMs: number; duckMs: number; guardMs: number; parryMs: number;
+    clearance: number; spinSpeed: number; released?: { rise: number; at: number }; liftDrift: number; launchRun: boolean; landingSpeed: number;
+    brakeMs: number; duckMs: number; guardMs: number; parryMs: number;
     recoilMs: number; variableJump: boolean; stride: number; stepTravel: number;
     grounded: boolean;
     facing: 1 | -1;
@@ -116,7 +117,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -142,7 +143,7 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
     mode,
     boss,
     rng: seeded(seed),
-    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, spinSpeed: 0, brakeMs: 0, duckMs: 0, guardMs: 0, parryMs: 0, recoilMs: 0, variableJump: false, stride: 0, stepTravel: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, queuedDash: 0, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
+    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, clearance: 0, spinSpeed: 0, liftDrift: 0, launchRun: false, landingSpeed: 0, brakeMs: 0, duckMs: 0, guardMs: 0, parryMs: 0, recoilMs: 0, variableJump: false, stride: 0, stepTravel: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, queuedDash: 0, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
     bossHp: hp,
     bossMaxHp: hp,
     bossFlashMs: 0,
@@ -260,7 +261,7 @@ function overlapsHero(sim: Sim, p: Pick<Projectile,"x"|"y"|"r"|"w"|"h">, reach =
   const h = sim.hero;
   // The hero's box is a little smaller than drawn, so a near miss looks like a miss
   const duck = Math.min(20, h.duckMs / 5);
-  const hx = h.x + 3, hy = h.y + 3 + duck, hw = ARCADE_HERO.width - 6, hh = ARCADE_HERO.height - 4 - duck;
+  const hx = h.x + 3, hy = h.y + 3 + duck, hw = ARCADE_HERO.width - 6, hh = ARCADE_HERO.height - 4 - duck - (reach ? 0 : h.clearance);
   if (p.w !== undefined && p.h !== undefined) {
     return p.x - reach < hx + hw && p.x + p.w + reach > hx && p.y - reach < hy + hh && p.y + p.h + reach > hy;
   }
@@ -369,7 +370,10 @@ export function step(sim: Sim, input: ArcadeInput): void {
     sim.shots.push({ x: origin, px: origin, y: muzzleY, py: muzzleY, vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed, damage: big ? ARCADE_HERO.specialDamage : ARCADE_HERO.shotDamage, big });
   }
-  if (input.fire && !h.fireCooldown && !h.guardMs && h.parryMs <= 90) {
+  // Rebounding through a tight cluster of gears must not spend a
+  // heart before the hunter can shoot. Machines and bodies still hit.
+  const rebounding = h.parryMs > 90;
+  if (input.fire && !h.fireCooldown && !h.guardMs && !rebounding) {
     fire(false);
     h.fireCooldown = 1000 / ARCADE_HERO.fireRate;
     sim.events.push("shot");
@@ -466,16 +470,26 @@ export function step(sim: Sim, input: ArcadeInput): void {
   }
   sim.projectiles = sim.projectiles.filter((p) => p.x > -(p.w ?? 0)-60 && p.x < a.width + 60 && p.y < a.height + 40 && p.y > -80);
   returnCrew(sim,dt);
+  if (rebounding) {
+    // Deflect only shots which actually touch the hunter. Leaving them in
+    // place would let the same gear hit on the first frame of recovery.
+    sim.projectiles = sim.projectiles.filter(p => {
+      if (p.crew || p.w !== undefined || (p.age ?? 0) < 0) return true;
+      if (p.motion && !["orbit","skip","gust","stamp","tide"].includes(p.motion)) return true;
+      return !overlapsHero(sim,p);
+    });
+  }
   const untouchable = h.hurtMs > 0 || h.dashMs > 0;
   if (!untouchable) {
     const hit = sim.projectiles.find(p => (p.age ?? 0) >= 0 && overlapsHero(sim, p));
-    const contact = sim.runners.find(r => Math.abs(h.x + 11 - r.x) < 21 && Math.abs(h.y + ARCADE_HERO.height/2 - r.y) < 37);
+    const contact = sim.runners.find(r => Math.abs(h.x + 11 - r.x) < 21 && Math.abs(h.y + (ARCADE_HERO.height-h.clearance)/2 - r.y) < 37-h.clearance/2);
     if (contact || hit || struckByRival(sim) || (chase && onStripe(sim))) {
       if (contact) sim.runners.splice(sim.runners.indexOf(contact), 1);
       if (hit && hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
       h.guardMs = h.parryMs = h.duckMs = 0;
       h.recoilMs = 84;
-      h.spinSpeed = h.brakeMs = 0;
+      h.released = undefined;
+      h.clearance = h.spinSpeed = h.brakeMs = h.liftDrift = 0;
       h.vx = (hit?.vx ?? -1) > 0 ? 100 : -100;
       h.vy = launchVelocity(h.y, 168);
       h.variableJump = false;

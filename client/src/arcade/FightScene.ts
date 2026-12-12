@@ -93,8 +93,11 @@ export class FightScene extends Phaser.Scene {
     this.load.on("loaderror", () => { this.broken = true; });
     const locations = bountyById(boss.bounty)!.locations!;
     [...locations.map(l => l.image), boss.scene].forEach((src, i) => this.load.image("set" + i, src));
-    for (const [name, frameWidth] of [["tumble", 192], ["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["braced", 256], ["crew", 152], ["runner", 256], ["effects", 96]] as const) {
-      this.load.spritesheet(name, "./game/serial/" + name + ".webp", { frameWidth, frameHeight: frameWidth });
+    for (const [name, frameWidth] of [["tumble", 256], ["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["braced", 256], ["crew", 152], ["runner", 256], ["effects", 96]] as const) {
+      // Public game art is cached for a week. The previous jump sheet
+      // contains entire figures in 192px cells, incompatible with this rig.
+      const src = "./game/serial/" + name + ".webp" + (name === "tumble" ? "?grid=256" : "");
+      this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
     this.load.spritesheet("stunt", API_BASE + "/api/art/boss/" + boss.bounty + "/stunt.webp", { frameWidth: 288, frameHeight: 288 });
@@ -201,7 +204,9 @@ export class FightScene extends Phaser.Scene {
       // Never more than a quarter second at once, so a stall doesn't fast-forward the fight
       this.acc += Math.min(delta, 250);
       while (this.acc >= ARCADE_STEP_MS) {
+        const opening = sim.act === 0 && sim.reel > 700;
         step(sim, takeInput(c));
+        if (opening && sim.reel <= 700) this.opts.onAct(0);
         this.react();
         this.acc -= ARCADE_STEP_MS;
         if (sim.over) {
@@ -244,6 +249,9 @@ export class FightScene extends Phaser.Scene {
           this.lastHitBlip = sim.t;
           playBlip("hit");
         }
+      } else if (e === "land") {
+        const lift = sim.hero.y + ARCADE_HERO.height < sim.arena.ground - 1;
+        playBlip(lift ? "metal" : "land",0,.38+.62*Math.min(1,sim.hero.landingSpeed/600));
       } else if (e === "hurt") {
         this.shake(220, 5);
         playBlip("hurt");
@@ -286,7 +294,7 @@ export class FightScene extends Phaser.Scene {
 
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false) {
-    const hunter = key === "tumble" || key === "guard" || key === "flight" || key === "hunter";
+    const hunter = key === "guard" || key === "flight" || key === "hunter";
     const crew = key === "crew" || key === "follies";
     const edge = hunter ? 1.25 : crew ? 1.6 : 1.15;
     if (hunter || crew) {
@@ -650,7 +658,12 @@ export class FightScene extends Phaser.Scene {
     }
     if (land > 0) {
       const gait = 1-land/95;
-      this.cel("stunts",6,x-12-18*gait,feet-7,41+16*gait).setAlpha(.88*(1-gait));
+      const power = finish ? 1 : Math.min(1,h.landingSpeed/600);
+      for (const dir of [-1,1]) {
+        const plume = power*(dir === -h.facing ? 1 : .72);
+        this.cel("stunts",6,x+dir*(13+21*gait),feet-5-gait*4,25+plume*(20+18*gait))
+          .setFlipX(dir>0).setAlpha(.9*plume*(1-gait));
+      }
     }
     if (h.parryMs && !finish) {
       const u = 1-h.parryMs/305;

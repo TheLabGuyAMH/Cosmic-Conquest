@@ -85,7 +85,7 @@ export function struckByRival(sim: Sim) {
   const base = a.boss.y + a.boss.h;
   const height = sim.crossing!.high ? 94 : 54;
   return h.x+ARCADE_HERO.width-3 > edge.x-13 && h.x+3 < back &&
-    head < base && feet-3 > base-height;
+    head < base && feet-h.clearance-3 > base-height;
 }
 
 export function crossingPose(sim: Sim) {

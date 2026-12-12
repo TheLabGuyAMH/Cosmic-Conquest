@@ -428,7 +428,15 @@ test("a dash or interrupted jump breaks the rotation immediately", () => {
     if (action==="hit") sim.projectiles.push({x:h.x+11,y:h.y+22,px:h.x,py:h.y,vx:0,vy:0,r:8,pink:false});
     step(sim,{...idle,dash:action==="dash",jumpHeld:action!=="release"});
     assert.equal(h.spinSpeed,0);
-    assert.notEqual(hunterFrame(sim,true).key,"tumble");
+    const pose = hunterFrame(sim,true);
+    if (action === "release") {
+      assert.ok(pose.articulated && pose.flight && pose.frame < 2);
+      const angle = Math.abs(pose.flight.angle);
+      assert.ok(angle > 0 && angle < Math.PI/2, "ease out from the previous tuck");
+      for (let i=0;i<7;i++) step(sim,{...idle,jumpHeld:false});
+      const upright = hunterFrame(sim,true);
+      assert.ok(upright.articulated && upright.flight?.angle === 0);
+    } else assert.ok(!pose.articulated && pose.key !== "tumble");
   }
 });
 

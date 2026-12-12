@@ -268,7 +268,10 @@ Tap jump for a hop. Hold it for a somersault that unfolds at the top. A dash, hi
 or early release interrupts the roll. The hunter plants a boot to turn and bends
 on landing. Only a hard landing makes a thud. Down ducks on the ground and drops
 through a lift. A second tap in the air opens a 100 ms parry window. A successful
-parry rebounds and gives one card. On Normal, a whistle and flashing star warn of a
+parry rebounds and gives one card. During the first 215 ms of the rebound, the
+hunter deflects the rival’s round shots on contact. The protection ends when regular
+fire resumes. A crew member, wave, machine or moving rival still hurts.
+On Normal, a whistle and flashing star warn of a
 returning crew member. A second tap near that crew member sends them back through
 the next volley, clearing ordinary shots along their path. It leaves the machinery intact.
 A press during the brief pause on impact takes effect as soon as movement resumes.
@@ -279,7 +282,12 @@ dropping through a lift or parrying cancels the pending dash.
 The hunter’s boots follow the distance covered relative to the street or lift.
 The knees bend as the hips move. The planted boot stays put through the first 38
 pixels of each 56-pixel step on a wide screen. The other boot swings through.
-The two new sheets supply 12 running poses and 16 standing poses from the waist up.
+The three sheets supply 12 running poses, 16 standing poses and 16 drawings for
+jumps and landings from the waist up. Each leg bends around the same hip from
+takeoff to impact. Pulling the feet up during the turn lets low shots pass below
+them. A held jump off a moving lift inherits a little of its motion. Steering
+against that drift, dashing or parrying cancels it. A lift moving up can meet
+a boot just before the top of the jump. A fast landing bends the knees more.
 The shot starts at the hand in the selected drawing. The scarf moves at rest.
 
 Standard gamepads work in the Arcade reel, route map, introduction and fight.
@@ -309,12 +317,16 @@ can supply each unlocked rival’s 40 drawings on foot, vehicle and 16 cockpit p
 
 ## Sound (owner's call, 2026-09-26)
 
-Arcade reuses the voice cast and makes eight arrangements from existing Suno takes.
+Arcade reuses the voice cast and makes ten arrangements from existing Suno takes.
+The briefing, opening page and result use the original investigation music or the
+Venus resort theme. The chase joins during the last 700 ms of the opening page.
+Load both short recordings before play to keep the music going during scene setup.
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also packs 45 effects, including separate sounds for boots on the street and on metal lifts,
-into one bank and regenerates its index. Web Audio plays them and the five crews' wordless
+That script also makes 47 effects, including a scarf rush on a full turn,
+a street thud and a ringing deck. Landing volume follows impact speed.
+It packs the sounds into one bank and regenerates its index. Web Audio plays them and the five crews' wordless
 calls. All respect the sound toggle.
 
 - **Music (Suno Pro):** only sounds the late 1950s had (owner's call, 2026-10-07).

@@ -56,6 +56,6 @@ export function layStreet(sim: Sim) {
 // A stripe is safe at its thin painted outline. A dash passes through it.
 // As with the enemy collision, test the body, not the scarf or the boots.
 export function onStripe({ hero, hurdles, arena }: Sim) {
-  return hurdles.some(p => hero.y + H.height - 3 > arena.ground - p.h + 5
+  return hurdles.some(p => hero.y + H.height - hero.clearance - 3 > arena.ground - p.h + 5
     && Math.abs(hero.x + H.width/2 - p.x) < p.w/2 + 2);
 }

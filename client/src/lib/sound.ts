@@ -11,7 +11,7 @@ import { dropVoiceOnPlayError, engineNeedsWake, musicOnVisibility, voiceOnVisibi
 // element's own volume, so fades and ducking would do nothing there otherwise.
 
 export const SERIAL_THEMES = ["encore-malt", "encore-postal", "encore-mist", "encore-clock", "encore-diver"] as const;
-export type Track = typeof SERIAL_THEMES[number] | "encore-preview" | "encore-draw" | "hub" | "office" | "investigate" | "showdown" | "aurelia" | "venus";
+export type Track = typeof SERIAL_THEMES[number] | "encore-case" | "encore-resort" | "encore-preview" | "encore-draw" | "hub" | "office" | "investigate" | "showdown" | "aurelia" | "venus";
 
 const ENABLED_KEY = "cc_sound_on";
 const MUSIC_VOLUME = 0.45;
@@ -98,15 +98,32 @@ function level(to: number, m = current) {
   }
 }
 
-// Decode the short chase loop on the face-off card. The HTML media
-// element can run out of samples when the arena starts drawing. Keep only
-// the current episode in memory and preserve the beat across a phone lock.
+// Keep one episode in memory. Prime its first beat under the briefing
+// so decoding does not compete with the first playable frame on phones.
+let prepared: {url: string; buffer: Promise<AudioBuffer | null>} | undefined;
+function decoded(ac: AudioContext, url: string) {
+  if (prepared?.url !== url) {
+    const buffer = fetch(url).then(r => r.arrayBuffer())
+      .then(bytes => ac.decodeAudioData(bytes)).catch(() => null);
+    prepared = {url,buffer};
+  }
+  return prepared.buffer;
+}
+
+export function prepareChase(theme: typeof SERIAL_THEMES[number]) {
+  if (!enabled) return;
+  void loadFoley();
+  const ac = audioContext();
+  if (ac) void decoded(ac,musicUrl(theme));
+}
+
+// Preserve the beat across a phone lock, with a media element fallback.
 function chaseLoop(ac: AudioContext, gain: GainNode, url: string): Player {
   let node: AudioBufferSourceNode | null = null;
   let stream: HTMLAudioElement | null = null;
   let offset = 0, started = 0, active = false;
-  const ready = fetch(url).then(r => r.arrayBuffer())
-    .then(bytes => ac.decodeAudioData(bytes)).catch(() => null);
+  const ready = decoded(ac,url);
+  prepared = undefined;
   return {
     async play() {
       active = true;
@@ -150,12 +167,13 @@ function sync() {
     setTimeout(() => old.el.pause(), FADE_S * 1000);
   }
   current = null;
+  if (!target || target === "encore-preview") prepared = undefined;
   if (!target) return;
 
   if (target.startsWith("encore-")) void loadFoley();
   const ac = audioContext();
   const url = musicUrl(nextTake(target));
-  if (ac && SERIAL_THEMES.some(theme => target === theme)) {
+  if (ac && (target === "encore-case" || target === "encore-resort" || SERIAL_THEMES.some(theme => target === theme))) {
     const gain = ac.createGain();
     gain.gain.value = 0;
     gain.connect(ac.destination);
@@ -286,7 +304,7 @@ export function useMusic(track: Track | null) {
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
   // Keep the repeated high calls below the band, especially in long duels.
-  heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
+  swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
   shot: .030, hit: .043, jump: .15, land: .11, dash: .16, pop: .17,
   hurt: .32, parry: .162, special: .147, phase: .30, scene: .15,
   duel: .28, won: .32, lost: .32, throw: .13, machine: .29, accent: .235,
@@ -298,7 +316,7 @@ let impacts = 0;
 function loadFoley() {
   const ac = audioContext();
   if (!ac || bank) return;
-  loading ??= fetch("./audio/foley.m4a")
+  loading ??= fetch("./audio/foley.m4a?slots=" + Object.keys(slots).length)
     .then(r => r.arrayBuffer())
     .then(bytes => ac.decodeAudioData(bytes))
     .then(decoded => { bank = decoded; })
@@ -306,7 +324,7 @@ function loadFoley() {
   return loading;
 }
 
-export function playBlip(kind: keyof typeof LEVELS, world = 0) {
+export function playBlip(kind: keyof typeof LEVELS, world = 0, intensity = 1) {
   if (!enabled || document.hidden) return;
   const ac = audioContext();
   if (!ac) return;
@@ -326,11 +344,11 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0) {
   } else if (kind === "whistle") {
     // The call keeps its two-note rhythm but each crew has its own register.
     source.playbackRate.value = [1, .89, 1.06, .94, .79][world] ?? 1;
-  } else if (kind === "shot" || kind === "hit" || kind === "land" || kind === "heel" || kind === "rung") {
+  } else if (kind === "shot" || kind === "hit" || kind === "land" || kind === "heel" || kind === "rung" || kind === "metal" || kind === "swish") {
     source.playbackRate.value = [1,.961,1.053,.982,1.021][take++ % 5];
   }
   const gain = ac.createGain();
-  gain.gain.value = LEVELS[kind];
+  gain.gain.value = LEVELS[kind]*intensity;
   source.connect(gain).connect(ac.destination);
   source.start(ac.currentTime, start, .98);
 }

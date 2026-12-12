@@ -8,7 +8,16 @@ const stepLength = 56;
 const stance = 38;
 const segment = 21.5;
 const wrap = (d: number, period: number) => d - period * Math.floor(d / period);
-const scaleOf = (sim: Sim) => sim.arena.width > 400 ? 1 : 1.30 / 1.38;
+export const scaleOf = (sim: Sim) => sim.arena.width > 400 ? 1 : 1.30 / 1.38;
+
+// A moving landing starts the support part of a step. Start on the
+// other end of that same path when retreating.
+export function plantFoot(sim: Sim, dx: number) {
+  const size = scaleOf(sim);
+  const side = aimSide(sim);
+  const start = side*dx < 0 ? stance : 0;
+  sim.hero.stride = (Math.round((sim.hero.stride/size-side*start)/stepLength)*stepLength + side*start)*size;
+}
 
 export function takeStride(sim: Sim, dx: number) {
   const h = sim.hero;
@@ -53,7 +62,25 @@ const tips = [
   [296,189],[288,188],[275,197],[292,189],
   [298,130],[286,134],[283,151],[293,131],
 ];
-export function runningPose(sim: Sim, alpha = 1) {
+export type Ankle = { x: number; y: number; tilt: number };
+export interface BodyPose {
+  articulated: true;
+  key: string;
+  frame: number;
+  size: number;
+  scale: number;
+  handX: number;
+  handY: number;
+  sole: number;
+  height: number;
+  shift: number;
+  beltX: number;
+  beltY: number;
+  phase: number;
+  flight?: { far: Ankle; near: Ankle; angle: number };
+}
+
+export function runningPose(sim: Sim, alpha = 1): BodyPose {
   const h = sim.hero;
   const scale = scaleOf(sim);
   const phase = aimSide(sim)*(h.stride - (1-alpha)*h.stepTravel)/scale;
@@ -71,7 +98,7 @@ export function runningPose(sim: Sim, alpha = 1) {
 
 // The scarf keeps moving when the feet stop. Let the knees take the
 // weight of a shot without moving either shoe or the contact point.
-export function standingPose(sim: Sim, firing: boolean): ReturnType<typeof runningPose> {
+export function standingPose(sim: Sim, firing: boolean): BodyPose {
   const { hero:h, arena:a } = sim;
   const scale=scaleOf(sim);
   const target = a.boss.y + (sim.crossing ? 47 : 27);
@@ -96,18 +123,30 @@ export type Piece = { sheet:string; frame: number; x: number; y: number; angle: 
 
 // Assemble rigid drawings around measured pivots. No leg or boot stretches
 // between frames. Draw the far leg in shade and hide the hip under the belt.
-export function hunterParts(pose: ReturnType<typeof runningPose>): Piece[] {
+export function groundLeg(pose: BodyPose, far: boolean) {
+  if (pose.key === "braced") return solveLeg(pose.height,(far ? 17 : -19)-pose.shift,-5.8,0,true);
+  return legAt(pose.phase + (far ? stepLength : 0),pose.height);
+}
+
+export function hunterParts(pose: BodyPose): Piece[] {
   const parts: Piece[] = [];
-  const { phase, height, scale, shift } = pose;
+  const { height, scale, shift, flight } = pose;
+  const turn = flight?.angle ?? 0;
+  const cos = Math.cos(turn), sin = Math.sin(turn);
   function pin(frame: number, x: number, y: number, u: number, v: number, angle: number, s: number, far: boolean) {
     const c = Math.cos(angle), d = Math.sin(angle);
     const dx = (157-u)*s, dy = (157-v)*s;
-    parts.push({ sheet:"runner", frame, x:(x+shift+dx*c-dy*d)*scale, y:(y+dx*d+dy*c)*scale, size:314*s*scale, angle, far });
+    // All joint positions are local to the belt, including during a roll.
+    const u0 = x + dx*c - dy*d;
+    const v0 = y + height + dx*d + dy*c;
+    parts.push({ sheet:"runner", frame, x:(shift+u0*cos-v0*sin)*scale,
+      y:(-height+u0*sin+v0*cos)*scale, size:314*s*scale, angle:angle+turn, far });
   }
   for (const far of [true,false]) {
-    const { x,y,kneeX,kneeY,tilt } = pose.key === "braced"
-      ? solveLeg(height,(far ? 17 : -19)-shift,-5.8,0,true)
-      : legAt(phase + (far ? stepLength : 0),height);
+    const foot = far ? flight?.far : flight?.near;
+    const { x,y,kneeX,kneeY,tilt } = foot
+      ? solveLeg(height,foot.x,foot.y-height,foot.tilt,false)
+      : groundLeg(pose,far);
     const thigh = Math.atan2(kneeY+height,kneeX) - Math.atan2(149,69);
     const boot = Math.atan2(y-kneeY,x-kneeX) - Math.atan2(203,-9);
     pin(12,0,-height,116,89,thigh,segment/Math.hypot(69,149),far);

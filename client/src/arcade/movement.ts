@@ -1,4 +1,4 @@
-import { takeStride } from "./stride";
+import { plantFoot, takeStride } from "./stride";
 import { homeMark } from "./crossing";
 import { streetSpeed } from "./course";
 import { ARCADE_HERO as H, ARCADE_STEP_MS as tick } from "@shared/arcade";
@@ -9,7 +9,7 @@ const seconds = tick / 1000;
 export type Lift = { x: number; y: number; w: number; station?: number; px?: number; py?: number };
 
 // The airborne forward boot extends past the narrower damage box.
-const above = (x: number, l: Lift) => x + H.width + 7 > l.x && x - 4 < l.x + l.w;
+export const above = (x: number, l: Lift) => x + H.width + 7 > l.x && x - 4 < l.x + l.w;
 
 // Keep the previous surface for swept collisions and transfer its displacement
 // only to feet planted on it. Jumping up through a lift never carries the hunter.
@@ -43,6 +43,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   h.dashCooldown = Math.max(0, h.dashCooldown - tick);
   h.coyoteMs = grounded ? 85 : Math.max(0, h.coyoteMs - tick);
   h.jumpBufferMs = input.jump ? 110 : Math.max(0, h.jumpBufferMs - tick);
+  if (grounded) h.launchRun = Math.abs(h.stepTravel) > .01;
   if (ride && !dropping) {
     h.x += ride.x - ride.px!;
     h.y += ride.y - ride.py!;
@@ -50,7 +51,8 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   if (dropping || parried) {
     h.jumpBufferMs = h.coyoteMs = 0;
     h.vy = parried ? launchVelocity(h.y, H.jumpVelocity * .87) : 120;
-    h.spinSpeed = h.dashMs = h.airMs = 0;
+    h.released = undefined;
+    h.liftDrift = h.spinSpeed = h.dashMs = h.airMs = 0;
     h.variableJump = false;
   }
   const dir = input.axis ?? Number(input.right) - Number(input.left);
@@ -62,7 +64,8 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   if (parried || dropping) h.queuedDash = 0;
   else if (input.dash && h.dashCooldown <= 4*tick) h.queuedDash = h.facing;
   if (h.queuedDash && !h.dashCooldown) {
-    h.spinSpeed = h.brakeMs = 0;
+    h.released = undefined;
+    h.liftDrift = h.spinSpeed = h.brakeMs = 0;
     h.dashDir = h.queuedDash;
     h.queuedDash = 0;
     h.dashMs = H.dashMs;
@@ -73,8 +76,15 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   }
   if (h.jumpBufferMs > 0 && h.coyoteMs > 0 && !h.dashMs) {
     h.jumpBufferMs = h.coyoteMs = h.landMs = h.airMs = 0;
-    h.vy = launchVelocity(h.y, H.jumpVelocity);
+    // Inherit the lift's own motion, excluding the chase camera. A
+    // sideways stick can still correct the landing, even against the lift.
+    const rise = ride ? (ride.py! - ride.y) / seconds : 0;
+    h.vy = launchVelocity(h.y, H.jumpVelocity + Math.max(-45,Math.min(45,rise)));
+    if (ride && sim.act === 2) {
+      h.liftDrift = Math.max(-115, Math.min(115,(ride.x-ride.px!)/seconds));
+    }
     // A low ceiling leaves room for a hop but not a full somersault.
+    h.released = undefined;
     h.spinSpeed = h.vy <= -420 ? -h.vy : 0;
     h.brakeMs = 0;
     h.variableJump = true;
@@ -84,7 +94,10 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   // A short launch impulse survives a one-frame tap. Releasing trims only
   // the rising part of that jump, never a parry or a knockback.
   if (h.variableJump && input.jumpHeld === false && h.airMs >= 50) {
-    if (h.vy < -218) h.spinSpeed = 0;
+    if (h.vy < -218 && h.spinSpeed) {
+      h.released = {rise:1+h.vy/h.spinSpeed, at:h.airMs};
+      h.spinSpeed = 0;
+    }
     h.vy = Math.max(h.vy, -218);
     h.variableJump = false;
   }
@@ -101,7 +114,12 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     if (h.recoilMs <= 0) h.vx += Math.max(-accel, Math.min(accel, target - h.vx));
     h.vy = Math.min(715, h.vy + H.gravity * seconds);
   }
-  h.x += h.vx * seconds;
+  if (h.spinSpeed && h.vy >= -.64*h.spinSpeed && h.vy-H.gravity*seconds < -.64*h.spinSpeed)
+    sim.events.push("swish");
+  if (h.liftDrift * dir < 0) h.liftDrift = 0;
+  // The lift already moved a planted foot this tick.
+  h.x += (h.vx + (ride ? 0 : h.liftDrift)) * seconds;
+  h.liftDrift = Math.sign(h.liftDrift)*Math.max(0,Math.abs(h.liftDrift)-480*seconds);
   h.y += h.vy * seconds;
   // During a pass, the rival can cross the hunter without pushing them.
   const wing = sim.crossing ? homeMark(a.width) : a.boss.x;
@@ -110,35 +128,49 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   const left = a.width > 400 ? 36 : 33;
   if (h.x < left || h.x > right) {
     h.x = Math.max(left, Math.min(right, h.x));
-    h.vx = 0;
+    h.vx = h.liftDrift = 0;
   }
   let floor = a.ground;
+  let support: Lift | undefined;
   for (const l of sim.ledges) {
     if (!above(h.x, l) || (input.drop && l === ride)) continue;
-    if (h.py + H.height <= (l.py ?? l.y) + .01 && h.y + H.height >= l.y && h.vy >= 0)
-      floor = Math.min(floor, l.y);
+    // Sweep both surfaces. A rising lift can catch a slow, still-rising
+    // boot. A descending one cannot hit the hunter from below.
+    if (h.py + H.height <= (l.py ?? l.y) + .01 && h.y + H.height >= l.y && l.y < floor) {
+      floor = l.y;
+      support = l;
+    }
   }
   h.grounded = h.y + H.height >= floor;
+  const landed = h.grounded && !grounded;
   if (h.grounded) {
-    if (!grounded && h.airMs > 80 && (h.spinSpeed || h.vy > 180)) {
-      // A lift just under the apex catches a roll softly. Finish the
-      // landing drawings there without playing a hard impact.
+    h.liftDrift = 0;
+    if (landed && h.airMs > 80) {
+      const surfaceSpeed = support ? (support.y - (support.py ?? support.y))/seconds : 0;
+      h.landingSpeed = Math.max(0,h.vy - surfaceSpeed);
       h.landMs = 95;
-      if (h.vy > 180) sim.events.push("land");
+      if (h.landingSpeed > 180) sim.events.push("land");
     }
     h.guardMs = h.parryMs = 0;
     h.y = floor - H.height;
+    h.released = undefined;
     h.vy = h.airMs = h.spinSpeed = 0;
     h.variableJump = false;
   } else h.airMs += tick;
+  // A tucked hunter leaves clear air under the boots. Keep the contact
+  // plane for landing, but exclude that space from incoming attacks.
+  const turn = h.spinSpeed ? 1 + h.vy/h.spinSpeed : 0;
+  h.clearance = h.parryMs || h.guardMs ? 0 :
+    18*Math.sin(Math.PI*Math.max(0,Math.min(1,(turn-.1)/.94)))**2;
   const duck = input.drop && floor === a.ground && h.grounded && !h.dashMs && !h.recoilMs;
   h.duckMs = duck ? h.duckMs + tick : 0;
   // Measure the actual displacement after clipping at the edge of the
   // arena, relative to the surface supporting the foot, not the camera.
   h.stepTravel = 0;
   if (h.grounded && !dashing && !h.duckMs) {
-    const carried = ride && ride.y === floor ? ride.x - ride.px! :
-      sim.act < 2 && floor === a.ground ? -streetSpeed(a.width)*seconds : 0;
+    const carried = support ? support.x - (support.px ?? support.x) :
+      sim.act < 2 ? -streetSpeed(a.width)*seconds : 0;
+    if (landed && h.landMs) plantFoot(sim, h.x-h.px-carried);
     takeStride(sim,h.x-h.px-carried);
   }
 }

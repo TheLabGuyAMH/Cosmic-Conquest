@@ -43,5 +43,7 @@
   "windup3": 41,
   "windup4": 42,
   "heel": 43,
-  "rung": 44
+  "rung": 44,
+  "swish": 45,
+  "metal": 46
 }
