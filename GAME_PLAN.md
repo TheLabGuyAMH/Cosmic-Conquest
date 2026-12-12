@@ -286,7 +286,7 @@ Standard gamepads work in the Arcade reel, route map, introduction and fight.
 Use the directional pad to choose an episode or change difficulty on the fight card.
 The bottom face button advances the story, selects a case or jumps. The right
 button dashes, the left spends a card and the top switches automatic fire.
-Use the left stick to vary pace, press down to duck or drop, and use Start to pause
+Use the left stick to vary pace. Tilt down more than sideways to duck or drop. Use Start to pause
 or resume. Disconnecting pauses the fight. At the result, Start retries, the right
 button returns to the map and the bottom advances after a win if another case is open.
 Regular shots commit at launch. Only the card homes in. The second stretch on Normal

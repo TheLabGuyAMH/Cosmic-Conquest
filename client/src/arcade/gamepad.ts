@@ -10,8 +10,11 @@ export function readPad(pad: Sample) {
   const x = pad.axes[0] || 0, y = pad.axes[1] || 0;
   const stick = Math.sign(x) * Math.min(1,Math.max(0,(Math.abs(x)-.2)/.68));
   const axis = pressed(14) || pressed(15) ? Number(pressed(15))-Number(pressed(14)) : stick;
-  return { axis, left: axis < -.55, right: axis > .55, down: pressed(13) || y > .58,
-    up: pressed(12) || y < -.58, south: pressed(0), east: pressed(1), west: pressed(2),
+  // Reserve lift drops for a deliberate vertical push. A diagonal runner
+  // can still press the down button explicitly to leave a platform.
+  const vertical = Math.max(.58, Math.abs(x)*1.16);
+  return { axis, left: axis < -.55, right: axis > .55, down: pressed(13) || y > vertical,
+    up: pressed(12) || y < -vertical, south: pressed(0), east: pressed(1), west: pressed(2),
     north: pressed(3), start: pressed(9) };
 }
 

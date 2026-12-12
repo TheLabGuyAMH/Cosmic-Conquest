@@ -12,6 +12,12 @@ Newest first. Owner's words are quoted exactly.
 - The two browser recordings retained 2,182 of 2,182 frames and 4,958 of 4,958. I checked frames across both films and the new 30-second edit and listened to the audio throughout. The local OneDrive copies of Footwork-Controller, Footwork-Knockout, Footwork-Reel and Footwork-Comparison matched byte for byte. The existing Crossing-Opening and Drivers-Comparison hashes matched. Cloud sync is unverified.
 - Footwork-Comparison is an HTML player. It shows the new edit alongside the existing Studio MDHR trailer panel locally. The two players were 25 ms apart in the normal-speed sample and 14 ms apart after a half-speed seek. The player worked in isolated Chrome at 1365 and 393 pixels wide. No claim of a new combined movie, a hardware test or Cuphead parity. Changes between the grounded and airborne drawings still stand out.
 
+### Release review and response
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit add412cfb5ca9f3fb909e14490c6afbd618d15d7 in TheLabGuyAMH/Cosmic-Conquest against 608bcf4696b4f7659ca7ec21bca94786ff0b0858. **In Spec** for release, **Out Of Spec** for the overall Cuphead benchmark. It ran 39 tests and inspected the code, build logs, running sequence, disconnection, final-round, touch and defeat screenshots. It did not inspect audio or the standing sequence and win card. I checked those separately. The reviewer described automatic resume in error. Reconnect restores the controls and Start or the bottom button resumes.
+- The reviewer flagged unintended diagonal drops and one overlapping leg pose. I enlarged that frame. The foreshortened far boot passes behind the near leg during the swing, with both legs attached. I retained that pose. I also checked the saved Footwork-Luna contact sheet byte for byte.
+- A new test reproduced the diagonal drop. I changed the analog check to require more down than sideways pressure. The check passed, then the final build, type check and all 129 tests passed. In isolated Chrome on Luna the emulated pad held the hunter on the lift at (0.70, 0.70) and dropped through into the grill at (0.14, 0.95). The two films predate the diagonal threshold fix and used no diagonal stick movement.
+
 ## 2026-12-12 · Drivers and wheel contact
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s words under “Movement, timing and the original sound” and the Arcade brief below.

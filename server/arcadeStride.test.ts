@@ -170,3 +170,20 @@ test("both shoes stay put across idle, burst recoil, scarf and aim changes",()=>
   }
   assert.equal(frames.size,16);
 });
+
+test("a diagonal stick runs across a lift and a deliberate downward tilt drops through",()=>{
+  for (const [x,y,drop] of [[.7,.7,false],[-.78,.62,false],[.26,.86,true],[0,1,true]] as const) {
+    const sim=duel(), c=createControls();
+    sim.ledges=[{x:20,y:204,w:160}];
+    sim.hero.x=90;
+    sim.hero.y=204-H.height;
+    const sample=readPad({axes:[x,y],buttons:[]});
+    drivePad(c,sample,edges(sample,sample));
+    moveHunter(sim,takeInput(c),beforeMove(sim),false);
+    assert.equal(sim.hero.grounded,!drop);
+    if(!drop) assert.equal(Math.sign(sim.hero.vx),Math.sign(x));
+    else assert.ok(sim.hero.y>204-H.height);
+  }
+  const button=readPad({axes:[1,0],buttons:Array.from({length:16},(_,i)=>({pressed:i===13}))});
+  assert.ok(button.down);
+});
