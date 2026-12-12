@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { ARCADE_HERO as H, routeFor } from "../shared/arcade.js";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { layStreet, onStripe } from "../client/src/arcade/course.js";
-import { signature } from "../client/src/arcade/rivals.js";
+import { signature, curtain } from "../client/src/arcade/rivals.js";
 import { beforeMove, moveHunter } from "../client/src/arcade/movement.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
-import { hunterFrame } from "../client/src/arcade/hunter.js";
+import { hunterFrame, finishMotion } from "../client/src/arcade/hunter.js";
 import { createControls, releaseAll, takeInput } from "../client/src/arcade/controls.js";
 
 const idle = { fire: false, jump: false, dash: false, special: false, left: false, right: false };
@@ -222,7 +222,7 @@ test("each street has its own crossings with room to ride above every stripe", (
   }
 });
 
-test("five distinct opening moves accelerate into four poses and one accented release", () => {
+test("five distinct opening moves pass through nine poses and one accented release", () => {
   for (const wide of [false,true]) {
     const paths = new Set<string>();
     for (const boss of Object.values(ARCADE_BOSSES)) {
@@ -232,7 +232,7 @@ test("five distinct opening moves accelerate into four poses and one accented re
       const path = [];
       const poses = new Set<number>();
       let accents = 0;
-      for (let i=0; i<164; i++) {
+      for (let i=0; i<184; i++) {
         step(sim,idle);
         const move = signature(sim);
         if (move) poses.add(move.pose);
@@ -245,7 +245,7 @@ test("five distinct opening moves accelerate into four poses and one accented re
         assert.ok(Math.abs(b.y - b.py) <= 9.01);
         if (i%8 === 0) path.push([Math.round(b.x), Math.round(b.y)]);
       }
-      assert.equal(poses.size,4);
+      assert.deepEqual([...poses].sort(),[14,15,16,17,18,19,20,21,22]);
       assert.equal(accents,1);
       paths.add(JSON.stringify(path));
     }
@@ -270,5 +270,128 @@ test("a dash at a retreating rival leaves both actors on stage", () => {
         assert.ok(sim.hero.x + H.width + 26 <= b.x + .01);
       }
     }
+  }
+});
+
+test("one whistle per crew pass, distinct paths and a warning before contact", () => {
+  for (const wide of [true,false]) {
+    const patterns = new Set();
+    for (const boss of Object.values(ARCADE_BOSSES)) {
+      const sim = newSim(boss,"normal",5,wide);
+      sim.reel = 0;
+      sim.act = 2;
+      const path = [];
+      let whistles = 0, warning = 0, overlap = false;
+      for (let i=0; i<425; i++) {
+        step(sim,idle);
+        if (sim.events.includes("whistle")) whistles++;
+        const crew = sim.projectiles.find(p => p.crew);
+        if (!crew) continue;
+        if (crew.age! < 0) {
+          warning++;
+          assert.ok(crew.x > sim.arena.width);
+        } else {
+          if (sim.attack.state !== "rest" || sim.projectiles.length > 1) overlap = true;
+          if (path.length < 40) path.push(Math.round(crew.y));
+        }
+      }
+      assert.ok(warning >= 60 && overlap);
+      assert.equal(whistles,1);
+      patterns.add(path.join(","));
+      const easy = newSim(boss,"easy",5,wide);
+      easy.act = 2;
+      easy.reel = 0;
+      for (let i=0; i<350; i++) {
+        step(easy,idle);
+        assert.ok(!easy.projectiles.some(p => p.crew));
+      }
+    }
+    assert.equal(patterns.size,5);
+  }
+});
+
+test("returning a crew member earns a single parry and clears a lane without extra damage", () => {
+  const sim = arena();
+  step(sim,{...idle,jump:true});
+  step(sim,idle);
+  const x = sim.hero.x+11, y = sim.hero.y+21;
+  const shot = {x,y,px:x,py:y,r:6,vx:0,vy:0,pink:false};
+  const near = {...shot,x:x+38};
+  const distant = {...shot,x:x+190,y:56};
+  const hazard = {...shot,x:x+165,y:56,motion:"chute" as const,age:-1150};
+  sim.projectiles.push(near,distant,hazard,{...shot,crew:true,pink:true,age:25,r:18});
+  step(sim,{...idle,jump:true});
+  assert.ok(sim.returnPass && sim.events.includes("parry"));
+  assert.ok(!sim.projectiles.includes(near) && sim.projectiles.includes(distant));
+  let impacts = 0;
+  for (let i=0;i<40;i++) {
+    step(sim,idle);
+    if (sim.events.includes("crash")) impacts++;
+  }
+  assert.equal(impacts,1);
+  assert.ok(!sim.returnPass && sim.projectiles.includes(hazard));
+  assert.equal(sim.stats.parries,1);
+  assert.equal(sim.meter,1);
+  assert.equal(sim.stats.cleared,0);
+  assert.equal(sim.bossHp,sim.bossMaxHp);
+});
+
+test("a returned crew member cannot cross rounds, and a knockout lands before the score", () => {
+  const sim = arena();
+  sim.returnPass = {sx:32,sy:98,x:32,y:98,px:32,py:98,elapsed:0};
+  sim.bossHp *= .6;
+  step(sim,idle);
+  assert.equal(sim.returnPass,undefined);
+  const floor = sim.arena.ground;
+  for (const perch of [floor-125,floor-93]) {
+    const poses = new Set<number>();
+    for (let ms=0; ms<=1600; ms+=10) {
+      const f = curtain(ms,perch,floor);
+      poses.add(f.pose);
+      assert.ok(f.foot <= floor && f.foot >= perch - 25);
+    }
+    assert.deepEqual([...poses],[2,25,26,27]);
+    assert.equal(curtain(654,perch,floor).foot,floor);
+    assert.ok(curtain(765,perch,floor).foot<floor);
+    assert.equal(curtain(1300,perch,floor).foot,floor);
+  }
+});
+
+test("the decisive hit stops scoring but both outcomes bring the hunter to the floor", () => {
+  for (const result of ["won","lost"] as const) for (const rise of [0,77,170]) {
+    const sim = arena();
+    sim.hero.y -= rise;
+    sim.hero.vy = -523;
+    sim.over = result;
+    const state = JSON.stringify(sim);
+    for (let t=0;t<=1600;t+=10) {
+      const f = finishMotion(sim,t);
+      assert.ok(f.feet <= sim.arena.ground);
+      if (t > 0) assert.equal(f.contact >= 0, f.feet === sim.arena.ground);
+      else assert.equal(f.feet,sim.hero.y + H.height);
+      const art = hunterFrame(sim,true,f);
+      if (result === "won") assert.equal(art.frame === 7, f.contact >= 95);
+    }
+    assert.equal(finishMotion(sim,1000).feet,sim.arena.ground);
+    assert.equal(JSON.stringify(sim),state);
+  }
+});
+
+test("one-frame presses during impact reach the first moving tick exactly once", () => {
+  for (const action of ["jump", "dash", "special"] as const) {
+    const sim = arena();
+    sim.meter = 2;
+    sim.hitStopMs = 70;
+    step(sim,{...idle,[action]:true});
+    while (sim.hitStopMs > 0) {
+      assert.equal(sim.events.length,0);
+      step(sim,idle);
+    }
+    step(sim,idle);
+    assert.ok(sim.events.includes(action));
+    assert.equal(sim.buffered,undefined);
+    step(sim,idle);
+    assert.ok(!sim.events.includes(action));
+    assert.equal(sim.meter,action === "special" ? 1 : 2);
   }
 });

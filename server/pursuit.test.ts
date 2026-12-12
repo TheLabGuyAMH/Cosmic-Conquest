@@ -8,7 +8,7 @@ import { BOUNTY_SOLUTIONS } from "./bounties.js";
 import { implausible } from "./arcade.js";
 import { newSim, step, reportOf, type Sim } from "../client/src/arcade/sim.js";
 
-const buttons = { fire: true, jump: false, dash: false, special: false, left: false, right: false };
+const buttons = { drop: false, fire: true, jump: false, dash: false, special: false, left: false, right: false };
 
 test("each live case supplies both locations, its first villain, an isolated strip and voiced bookends", () => {
   const cases = BOUNTIES.filter(b => b.available);
@@ -73,8 +73,8 @@ function choose(sim: Sim) {
   let best = -Infinity;
   let pick = buttons;
   for (const move of [0, -1, 1]) {
-    for (const action of ["idle", "jump", "dash"]) {
-      const held = { ...buttons, left: move < 0, right: move > 0 };
+    for (const action of ["idle", "jump", "dash", "duck"]) {
+      const held = { ...buttons, left: move < 0, right: move > 0, drop: action === "duck" };
       const input = {
         ...held,
         jump: action === "jump",
@@ -113,7 +113,7 @@ test("all five episodes are winnable and score on both screens and difficulties"
         for (let n = 0; n < 9000 && !sim.over; n += 9) {
           const move = sim.reel ? buttons : choose(sim);
           for (let i = 0; i < 9 && !sim.over; i++) {
-            step(sim, i ? { ...buttons, left: move.left, right: move.right } : move);
+            step(sim, i ? { ...buttons, left: move.left, right: move.right, drop: move.drop } : move);
           }
         }
         assert.equal(sim.over, "won", label);

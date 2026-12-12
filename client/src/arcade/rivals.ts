@@ -13,46 +13,66 @@ export function signature(sim: Sim) {
   const list = sim.boss.phases[sim.phase - 1].attacks;
   const attack = list[(a.index - Number(a.state === "rest")) % list.length];
   if (!attack) return;
+  // A repeated throw has a shorter recovery. Advance to the next wind-up
+  // only once the planted frame has held, even in the fast third round.
   const t = a.state === "telegraph" ? -a.ms
-    : a.state === "attack" && (!a.fired || sim.throwMs < 202) ? -a.nextMs
+    : a.state === "attack" && (!a.fired || sim.throwMs <= 75) ? -Math.max(1,a.nextMs)
     : 380 - sim.throwMs;
-  // Sizes match the silhouettes on frames 14–17 of each protected sheet.
-  // The feet, moving target, and launch point share this travel.
-  const strike = (pose: number, size: number, reach: number, lift: number) =>
-    ({ pose: 14 + pose, size, reach, lift, t });
+
+  // Pairs are the atlas frame and the side of its square in scene units.
+  // Cropped poses have different extents. Keep the head and hips on model
+  // while the glove, cape or legs move beyond the normal silhouette.
+  const strike = (cel: [number,number], reach: number, lift: number) =>
+    ({ pose: cel[0], size: cel[1], reach, lift, t });
   switch (attack.kind) {
-    case "skip": { // Scoop, rock back, then snap the hot pan forward.
-      const u = ease((t + 210) / 255);
-      const swing = u * (1 - ease((t - 145) / 235));
-      return strike(t < -565 ? 0 : t < -190 ? 1 : t < 0 ? 2 : 3,
-        t < -565 ? 119 : t < -190 ? 139 : t < 0 ? 133 : 187,
+    case "skip": {
+      const swing = ease((t + 210) / 255) * (1 - ease((t - 145) / 235));
+      return strike(t < -835 ? [18,110] : t < -690 ? [14,119] : t < -515 ? [19,124]
+        : t < -260 ? [15,139] : t < -92 ? [16,133] : t < 0 ? [20,158]
+        : t < 117 ? [17,187] : t < 227 ? [21,139] : [22,126],
         8 + 78 * swing, 29 * arc((t + 230) / 300));
     }
-    case "stamp": { // A jump with a sharp landing on the stamp beat.
+    case "stamp": {
       const rise = arc((t + 430) / 430);
-      return strike(t < -690 ? 0 : t < -430 ? 1 : t < 0 ? 2 : 3,
-        t < -690 ? 107 : t < -430 ? 135 : t < 0 ? 103 : 134,
+      return strike(t < -846 ? [18,116] : t < -700 ? [14,107] : t < -548 ? [19,117]
+        : t < -430 ? [15,135] : t < -152 ? [16,103] : t < 0 ? [20,113]
+        : t < 131 ? [17,134] : t < 269 ? [21,118] : [22,121],
         25 + 51 * ease((t + 430) / 430), 72 * rise);
     }
-    case "gust": { // The cape catches the wind and the rider drifts back.
+    case "gust": {
       const gust = ease((t + 510) / 650);
-      return strike(t < -650 ? 0 : t < -330 ? 1 : t < 0 ? 2 : 3,
-        t < -650 ? 125 : t < -330 ? 128 : t < 0 ? 115 : 153,
+      return strike(t < -823 ? [18,121] : t < -695 ? [14,125] : t < -560 ? [19,128]
+        : t < -384 ? [15,128] : t < -116 ? [16,115] : t < 0 ? [20,132]
+        : t < 110 ? [17,153] : t < 215 ? [21,129] : [22,126],
         78 - 73 * gust, 44 * arc((t + 480) / 800));
     }
-    case "orbit": { // Wind the watch, sprint, rewind along the same line.
+    case "orbit": {
       const dash = ease((t + 150) / 215) * (1 - ease((t - 80) / 265));
-      return strike(t < -680 ? 0 : t < -375 ? 1 : t < -150 || t > 295 ? 2 : 3,
-        t < -375 ? 121 : t < -150 || t > 295 ? 120 : 144,
+      return strike(t < -858 ? [18,120] : t < -703 ? [14,121] : t < -572 ? [19,123]
+        : t < -380 ? [15,121] : t < -190 ? [16,120] : t < 0 ? [20,126]
+        : t < 109 ? [17,144] : t < 221 ? [21,141] : [22,120],
         14 + 114 * dash, 9 * Math.sin(Math.PI * dash));
     }
-    case "tide": { // A tucked somersault unrolls into a dive.
+    case "tide": {
       const jump = (t + 435) / 555;
-      return strike(t < -685 ? 0 : t < -435 || t > 125 ? 1 : t < -133 ? 2 : 3,
-        t < -685 ? 145 : t < -435 || t > 125 ? 100 : t < -133 ? 86 : 174,
+      return strike(t < -815 ? [18,143] : t < -675 ? [14,145] : t < -463 ? [15,100]
+        : t < -340 ? [19,116] : t < -145 ? [16,86] : t < 0 ? [20,135]
+        : t < 134 ? [17,174] : t < 252 ? [21,128] : [22,109],
         5 + 94 * ease(jump), 95 * arc(jump));
     }
   }
+}
+
+// Carry the rider off the machine on a ballistic arc, then a smaller
+// bounce. The defeated pose holds while the score is being tallied.
+export function curtain(ms: number, perch: number, floor: number) {
+  const u = clamp((ms-104)/550);
+  const bounce = arc((ms-654)/223);
+  return {
+    pose: ms < 104 ? 2 : ms < 258 ? 25 : ms < 654 ? 26 : 27,
+    foot: perch + (floor - perch)*u*u - 24*arc(u) - 15*bounce,
+    dx: -96*ease(u) - 9*ease((ms-654)/220),
+  };
 }
 
 // Only the simulation moves the opponent. Drawing the rider elsewhere would

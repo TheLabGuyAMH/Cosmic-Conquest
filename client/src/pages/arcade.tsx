@@ -243,7 +243,7 @@ function FaceOff({ boss, result }: { boss: ArcadeBoss; result?: boolean }) {
     {result === undefined
       ? <span className="bill-crew" style={{backgroundPositionX: routeFor(boss.bounty).frame*2/9*100+"%"}} />
       : <span className="bill-hunter" style={{backgroundPositionX: result ? "0%" : "100%"}} />}
-    <span className="bill-duelist" style={{backgroundPositionX: result ? "40%" : "0%", backgroundImage: "url("+API_BASE+"/api/art/boss/"+boss.bounty+"/duel.webp)"}} />
+    <span className="bill-duelist" style={{backgroundPositionX: result ? "33.3333%" : "0%", backgroundImage: "url("+API_BASE+"/api/art/boss/"+boss.bounty+"/duel.webp)"}} />
   </div>;
 }
 
@@ -293,7 +293,7 @@ function Intro({
       <h1 className="fight-card-title pulp-title">{boss.name}</h1>
       <p className="arcade-taunt marker-text">{boss.taunt}</p>
       <ModeSwitch mode={mode} onMode={onMode} />
-      <p className="duel-tip">{boss.challenge}</p>
+      <p className="duel-tip">{boss.challenge}{mode === "normal" && " Hear a whistle? Parry the pink crew member to sweep shots away."}</p>
       <HowToFight touch={touch} />
       <div className="arcade-row">
         <button className="retro-btn gold arcade-go" onClick={onStart} disabled={busy} autoFocus data-testid="button-arcade-start">

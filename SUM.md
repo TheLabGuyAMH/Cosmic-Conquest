@@ -2,6 +2,15 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Arcade crew returns and the landing after the last hit
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s instructions quoted under “Movement, timing and the original sound” and the original Arcade brief below.
+
+- Proposal, unreviewed by Anthony. Give each rival ten more original drawings for the attack, call and fall. On Normal a whistle gives advance warning of a pink crew member following a path specific to that case. A successful return clears a lane through the next volley and earns one card. Machine hazards remain live. The whistle and return crash bring the bank to 31 effects, alongside the previous eight arrangements from the game’s Suno recordings and ten cast lines.
+- Proposal, unreviewed by Anthony. Keep the hero’s boots inside the left edge, align the 140 rival drawings with their soles, time the hunter’s arm to the shot, soften the set behind the crew and leave health and score steady during a hit. Store a jump, dash or card pressed during the impact pause. Stop scoring on the decisive hit and let the hunter land before taking a victory pose.
+- Local keyboard play, with pauses to choose movements. On Saturn I cleared 19 Tick Hoppers and parried twice, then lost with 1,625. On Neptune I cleared 14 and fell on the Glass Promenade with 1,050. On the final Luna build I rode a lift, crouched, dashed and lost in the diner with 12 enemies cleared and 900 points. The last run showed the health strip stayed on screen through the hit. Checked touch in isolated mobile Chrome emulation on Mars and Saturn. No physical phone or controller test and no scores sent to the live game.
+- Production build and type check passed. All 108 local tests passed. The playthrough test can now choose to duck and still has to win and score in all 20 combinations. Five separate browser recordings using scripted keyboard controls on Normal reached knockouts on all five worlds. The script chooses moves in copies of the simulation and sends keys to the running game. Only the local test database starts with cases closed. The benchmark compares recorded play with Studio MDHR’s Steam trailer. The comparison remains open on pose changes and variety within each duel.
+
 ## 2026-12-12 · Arcade streets, physical contact and the band mix
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s feedback quoted under “Movement, timing and the original sound”.

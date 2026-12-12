@@ -27,5 +27,7 @@
   "accent1": 25,
   "accent2": 26,
   "accent3": 27,
-  "accent4": 28
+  "accent4": 28,
+  "whistle": 29,
+  "crash": 30
 }

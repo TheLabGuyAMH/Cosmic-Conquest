@@ -2827,7 +2827,7 @@ test("arcade: a boss's name and fighting style stay on the server until its case
     path.join("client", "src", "arcade", "PhaserGame.tsx"),
     path.join("client", "src", "arcade", "controls.ts"),
   ].map((f) => readFileSync(path.join(import.meta.dirname, "..", f), "utf8"));
-  for (const file of ["arcade/pursuit.ts", "arcade/course.ts", "arcade/rivals.ts", "arcade/hunter.ts", "arcade/movement.ts", "components/Newsreel.tsx"]) {
+  for (const file of ["arcade/pursuit.ts", "arcade/course.ts", "arcade/rivals.ts", "arcade/relay.ts", "arcade/hunter.ts", "arcade/movement.ts", "components/Newsreel.tsx"]) {
     shippedFiles.push(readFileSync(path.join(import.meta.dirname, "../client/src", file), "utf8"));
   }
   const arcadeFiles = shippedFiles.filter((_, i) => i !== 1).join("\n");

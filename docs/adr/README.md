@@ -7,3 +7,6 @@
 - 2026-12-12 · Place Arcade hazards by distance travelled and give each lift a stable identity so the same crossings work on both screen shapes and a planted foot stays with its platform.
 - 2026-12-12 · Time the rival’s wind-up, travel, impact drawing and sound from the same attack clock so interrupting a throw cancels its release. Decode the chase theme on the face-off card because streaming across the scene change left a gap in the captured music.
 - 2026-12-12 · Keep the larger hunter’s drawing and shot anchored to the same hand. Reserve 142 pixels at the jump apex for the drawn body and score strip so the hunter stays visible on the upper lift.
+- 2026-12-12 · Drive the whistle, entry and parry from one crew member’s path so the visible warning and the contact point agree. Give the return a separate path so it can sweep a lane without becoming a second scoring event.
+- 2026-12-12 · Settle both characters against the stage floor on the presentation clock after the decisive hit. The win and score stay fixed while a midair hunter lands and the rival tumbles off the machine.
+- 2026-12-12 · Shake the actors and floor together, leaving the score and health stationary. Preserve short presses through the impact pause because a tap can begin and end before the next moving frame.

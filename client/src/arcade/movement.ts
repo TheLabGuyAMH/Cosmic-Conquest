@@ -89,8 +89,10 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   h.x += h.vx * seconds;
   h.y += h.vy * seconds;
   const right = (sim.act < 2 ? a.width * .76 : a.boss.x - 26) - H.width;
-  if (h.x < 22 || h.x > right) {
-    h.x = Math.max(22, Math.min(right, h.x));
+  // Leave room for the trailing boot and scarf during a reversal.
+  const left = a.width > 400 ? 36 : 33;
+  if (h.x < left || h.x > right) {
+    h.x = Math.max(left, Math.min(right, h.x));
     h.vx = 0;
   }
   let floor = a.ground;

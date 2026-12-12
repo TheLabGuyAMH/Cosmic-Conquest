@@ -1,3 +1,4 @@
+import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
 import { onStripe, type Hurdle } from "./course";
 import { moveRival } from "./rivals";
 import { hunterFrame } from "./hunter";
@@ -45,6 +46,7 @@ export type Projectile = {
   r: number;
   w?: number; h?: number;
   pink: boolean;
+  crew?: boolean;
   motion?: ArcadeAttack["kind"];
   age?: number;
   base?: number;
@@ -61,6 +63,7 @@ export interface Sim {
   beat: number;
   reel: number;
   runners: Runner[];
+  returnPass?: ReturnPass;
   ledges: Lift[];
   hurdles: Hurdle[];
   bursts: { x: number; y: number; ms: number }[];
@@ -103,10 +106,11 @@ export interface Sim {
   stats: { cleared: number; hitsTaken: number; parries: number; shotsHit: number; specials: number };
   // A short freeze and a shake when the hero is hit
   hitStopMs: number;
+  buffered?: Pick<ArcadeInput, "jump" | "dash" | "special">;
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -168,7 +172,9 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   const pink = attack.pink ? (n + 1) % attack.pink === 0 : false;
   const from = muzzle(a);
   const machine = releaseMachine(sim, attack, n, speed);
-  const accent = n === 0 && ["skip", "stamp", "gust", "orbit", "tide"].includes(attack.kind);
+  const signature = ["skip", "stamp", "gust", "orbit", "tide"].includes(attack.kind);
+  const accent = n === 0 && signature;
+  if (signature && n === attack.count - 1) callCrew(sim);
   if (!machine || (sim.mode === "normal" && n === 0)) {
     sim.throwMs = 380;
     if (!machine) sim.events.push(accent ? "accent" : "throw");
@@ -264,9 +270,19 @@ export function step(sim: Sim, input: ArcadeInput): void {
     return;
   }
   if (sim.hitStopMs > 0) {
-    if (input.jump) sim.hero.jumpBufferMs = 110;
-    sim.hitStopMs -= dt;
+    // Collect short presses during impact. The first moving tick takes them
+    // once, along with the current direction and actual jump hold.
+    const press = sim.buffered ??= { jump: false, dash: false, special: false };
+    press.jump ||= input.jump;
+    press.dash ||= input.dash;
+    press.special ||= input.special;
+    sim.hitStopMs = Math.max(0,sim.hitStopMs - dt);
     return;
+  }
+  if (sim.buffered) {
+    const { jump, dash, special } = sim.buffered;
+    input = { ...input, jump: jump || input.jump, dash: dash || input.dash, special: special || input.special };
+    sim.buffered = undefined;
   }
   sim.shakeMs = Math.max(0, sim.shakeMs - dt);
   sim.bossFlashMs = Math.max(0, sim.bossFlashMs - dt);
@@ -306,8 +322,10 @@ export function step(sim: Sim, input: ArcadeInput): void {
   h.guardMs = h.grounded ? 0 : input.jump ? 100 : Math.max(0, h.guardMs - dt);
   h.parryMs = Math.max(0, h.parryMs - dt);
   if (h.guardMs) {
-    const pink = sim.projectiles.find((p) => p.pink && (p.age ?? 0) >= 0 && overlapsHero(sim, p, ARCADE_HERO.parryReach));
+    const near = (p: Projectile) => p.pink && (p.age ?? 0) >= 0 && overlapsHero(sim,p,ARCADE_HERO.parryReach);
+    const pink = sim.projectiles.find(p => p.crew && near(p)) ?? sim.projectiles.find(near);
     if (pink) {
+      if (pink.crew) sim.returnPass = sendBack(pink);
       sim.projectiles.splice(sim.projectiles.indexOf(pink), 1);
       sim.stats.parries++;
       addCard(sim);
@@ -383,6 +401,12 @@ export function step(sim: Sim, input: ArcadeInput): void {
   sim.runners = sim.runners.filter(r => r.hp > 0);
   if (sim.bossHp <= 0) {
     sim.over = "won";
+    sim.ledges = [];
+    sim.line = null;
+    sim.projectiles = [];
+    sim.shots = [];
+    sim.returnPass = undefined;
+    sim.bossFlashMs = 0;
     sim.cue = null;
     sim.events.push("won");
     return;
@@ -397,6 +421,10 @@ export function step(sim: Sim, input: ArcadeInput): void {
     p.py = p.y;
     if (p.age !== undefined) p.age += dt;
     const age = (p.age ?? 0) / 1000;
+    if (p.crew) {
+      advanceCrew(sim,p,dt);
+      continue;
+    }
     if (age < 0) continue;
     p.x += p.vx * s;
     p.y += p.vy * s;
@@ -416,6 +444,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
     }
   }
   sim.projectiles = sim.projectiles.filter((p) => p.x > -60 && p.x < a.width + 60 && p.y < a.height + 40 && p.y > -80);
+  returnCrew(sim,dt);
   const untouchable = h.hurtMs > 0 || h.dashMs > 0;
   if (!untouchable) {
     const hit = sim.projectiles.find(p => (p.age ?? 0) >= 0 && overlapsHero(sim, p));
@@ -436,6 +465,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       sim.events.push("hurt");
       if (h.hp <= 0) {
         sim.over = "lost";
+        sim.line = null;
         sim.cue = null;
         sim.events.push("lost");
       }
@@ -448,6 +478,7 @@ function duel(sim: Sim, dt: number) {
   const reached = sim.boss.phases.filter((p) => fraction <= p.at).length;
   if (reached > sim.phase) {
     if (sim.phase === 1) sim.boardingMs = 410;
+    sim.returnPass = undefined;
     sim.phase = reached;
     sim.projectiles = [];
     sim.throwMs = 0;

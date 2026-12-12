@@ -253,7 +253,10 @@ between heights. Each episode has its own first attack and cast of repeat enemie
 Each street places striped obstacles below moving lifts. Several have an upper route.
 The hunter can tap for a hop or hold for height. Down ducks on the ground and drops
 through a lift. A second tap in the air opens a 100 ms parry window. A successful
-parry rebounds and gives one card.
+parry rebounds and gives one card. On Normal, a whistle and flashing star warn of a
+returning crew member. A second tap near that crew member sends them back through
+the next volley, clearing ordinary shots along their path. It leaves the machinery intact.
+A press during the brief pause on impact takes effect as soon as movement resumes.
 A jump pressed just before landing or just after stepping off an edge still works.
 Regular shots commit at launch. Only the card homes in. The second stretch on Normal
 adds dives from the upper lane. Machine attacks on Normal also send a volley
@@ -271,7 +274,7 @@ or parry accounts for the room left below the score bar.
 The first visit to a mode each session plays its skippable story. The Arcade preview works
 before the first case closes. Intermissions hold a still from the next set with a caption.
 The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
-can supply the eighteen drawings and the vehicle for each unlocked rival.
+can supply the 28 drawings and the vehicle for each unlocked rival.
 
 ## Sound (owner's call, 2026-09-26)
 
@@ -279,7 +282,7 @@ Arcade reuses the voice cast and makes eight arrangements from existing Suno tak
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also packs the 29 sounds, including five throws, five signature moves and five machines,
+That script also packs the 31 sounds, including the crew whistle and the impact on landing,
 into one bank and regenerates its index. Web Audio plays them and the five crews' wordless
 calls. All respect the sound toggle.
 
