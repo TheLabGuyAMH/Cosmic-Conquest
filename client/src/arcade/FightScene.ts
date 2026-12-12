@@ -322,6 +322,8 @@ export class FightScene extends Phaser.Scene {
         playBlip(lift ? "metal" : "land",0,.38+.62*Math.min(1,sim.hero.landingSpeed/600),player);
       } else if (e === "hurt") {
         this.shake(220, 5);
+        // Short metallic ring at visor height. Keep body and boot impacts dry.
+        if (sim.injury?.visor) playBlip("metal",0,.67,player);
         playBlip("hurt");
       } else if (e === "parry") {
         const reverse = sim.crossing?.rebound && sim.crossing.rebound.start === sim.crossing.age;
@@ -853,10 +855,12 @@ export class FightScene extends Phaser.Scene {
       }
     }
     const h = sim.hero;
-    const finish = sim.over ? finishMotion(sim,this.overMs) : undefined;
-    const x = finish?.x ?? lerp(h.px,h.x) + ARCADE_HERO.width/2;
-    const feet = finish?.feet ?? lerp(h.py,h.y) + ARCADE_HERO.height;
-    const art = hunterFrame(sim, h.fireCooldown > 0, finish, alpha);
+    const glass = sim.injury?.visor;
+    const held = glass && (sim.over ? this.overMs < 70 : h.hurtMs === ARCADE_HERO.hurtMs);
+    const finish = sim.over ? finishMotion(sim,Math.max(0,this.overMs-(glass ? 70 : 0))) : undefined;
+    const x = held ? h.x+ARCADE_HERO.width/2 : finish?.x ?? lerp(h.px,h.x) + ARCADE_HERO.width/2;
+    const feet = held ? h.y+ARCADE_HERO.height : finish?.feet ?? lerp(h.py,h.y) + ARCADE_HERO.height;
+    const art = held ? glass : hunterFrame(sim, h.fireCooldown > 0, finish, alpha);
     const dash = !finish && h.dashMs > 0;
     const land = finish ? (finish.contact < 0 ? 0 : Math.max(0,95-finish.contact)) : h.landMs;
     const radius = Math.max(12,38-(a.ground-feet)*.12);
@@ -900,7 +904,7 @@ export class FightScene extends Phaser.Scene {
     }
     const facing = dash ? h.dashDir : aimSide(sim);
     const tint = this.opts.suit.color === "#b9bec4" ? 0x808080 : color(this.opts.suit.color);
-    const opacity = !finish && h.hurtMs>0 && Math.floor(h.hurtMs/90)%2 ? .78 : 1;
+    const opacity = !held && !finish && h.hurtMs>0 && Math.floor(h.hurtMs/90)%2 ? .78 : 1;
     if (art.articulated) {
       this.drawParts(hunterParts(art),x,feet,facing,tint,opacity);
     } else {

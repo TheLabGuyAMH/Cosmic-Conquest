@@ -2,6 +2,14 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · At the visor
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests in “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. In the previous release a pink shot passed through the helmet before the damage area registered a hit. Use the inner visor for round impacts and parries, pull it in during a duck and a roll, hold the impact pose, add a short metal ring and let vertical hits push away from the contact side.
+- During my first Mars duel the star hit 76 pixels above the floor. Quill’s original timing test failed because the overhead fan hit the visor on the phone and froze the clock. Raised that lane and narrowed the gaps to keep the top shot visible. The unchanged timing test and all 187 local tests passed, as did the type check and build.
+- In the final rematch, scripted controls cleared both streets and I played from the opening of the duel with pauses to choose inputs. I let the stamp land. Contact was 77 pixels above the boots, followed by a jump into the star and a loss to the later shower at 2,654. The separate automated run won at 19,051 with all hearts, 5,666 frames in 94.41 seconds. Checked the visor and the overhead path in successive frames. Neptune touch in an emulated phone passed. Physical performance and the broader benchmark are open.
+
 ## 2026-12-12 · The rebound
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

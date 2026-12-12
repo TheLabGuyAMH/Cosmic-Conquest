@@ -323,6 +323,10 @@ upper body moves together. The turned glove sets the origin of the shot.
 Releasing jump trims lift over four ticks after the minimum 50 ms push. The
 damage area grows as the boots unfold. Small incoming shots pass in front of
 the suit. A hit leaves a 214 ms mark even when the last heart is lost.
+The inner visor can take a round hit or meet a parry. It follows the belt
+and contracts during a tuck or duck. A high hit keeps the current pose
+for the brief pause before recoil and adds a metal ring. The supporting
+volley arcs above a standing hunter. It still catches an early jump.
 
 Standard gamepads work in the Arcade reel, route map, introduction and fight.
 Use the directional pad to choose an episode or change difficulty on the fight card.

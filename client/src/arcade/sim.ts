@@ -1,3 +1,4 @@
+import { overlapsHero } from "./contact";
 import { atContact, type Catch } from "./gloves";
 import { aimX, aimY, throwOrigin } from "./gesture";
 import { cross, aimSide, passStar, turnBack, struckByRival, type Crossing } from "./crossing";
@@ -80,7 +81,7 @@ export interface Sim {
   boardingMs: number;
   suspension: { y: number; v: number };
   impact: { x: number; y: number };
-  injury?: { x:number; y:number; at:number; token?:number };
+  injury?: { x:number; y:number; at:number; token?:number; visor?:ReturnType<typeof hunterFrame> };
   throwMs: number;
   staggerMs: number;
   counterStreak: number;
@@ -229,7 +230,8 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
     const count = sim.phase + 2;
     const v = a.width > 400 ? 132 : 106;
     for (let i = 0; i < count; i++) {
-      const lane = a.ground - 64 - i * 43;
+      // Clear the visor and hat, including the ink around the star.
+      const lane = a.ground - 96 - i * 37;
       const angle = Math.atan2(lane - from.y, -Math.max(145, distance));
       sim.projectiles.push({ ...shot(from.x, from.y, angle), vx: v * Math.cos(angle),
         vy: v * Math.sin(angle), pink: i === 0 });
@@ -266,19 +268,6 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
     sim.projectiles.push({ ...shot(from.x-10,a.ground-h,Math.PI,0), vy:0,
       motion:"wave", age:0, base:n, w, h });
   }
-}
-
-function overlapsHero(sim: Sim, p: Pick<Projectile,"x"|"y"|"r"|"w"|"h">, reach = 0): boolean {
-  const h = sim.hero;
-  // The hero's box is a little smaller than drawn, so a near miss looks like a miss
-  const duck = Math.min(20, h.duckMs / 5);
-  const hx = h.x + 3, hy = h.y + 3 + duck, hw = ARCADE_HERO.width - 6, hh = ARCADE_HERO.height - 4 - duck - (reach ? 0 : h.clearance);
-  if (p.w !== undefined && p.h !== undefined) {
-    return p.x - reach < hx + hw && p.x + p.w + reach > hx && p.y - reach < hy + hh && p.y + p.h + reach > hy;
-  }
-  const cx = Math.max(hx, Math.min(p.x, hx + hw));
-  const cy = Math.max(hy, Math.min(p.y, hy + hh));
-  return (p.x - cx) ** 2 + (p.y - cy) ** 2 < (p.r + reach) ** 2;
 }
 
 function addCard(sim: Sim) {
@@ -540,6 +529,9 @@ export function step(sim: Sim, input: ArcadeInput): void {
         token:hit && !hit.w && !hit.crew && (!hit.motion || ["stamp","skip","gust","orbit","tide"].includes(hit.motion))
           ? hit.pink ? 9 : routeFor(sim.boss.bounty).frame : undefined,
       };
+      // Freeze the actual drawing under a high hit. A switch to the
+      // hurt drawing here would move a running head out from the flash.
+      if (hit && !hit.w && hit.y<h.y) sim.injury.visor = hunterFrame(sim,h.fireCooldown>0);
       if (contact) {
         knockOut(sim,contact,false);
         sim.runners.splice(sim.runners.indexOf(contact), 1);
@@ -550,7 +542,9 @@ export function step(sim: Sim, input: ArcadeInput): void {
       h.recoilMs = RECOIL_MS;
       h.released = undefined;
       h.clearance = h.spinSpeed = h.brakeMs = h.liftDrift = 0;
-      h.vx = (hit?.vx ?? -1) > 0 ? 100 : -100;
+      const side = hit && sim.injury.visor && Math.abs(hit.vx)<20
+        ? x-hit.x : hit?.vx ?? -1;
+      h.vx = side>0 ? 100 : -100;
       h.vy = launchVelocity(h.y, 168);
       h.variableJump = false;
       h.hp -= 1;

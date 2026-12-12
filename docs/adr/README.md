@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-12 · Join the visor to the chest with a rounded area for loose projectiles and parries. Take the position from the drawn belt and roll, so a falling stamp cannot pass through the face while the brim, scarf and crouching lane stay forgiving.
+
 - 2026-12-12 · Measure the rebound from a landing separately from the path of a moving platform so a passing lift or camera cannot give a free jump. Draw the audience behind the warning ink and leave it out of the score simulation.
 
 - 2026-12-12 · Simulate a falling flyer once and use its path for animation, landing audio and one possible hit on a runner. Each cleared enemy still counts once, so the server’s score and case limits apply without a new bonus claim.
