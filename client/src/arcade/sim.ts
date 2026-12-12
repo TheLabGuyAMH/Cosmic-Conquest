@@ -1,6 +1,6 @@
 import { overlapsHero } from "./contact";
 import { atContact, type Catch } from "./gloves";
-import { aimX, aimY, throwOrigin } from "./gesture";
+import { aimX, aimY, throwOrigin, plantTime } from "./gesture";
 import { cross, aimSide, passStar, turnBack, struckByRival, type Crossing } from "./crossing";
 import { advanceFinale, releaseFinale } from "./finale";
 import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
@@ -600,7 +600,7 @@ function duel(sim: Sim, dt: number) {
   // back or the thrower sets the front foot. Interrupting cancels the cue.
   if (sim.phase < 3 && at.state === "telegraph" &&
       (attack.kind === "aimed" || attack.kind === "wave")) {
-    const plant = attack.telegraphMs * (attack.kind === "aimed" ? .39 : .38);
+    const plant = attack.telegraphMs * (1-plantTime(sim,attack.kind));
     if (at.ms > plant && at.ms - dt <= plant) sim.events.push("plant");
   }
   if (sim.phase < 3 && at.state === "telegraph") {

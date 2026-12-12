@@ -307,7 +307,7 @@ export class FightScene extends Phaser.Scene {
           this.lastHitBlip = sim.t;
           const cue = sim.act<2 ? "hit" : sim.phase===1 ? "coat" : sim.phase===2 ? "panel" : "glass";
           const x = sim.act<2 ? sim.runners.find(r=>r.flash===90)?.x : sim.impact.x;
-          playBlip(cue,0,sim.phase===3 ? .74 : 1,x===undefined ? 0 : pan(x));
+          playBlip(cue,0,sim.phase===3 ? .58 : 1,x===undefined ? 0 : pan(x));
         }
       } else if (e === "shot") {
         const gap = sim.t - (this.lastSound.get(e) ?? -Infinity);
@@ -356,8 +356,15 @@ export class FightScene extends Phaser.Scene {
           const gap = sim.t - (this.lastSound.get(kind) ?? -Infinity);
           this.lastSound.set(kind,sim.t);
           if (gap<540) level = Math.max(.32,gap/540);
+          // Preserve the first warning. Rapid rain can fire ten times
+          // in two seconds. Keep those taps away from the band and
+          // give the hero’s jumps and dashes priority over a repeat.
+          if (kind==="throw" && sim.phase===3) {
+            if (gap<750) level *= .57;
+            if (sim.events.includes("dash") || sim.events.includes("jump")) level *= .7;
+          }
         }
-        playBlip(kind,world,level,kind==="gather" ? .36 : kind==="jump" || kind==="dash" || kind==="rung" || kind==="swish" ? player : 0);
+        playBlip(kind,world,level,kind==="gather" || (sim.act===2 && kind==="throw") ? .36 : kind==="jump" || kind==="dash" || kind==="rung" || kind==="swish" ? player : 0);
       }
     }
     if (sim.meter !== this.lastMeter) {

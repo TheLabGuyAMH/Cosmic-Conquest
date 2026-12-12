@@ -441,7 +441,8 @@ is louder than the rest. The duel effects include braking, a dive landing,
 takeoff, five rival landings and a reversal. Earlier effects include five short
 reactions to a hit, the car bell and rush of air. Each rival has a distinct step on
 landing after a stride of more than 19 full-size drawing units. A short heel scuff marks the weight shift
-before a pitch or a floor sweep. The five low obstacles sound like a flare, rattling
+before a pitch or a floor sweep. Each rival plants at a different point in the warning.
+In the third round a rapid string of throws gets quieter after the first, especially during a jump or dash. The five low obstacles sound like a flare, rattling
 parcels, a bell, a ratchet and breaking surf. Other sounds include a scarf rush on a full turn,
 a street thud, a ringing deck and one arrival sound per crew. Rivals that throw
 a star keep their own cue. Landing volume follows impact speed.

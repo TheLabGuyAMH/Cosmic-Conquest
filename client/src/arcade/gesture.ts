@@ -81,6 +81,22 @@ function drawing(strip: Strip, t: number) {
   return strip[i][1];
 }
 
+// Set the front foot at a different point in each rival’s wind-up.
+// Both the drawing and the step sound use the same contact mark. Keep
+// projectile release at the end of the warning for every character.
+const plants = [.52,.68,.57,.72,.625];
+export function plantTime(sim: Sim, kind: "aimed"|"wave") {
+  return plants[routeFor(sim.boss.bounty).frame] + (kind==="wave" ? .01 : 0);
+}
+
+function prepare(sim: Sim, kind: Action, t: number) {
+  if (kind !== "aimed" && kind !== "wave") return drawing(windup[kind],t);
+  const contact = plantTime(sim,kind);
+  const mark = kind === "aimed" ? .61 : .62;
+  const at = t < contact ? mark*t/contact : mark + (1-mark)*(t-contact)/(1-contact);
+  return drawing(windup[kind],at);
+}
+
 // Keep signature props, crossings, boarding and the cockpit on their own clocks.
 // In rest the cursor already points to the next attack.
 export function gesture(sim: Sim) {
@@ -93,7 +109,7 @@ export function gesture(sim: Sim) {
   if (!action || (rest && !sim.throwMs)) return;
   const kind = action.kind;
   if (kind !== "aimed" && kind !== "spread" && kind !== "wave" && kind !== "rain") return;
-  if (a.state === "telegraph") return drawing(windup[kind],1-a.ms/action.telegraphMs);
+  if (a.state === "telegraph") return prepare(sim,kind,1-a.ms/action.telegraphMs);
   if (!rest && !a.fired) return drawing(windup[kind],1);
   if (rest || action.kind === "spread") return drawing(followThrough[kind],1-sim.throwMs/380);
   // nextMs includes any fractional tick left over from the last release.

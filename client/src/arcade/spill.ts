@@ -41,6 +41,17 @@ export function counter(sim: Sim) {
   b.lean = first.lean;
 }
 
+// Each row marks the three changes of pose in flight, then the three
+// while getting up. Cookie sits into the hit, Quill snaps up, Vance
+// gathers his cape, Volte straightens in jerks and Finn rolls through.
+const acting = [
+  [.18,.43,.74, .35,.62,.83],
+  [.24,.52,.78, .18,.44,.73],
+  [.23,.50,.81, .22,.56,.79],
+  [.19,.56,.80, .27,.49,.86],
+  [.26,.46,.73, .19,.63,.81],
+];
+
 export function recoil(sim: Sim) {
   if (!sim.stumble || !sim.staggerMs || sim.phase === 3 || sim.over==="won") return;
   const {height,up,land} = sim.stumble;
@@ -48,13 +59,15 @@ export function recoil(sim: Sim) {
   const elapsed = age/1000;
   const lift = Math.max(0, height+up*elapsed-.5*gravity*elapsed*elapsed);
   const time = age - land;
-  const flight = age / land;
+  const flight = land > 0 ? age / land : 1;
   const rise = time/(recovery-land);
-  const pose = time<0 ? flight<.23 ? 0 : flight<.50 ? 1 : flight<.81 ? 2 : 3
-    : rise<.22 ? 4 : rise<.56 ? 5 : rise<.79 ? 6 : 7;
+  const world = routeFor(sim.boss.bounty).frame;
+  const [a,b,c,d,e,f] = acting[world];
+  const pose = time<0 ? flight<a ? 0 : flight<b ? 1 : flight<c ? 2 : 3
+    : rise<d ? 4 : rise<e ? 5 : rise<f ? 6 : 7;
   const wide = sim.arena.width>400;
   const size = sim.phase===1 ? (wide ? .744 : .57) : (wide ? .51 : .55);
-  const [x,y] = ribs[routeFor(sim.boss.bounty).frame][pose];
+  const [x,y] = ribs[world][pose];
   return {pose, time, lift, size, lean:x*size, height:y*size};
 }
 

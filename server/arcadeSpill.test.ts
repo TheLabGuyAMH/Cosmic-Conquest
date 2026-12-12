@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
-import { aimX, aimY } from "../client/src/arcade/gesture.js";
+import { aimX, aimY, gesture } from "../client/src/arcade/gesture.js";
 import { homeMark } from "../client/src/arcade/crossing.js";
 import { newSim, step, reportOf } from "../client/src/arcade/sim.js";
-import { bounceMs, curtain, debris, landingMs, recoil } from "../client/src/arcade/spill.js";
+import { bounceMs, counter, curtain, debris, landingMs, recoil } from "../client/src/arcade/spill.js";
 import { ARCADE_STEP_MS } from "../shared/arcade.js";
 
 const idle = {fire:false,jump:false,dash:false,special:false,left:false,right:false};
@@ -99,4 +99,43 @@ test("the end tumble and debris cannot extend scoring and all the pieces settle"
       assert.deepEqual(reportOf(s),report);
     }
   }
+});
+
+test("each rival has a distinct front-foot plant and recovery without moving the release",()=>{
+  const feet = new Set<number>();
+  const rises = new Set<string>();
+  for(const boss of Object.values(ARCADE_BOSSES)){
+    const s=newSim(boss,"normal",27,true);
+    s.reel=0;s.act=2;
+    const index=boss.phases[0].attacks.findIndex(a=>a.kind==="wave");
+    const ms=boss.phases[0].attacks[index].telegraphMs;
+    s.attack={index,state:"telegraph",ms,nextMs:0,fired:0};
+    let plant=0;
+    for(let i=0;i<90;i++) {
+      step(s,idle);
+      if(s.events.includes("plant")) {
+        assert.equal(gesture(s),9);
+        plant=s.t;
+      }
+      if(s.events.includes("throw")) break;
+    }
+    assert.ok(plant>0 && s.events.includes("throw"));
+    assert.ok(Math.abs(s.t-ms)<=ARCADE_STEP_MS*2+.001);
+    feet.add(Math.round(plant/ms*100));
+    s.phase=2;
+    counter(s);
+    const poses=[];
+    for (let ms=245;ms<650;ms+=20) {
+      s.staggerMs=650-ms;
+      poses.push(recoil(s)!.pose);
+    }
+    rises.add(poses.join(""));
+    s.stumble={height:0,up:0,land:0};
+    s.staggerMs=650;
+    const settled=recoil(s)!;
+    assert.equal(settled.pose,4);
+    assert.equal(settled.lift,0);
+  }
+  assert.equal(feet.size,5);
+  assert.equal(rises.size,5);
 });
