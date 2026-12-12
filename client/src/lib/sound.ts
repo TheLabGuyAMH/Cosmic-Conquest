@@ -285,9 +285,10 @@ export function useMusic(track: Track | null) {
 // Compact, one-second slots share a single download. A late or failed
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
-  finale: .24, whistle: .147, crash: .208,
+  // Keep the repeated high calls below the band, especially in long duels.
+  finale: .24, whistle: .085, crash: .161,
   shot: .030, hit: .043, jump: .15, land: .11, dash: .16, pop: .17,
-  hurt: .45, parry: .24, special: .23, phase: .30, scene: .15,
+  hurt: .32, parry: .162, special: .147, phase: .30, scene: .15,
   duel: .28, won: .32, lost: .32, throw: .13, machine: .29, accent: .235,
 };
 let bank: AudioBuffer | null = null;
@@ -322,6 +323,9 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0) {
   if (kind === "pop") {
     // A crew tumble has a wider pitch range than the firing rhythm.
     source.playbackRate.value = [.86, 1.14, 1, .94, 1.23][impacts++ % 5];
+  } else if (kind === "whistle") {
+    // The call keeps its two-note rhythm but each crew has its own register.
+    source.playbackRate.value = [1, .89, 1.06, .94, .79][world] ?? 1;
   } else if (kind === "shot" || kind === "hit" || kind === "land") {
     source.playbackRate.value = [1,.961,1.053,.982,1.021][take++ % 5];
   }
