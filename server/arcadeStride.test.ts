@@ -5,6 +5,7 @@ import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
 import { beforeMove, moveHunter } from "../client/src/arcade/movement.js";
 import { runningPose, standingPose, hunterParts, legAt } from "../client/src/arcade/stride.js";
+import { hunterFrame } from "../client/src/arcade/hunter.js";
 import { createControls, releaseAll, takeInput } from "../client/src/arcade/controls.js";
 import { drivePad, edges, readPad } from "../client/src/arcade/gamepad.js";
 
@@ -103,7 +104,7 @@ test("the moving hunter aims down the street, level and up at the driver",()=>{
     }
   }
   step(sim,{...neutral,right:true,fire:true});
-  const pose=runningPose(sim);
+  const pose=hunterFrame(sim,true);
   near(sim.shots[0].px,h.x+H.width/2+pose.handX);
   near(sim.shots[0].py,h.y+H.height-pose.handY);
 });

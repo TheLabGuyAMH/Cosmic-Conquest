@@ -1,4 +1,5 @@
 import { ARCADE_HERO } from "@shared/arcade";
+import { sleeves, type Aim } from "./sight";
 import { above } from "./course";
 import { aimY } from "./gesture";
 import { aimSide } from "./crossing";
@@ -84,6 +85,7 @@ export interface BodyPose {
   beltX: number;
   beltY: number;
   phase: number;
+  aim?: Aim;
   flight?: { far: Ankle; near: Ankle; angle: number };
 }
 
@@ -165,6 +167,7 @@ export function hunterParts(pose: BodyPose): Piece[] {
     pin(14,x,y,87,156,tilt,.08,far);
     pin(13,kneeX,kneeY,153,66,boot,segment/Math.hypot(9,203),far);
   }
+  if (pose.aim) return sleeves(pose,parts);
   pin(pose.frame,0,-height,pose.beltX,pose.beltY,0,pose.size/(314*scale),false);
   parts[parts.length-1].sheet = pose.key;
   return parts;

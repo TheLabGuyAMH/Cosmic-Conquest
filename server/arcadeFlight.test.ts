@@ -114,7 +114,7 @@ test("a held leap has a single rush, an articulated tuck and a changing reach in
       for (const alpha of [.25,.5,1]) {
         const art=hunterFrame(s,true,undefined,alpha);
         assert.ok(art.articulated && art.flight);
-        assert.equal(hunterParts(art).length,7);
+        assert.equal(hunterParts(art).length,art.aim ? 10 : 7);
         for (const boot of [art.flight.near,art.flight.far]) {
           assert.ok(Math.hypot(boot.x,boot.y)<=43, "shin must reach the ankle");
         }

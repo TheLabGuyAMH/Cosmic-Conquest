@@ -101,16 +101,18 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     sim.events.push("jump");
   }
 
-  // A short launch impulse survives a one-frame tap. Releasing trims only
-  // the rising part of that jump, never a parry or a knockback.
+  // Preserve the first 50 ms even on a tap. Bleed the excess lift over
+  // four ticks, so the body keeps travelling as the knees unfold. A
+  // second launch, parry, dash or impact clears this impulse immediately.
   if (h.variableJump && input.jumpHeld === false && h.airMs >= 50) {
-    if (h.vy < -218 && h.spinSpeed) {
-      h.released = {rise:1+h.vy/h.spinSpeed, at:h.airMs};
+    if (h.vy < -218) {
+      const rise = h.spinSpeed ? 1 + h.vy/h.spinSpeed : 0;
+      h.released = { rise, at:h.airMs, trim:(-175-h.vy)/4 };
       h.spinSpeed = 0;
     }
-    h.vy = Math.max(h.vy, -218);
     h.variableJump = false;
   }
+  if (h.released && h.airMs - h.released.at < 3.5*tick) h.vy += h.released.trim;
   const dashing = h.dashMs > 0;
   if (dashing) {
     // Fast attack, short coast, no jump in speed at the end.
@@ -176,9 +178,10 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   // A tucked hunter leaves clear air under the boots. Keep the contact
   // plane for landing, but exclude that space from incoming attacks.
   if (!h.parryMs) h.contact = undefined;
-  const turn = h.spinSpeed ? 1 + h.vy/h.spinSpeed : 0;
+  const turn = h.spinSpeed ? 1 + h.vy/h.spinSpeed : h.released?.rise ?? 0;
+  const unfold = h.released ? Math.max(0, 1-(h.airMs-h.released.at)/115) : 1;
   h.clearance = h.parryMs ? 0 :
-    18*Math.sin(Math.PI*Math.max(0,Math.min(1,(turn-.1)/.94)))**2;
+    18*Math.sin(Math.PI*Math.max(0,Math.min(1,(turn-.1)/.94)))**2*unfold;
   const duck = input.drop && floor === a.ground && h.grounded && !h.dashMs && !h.recoilMs;
   h.previousDuck = h.duckMs;
   h.duckMs = duck ? Math.min(100,h.duckMs+tick)

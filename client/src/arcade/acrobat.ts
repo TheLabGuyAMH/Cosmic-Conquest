@@ -47,14 +47,14 @@ export function inFlight(sim: Sim, firing: boolean, alpha: number): BodyPose {
   const vy=h.vy-H.gravity*dt/1000;
   const age=Math.max(0,h.airMs-dt);
   const roll=h.spinSpeed > 0;
-  // A button release changes velocity instantly. Ease the joints out of
+  // A button release shortens the ascent. Ease the joints out of
   // their current tuck without snapping the head across the whole arc.
   const rise=roll ? Math.max(0,1+vy/h.spinSpeed) : h.released?.rise ?? 0;
   const recovery=h.released ? ease((age-h.released.at)/115) : 0;
   const turn=ease((rise-.17)/.82);
   const spin=2*Math.PI*(turn-Math.round(turn))*(1-recovery);
   const tuck=ease((rise-.045)/.32)*(1-ease((rise-.67)/.40))*(1-recovery);
-  const open=roll ? ease((rise-.78)/.36) : ease((vy+200)/500);
+  const open=roll ? ease((rise-.78)/.36) : ease((vy+200)/500)*(h.released ? recovery : 1);
   const push=ease(age/90);
   const frame=roll ? (rise < 1 ? Math.floor(10*rise) : rise < 1.15 ? 10 : rise < 1.45 ? 11 : 12)
     : age < 60 ? 0 : vy < -75 ? 1 : vy < 90 ? 10 : vy < 325 ? 11 : 12;
@@ -65,7 +65,9 @@ export function inFlight(sim: Sim, firing: boolean, alpha: number): BodyPose {
   for (const l of sim.ledges) {
     if (above(h.x,l) && l.y >= feet) floor=Math.min(floor,l.y);
   }
-  const descend=ease((vy-35)/550);
+  // Hold the upright drawing across the apex for at least one tick
+  // after a shortened jump has fully untucked.
+  const descend=ease((vy-2*H.gravity*tick/1000)/550);
   const brace=ease(vy/215)*ease(1-(floor-feet)/65);
   const travel=aimSide(sim)*(h.vx + (sim.act<2 ? streetSpeed(sim.arena.width) : 0));
   const pitch=.087*Math.sin(descend*Math.PI);

@@ -42,7 +42,7 @@ export function advanceRoute(sim: Sim, dt: number) {
     h.vx = h.coyoteMs = h.jumpBufferMs = h.landMs = h.airMs = h.recoilMs = 0;
     h.launchRun = false;
     h.clearance = h.liftDrift = h.landingSpeed = 0;
-    h.released = undefined;
+    h.released = h.firedAt = undefined;
     h.queuedDash = h.spinSpeed = h.brakeMs = h.stride = h.stepTravel = 0;
     h.variableJump = false;
     h.grounded = true;

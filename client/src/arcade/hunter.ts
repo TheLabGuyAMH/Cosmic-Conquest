@@ -1,4 +1,5 @@
 import { crouch, palm, pivot } from "./gloves";
+import { sight } from "./sight";
 import { RECOIL_MS } from "./movement";
 import { dashPose, recoilPose } from "./rush";
 import { absorb, inFlight } from "./acrobat";
@@ -46,5 +47,9 @@ export function hunterFrame(sim: Sim, firing: boolean, finish?: ReturnType<typeo
     : h.landMs > 0 ? absorb(sim,firing,alpha,h.landMs,h.landingSpeed)
     : h.brakeMs > 0 ? absorb(sim,firing,alpha,h.brakeMs,320)
     : Math.abs(h.stepTravel) > .01 ? runningPose(sim,alpha) : standingPose(sim,firing);
-  return pivot(sim,body);
+  const turned = pivot(sim,body);
+  // Preserve the hand-painted turn, slap, crouch and the tight part of
+  // the flip. Let the glove track the target through takeoff and landing.
+  if (turned !== body || !firing || h.duckMs || Math.abs(body.flight?.angle ?? 0)>.42) return turned;
+  return sight(sim,body,alpha);
 }

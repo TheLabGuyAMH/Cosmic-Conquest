@@ -84,6 +84,8 @@ export class FightScene extends Phaser.Scene {
   private overMs = 0;
   private reported = false;
   private lastHitBlip = 0;
+  private burst = 0;
+  private nearHeel = false;
   // State belongs to one bout. Leave the first attack at full volume,
   // then let the band's rhythm come through a repeated burst.
   private readonly lastSound = new Map<string, number>();
@@ -103,7 +105,7 @@ export class FightScene extends Phaser.Scene {
     this.load.spritesheet("troupe", "./game/serial/troupe-"+world+".webp", {frameWidth:192,frameHeight:192});
     this.load.image("panorama", "./game/serial/panorama-" + world + ".webp");
     this.load.spritesheet("ferries", "./game/serial/ferries.webp", { frameWidth: 360, frameHeight: 120 });
-    for (const [name, frameWidth] of [["pivot",256], ["hazards",144], ["rush", 256], ["tumble", 256], ["guard", 256], ["promenade", 240], ["flight", 192], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96], ["reversal", 192]] as const) {
+    for (const [name, frameWidth] of [["streaks",128], ["shoulders",256], ["sleeves",256], ["pivot",256], ["hazards",144], ["rush", 256], ["tumble", 256], ["guard", 256], ["promenade", 240], ["flight", 192], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96], ["reversal", 192]] as const) {
       // New URLs keep old full-body sheets out of the jointed rig.
       const sheet = name === "tumble" ? "acrobat" : name === "guard" ? "gloves" : name;
       const src = "./game/serial/" + sheet + ".webp";
@@ -268,6 +270,9 @@ export class FightScene extends Phaser.Scene {
 
   private react() {
     const sim = this.sim;
+    // Leave room in the centre for the band and the spoken call.
+    const pan = (x:number) => (x/sim.arena.width-.5)*1.15;
+    const player = pan(sim.hero.x + ARCADE_HERO.width/2);
     for (const e of sim.events) {
       if (e === "duel" || e === "scene") this.opts.onAct(sim.act);
       if (sim.act < 2 && sim.t - this.lastCry > 1150 &&
@@ -287,11 +292,22 @@ export class FightScene extends Phaser.Scene {
       if (e === "hit") {
         if (!sim.events.includes("brace") && sim.t - this.lastHitBlip > 240) {
           this.lastHitBlip = sim.t;
-          playBlip("hit");
+          const cue = sim.act<2 ? "hit" : sim.phase===1 ? "coat" : sim.phase===2 ? "panel" : "glass";
+          const x = sim.act<2 ? sim.runners.find(r=>r.flash===90)?.x : sim.impact.x;
+          playBlip(cue,0,1,x===undefined ? 0 : pan(x));
         }
+      } else if (e === "shot") {
+        const gap = sim.t - (this.lastSound.get(e) ?? -Infinity);
+        this.lastSound.set(e,sim.t);
+        this.burst = gap>210 ? 0 : this.burst+1;
+        const cue = !this.burst ? "spark" : this.burst%2 ? "snap" : "shot";
+        playBlip(cue,0,this.burst ? (this.burst%4 ? .49 : .76) : 1,player);
+      } else if (e === "heel") {
+        this.nearHeel = !this.nearHeel;
+        playBlip(this.nearHeel ? "heel" : "toe",0,.88,player);
       } else if (e === "land") {
         const lift = sim.hero.y + ARCADE_HERO.height < sim.arena.ground - 1;
-        playBlip(lift ? "metal" : "land",0,.38+.62*Math.min(1,sim.hero.landingSpeed/600));
+        playBlip(lift ? "metal" : "land",0,.38+.62*Math.min(1,sim.hero.landingSpeed/600),player);
       } else if (e === "hurt") {
         this.shake(220, 5);
         playBlip("hurt");
@@ -316,13 +332,13 @@ export class FightScene extends Phaser.Scene {
         const roll = e === "throw" && sim.act === 2 && sim.projectiles.at(-1)?.motion === "wave";
         const kind = roll ? "roll" : e;
         let level = 1;
-        if (kind==="shot" || kind==="throw" || kind==="brace" || kind==="machine" ||
+        if (kind==="throw" || kind==="brace" || kind==="machine" ||
             kind==="step" || kind==="roll" || kind==="splat" || kind==="pop") {
           const gap = sim.t - (this.lastSound.get(kind) ?? -Infinity);
           this.lastSound.set(kind,sim.t);
           if (gap<540) level = Math.max(.32,gap/540);
         }
-        playBlip(kind,world,level);
+        playBlip(kind,world,level,kind==="jump" || kind==="dash" || kind==="rung" || kind==="swish" ? player : 0);
       }
     }
     if (sim.meter !== this.lastMeter) {
@@ -635,8 +651,11 @@ export class FightScene extends Phaser.Scene {
           this.cel("effects",8,ax+side*(30+54*u),a.ground-17-12*u,66+27*u).setAlpha(1-u);
         }
       }
-      else if (sim.bossFlashMs > 0) this.cel("stunts",7,sim.impact.x,sim.impact.y,27+(60-sim.bossFlashMs)*.38)
-        .setRotation(sim.stats.shotsHit * .7).setAlpha(Math.min(1,sim.bossFlashMs/35));
+      else if (sim.bossFlashMs > 0) {
+        const t = 1-sim.bossFlashMs/60;
+        this.cel("streaks",8+Math.floor(4*t),sim.impact.x,sim.impact.y,22+23*t)
+          .setRotation(sim.stats.shotsHit * .7).setAlpha(1-t*t);
+      }
       // A held prop is already inked into the wind-up. Keep the floating
       // cue for a machine, where there is no throwing hand.
       if (!cockpit && !pass && braced && !move && acting === undefined) {
@@ -665,7 +684,8 @@ export class FightScene extends Phaser.Scene {
         const body = this.actor("troupe",pose,x,feet ? y+32-size*89/192 : y,size,false,tilt);
         if (r.flash>0) {
           body.setTint(0xe86429).setTintMode(Phaser.TintModes.SCREEN);
-          this.cel("effects",7,x-18,y,12+22*r.flash/90).setAlpha(r.flash/90);
+          const t = 1-r.flash/90;
+          this.cel("streaks",8+Math.floor(4*t),x-18,y,21+21*t).setAlpha(1-t*t);
         }
         if (!r.fired) {
           const growth = Math.min(1,r.age/790);
@@ -714,13 +734,18 @@ export class FightScene extends Phaser.Scene {
         this.cel("stunts",5,x,y,39).setFlipX(true).setRotation(turn);
       } else {
         const dx = shot.vx / ARCADE_HERO.shotSpeed, dy = shot.vy / ARCADE_HERO.shotSpeed;
-        g.fillStyle(0x46fff3,.8).fillTriangle(x-26*dx,y-26*dy,x+4*dy,y-4*dx,x-4*dy,y+4*dx);
-        g.fillStyle(0x83fff8).fillCircle(x,y,4.5);
-        g.lineStyle(1.25, 0x0a4749).strokeCircle(x,y,4.5);
-        g.fillStyle(0xffffff).fillCircle(x+1,y-1,2.5);
+        // The head of the painted comet is the simulated point. Only
+        // its wake trails the action, including when aiming back left.
+        const frame = Math.floor((sim.t+Math.abs(x)*.23)/47)%4;
+        const tail = [9.4,9.6,9.1,9.5][frame];
+        this.cel("streaks",frame,x-dx*tail+dy*.8,y-dy*tail-dx*.8,33)
+          .setRotation(Math.atan2(dy,dx));
       }
     }
 
+    // Draw small, active hazards in front of clothing. The visor used
+    // to hide a falling stamp immediately before the hit froze play.
+    const foreground: { frame:number; x:number; y:number; size:number; angle:number }[] = [];
     for (const p of sim.projectiles) {
       const x = lerp(p.px, p.x);
       const y = lerp(p.py, p.y);
@@ -741,7 +766,7 @@ export class FightScene extends Phaser.Scene {
         continue;
       }
       if (p.motion && this.drawFinale(p,x,y)) continue;
-      if (y > a.ground + 4 || y < 34) continue;
+      if (y > a.ground + Math.max(4,p.r) || y < 34) continue;
       if ((p.age ?? 0) < 0) {
         if (p.warningMs) this.drawLane(p,x,y,route.frame);
         continue;
@@ -798,17 +823,8 @@ export class FightScene extends Phaser.Scene {
         g.fillStyle(INK).fillCircle(x,y,size*.63);
         g.fillStyle(PINK).fillCircle(x,y,size*.56);
         g.lineStyle(1.4,PAPER).strokeCircle(x,y,size*.51);
-      } else {
-        const angle = route.frame === 2 ? 0 : sim.t/320;
-        for (const [offset,ink] of [[5,0x31151b],[2.5,0xfff6bc]]) {
-          for (const [sx,sy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
-            this.cel("effects",route.frame,x+sx*offset*.47,y+sy*offset*.47,size+offset)
-              .setRotation(angle).setTint(ink).setTintMode(Phaser.TintModes.FILL);
-          }
-        }
       }
-      this.cel("effects",p.pink ? 9 : route.frame,x,y,size)
-        .setRotation(p.pink || route.frame === 2 ? 0 : sim.t/320);
+      foreground.push({frame:p.pink ? 9 : route.frame,x,y,size,angle:p.pink || route.frame===2 ? 0 : sim.t/320});
     }
     if (sim.returnPass) {
       const p = sim.returnPass;
@@ -839,8 +855,8 @@ export class FightScene extends Phaser.Scene {
       const power = finish ? 1 : Math.min(1,h.landingSpeed/600);
       for (const dir of [-1,1]) {
         const plume = power*(dir === -h.facing ? 1 : .72);
-        this.cel("stunts",6,x+dir*(13+21*gait),feet-5-gait*4,25+plume*(20+18*gait))
-          .setFlipX(dir>0).setAlpha(.9*plume*(1-gait));
+        this.cel("streaks",12+Math.floor(4*gait),x+dir*(13+21*gait),feet-6-gait*3,27+plume*(16+16*gait))
+          .setFlipX(dir<0).setAlpha(.9*plume*(1-gait*gait));
       }
     }
     const reply = sim.crossing?.rebound;
@@ -868,7 +884,7 @@ export class FightScene extends Phaser.Scene {
         .setFlipX(sign<0).setAlpha(1-u*u);
     }
     const facing = dash ? h.dashDir : aimSide(sim);
-    const tint = this.opts.suit.color === "#b9bec4" ? 0x429fea : color(this.opts.suit.color);
+    const tint = this.opts.suit.color === "#b9bec4" ? 0x808080 : color(this.opts.suit.color);
     const opacity = !finish && h.hurtMs>0 && Math.floor(h.hurtMs/90)%2 ? .78 : 1;
     if (art.articulated) {
       this.drawParts(hunterParts(art),x,feet,facing,tint,opacity);
@@ -876,8 +892,11 @@ export class FightScene extends Phaser.Scene {
       this.actor(art.key,art.frame,x,feet-art.sole,art.size,facing<0)
         .setTint(tint).setTintMode(Phaser.TintModes.OVERLAY).setAlpha(opacity);
     }
-    if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && h.parryMs <= 90 && !sim.over) {
-      this.cel("effects",5,x+facing*art.handX,feet-art.handY,17);
+    if (h.fireCooldown > 59 && h.hurtMs < 820 && !h.guardMs && h.parryMs <= 90 && !sim.over) {
+      const frame = Math.min(3,Math.floor((1000/ARCADE_HERO.fireRate-h.fireCooldown)/ARCADE_STEP_MS));
+      const angle = art.articulated ? art.aim?.pitch ?? 0 : 0;
+      this.cel("streaks",4+frame,x+facing*(art.handX+3*Math.cos(angle)),feet-art.handY+3*Math.sin(angle),
+        [23,27,22,15][frame]).setAlpha([1,1,.65,.46][frame]).setFlipX(facing<0).setRotation(facing*angle);
     }
     // Place the flash where the pink star met the glove. It stays
     // there as the two bodies spring apart, even on a held frame.
@@ -886,8 +905,28 @@ export class FightScene extends Phaser.Scene {
       const size = [53,67,84,102,111,120,128,136,141,147,151,154][i];
       this.cel("reversal",i,reply.star.x,reply.star.y,size*(a.width > 400 ? 1 : .78));
     }
+    for (const p of foreground) this.drawToken(p.frame,p.x,p.y,p.size,p.angle);
+    if (sim.injury) {
+      const { x,y,at,token } = sim.injury;
+      const ms = sim.t + this.overMs - at;
+      if (ms>=0 && ms<214) {
+        const t = Math.min(1,ms/214);
+        this.cel("streaks",8+Math.floor(t*4),x,y,38+46*t).setAlpha(1-t*t);
+        if (token!==undefined && ms<106) this.drawToken(token,x,y,27,0);
+      }
+    }
     this.hideSpare();
     this.drawHud(a);
+  }
+
+  private drawToken(frame:number,x:number,y:number,size:number,angle:number) {
+    for (const [offset,ink] of [[5,0x31151b],[2.5,frame===9 ? PINK : 0xfff6bc]]) {
+      for (const [sx,sy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+        this.cel("effects",frame,x+sx*offset*.47,y+sy*offset*.47,size+offset)
+          .setRotation(angle).setTint(ink).setTintMode(Phaser.TintModes.FILL);
+      }
+    }
+    this.cel("effects",frame,x,y,size).setRotation(angle);
   }
 
   // Draw the border around the complete silhouette, never between joints.

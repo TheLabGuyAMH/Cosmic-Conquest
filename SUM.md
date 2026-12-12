@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · A moving target
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Match the illustrated cream suit and amber visor on the default hunter. Use 16 new torso drawings, four separate arm pieces and 16 effects. Keep the original upper-body drawings through the tight part of a flip, evasion, slap or turn. Shorten a released jump over four ticks, with clearance for the boots as they unfold. Keep the main game’s music and add six short sounds. Move the footfalls, landings and shots between speakers.
+- I played Mars Normal with pauses between moves. The first attempt cleared 19 enemies and lost to Quill in round one at 1,693. A stamp disappeared behind the helmet. Moved the small threats in front and kept a marker at the impact. A release also drifted when a shot made the rival lean on the same tick. Locked the bearing for that drawing. Delayed the descent pose by one tick after a quick release to finish the turn upright.
+- In the rematch scripted controls cleared the streets with all three hearts. I took over for the fight, reversed a slide and lost in round two at 4,304. Watched each loss at close intervals. A falling stamp, a parcel then a pink star took the three hearts. The separate scripted Mars win scored 17,057 and took one hit. Captured 5,770 frames in 96.14 seconds with six intervals over 23 ms. Type check, build and all 180 tests passed, including 20 scripted wins across the layouts and difficulties. Inspected 13 poses per case in the renderer and Neptune touch jump, dash, pause, resume and exit at 393 × 852 in Chrome. Physical phone and controller still untested.
+- Private media, 2026-12-12. Scout-Pilot and Scout-Duel show the attempts with pauses cut, including the skipped audio. Scout-Knockout is scripted throughout. Scout-Motion compares the earlier release with new gameplay and the first obscured hit with the rematch. Scout-Story uses the same earlier opening pages and the current Mars run through the duel introduction. Scout-Cast shows all five routes. Scout-Comparison plays Scout-Reel beside the studio trailer in a separate player. Checked pause, seek, rate, mute, phone width and ending. Cuphead parity remains open. The trailer has more expressive movement through a turn and more active scenery.
+- The read-only ElevenCreative and Suno connections became available after the sound work. Searches for Cosmic Conquest by name returned no matches in either library. This build uses the repository’s original Suno performances and existing voices. No new provider credits used.
+
 ## 2026-12-12 · Air Mail
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

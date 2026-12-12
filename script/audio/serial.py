@@ -301,6 +301,26 @@ def foley():
                    (642,.08,.61),(455,.114,.4)])+.39*bell(1220,.078,.038)),
         "break4": (wood(132)+.79*strike(465,.054,.014,-348)+.74*strike(296,.062,.084,-177)
                    +.84*brush(170,2800,.081,.005,.012)),
+        # Brief resonances respond to what was struck. A folded cloth
+        # thump with a buckle, sprung bodywork, then the glass canopy.
+        "coat": (1.34*brush(76,730,.054)+.37*strike(88,.049)
+                 +.87*brush(410,6100,.009,.003)+.73*brush(115,1470,.029,.028)
+                 +.17*bell(723,.035,.029)),
+        "panel": (strike(132,.069)+.61*strike(272,.071,.002)
+                  +.64*strike(641,.087,.005)+.22*bell(1310,.06,.019)
+                  +1.34*brush(215,3350,.021)+.45*wood(158,.038)),
+        "glass": (1.18*brush(440,7100,.014)+.85*wood(380,.004)
+                  +sum(.67*bell(hz,.074,when) for hz,when in [
+                      (1661,.006),(1147,.013),(2450,.024),(1913,.046),(1287,.071)])),
+        # Accent a fresh burst. The two lighter answers trade places as
+        # the glove recovers. Keep all three shorter than the firing beat.
+        "spark": (wood(285)+.94*strike(156,.041,0,1380)+.35*reed(860,273,.062)
+                  +brush(1380,6900,.017)+.39*wood(189,.041)),
+        "snap": (strike(245,.021,0,1110)+.41*wood(419)
+                 +brush(320,3120,.019,.008)+.28*strike(627,.023,.01,-330)),
+        # A softer two-part shoe on the quick return, leather before heel.
+        "toe": (brush(165,1200,.033)+.68*wood(165,.013)+.35*strike(98,.039,.016,71)
+                +.17*bell(672,.026,.046)),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0

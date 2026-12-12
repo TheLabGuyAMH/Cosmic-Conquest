@@ -80,6 +80,7 @@ export interface Sim {
   boardingMs: number;
   suspension: { y: number; v: number };
   impact: { x: number; y: number };
+  injury?: { x:number; y:number; at:number; token?:number };
   throwMs: number;
   staggerMs: number;
   counterStreak: number;
@@ -91,7 +92,7 @@ export interface Sim {
     x: number; y: number; px: number; py: number;
     vx: number; vy: number;
     coyoteMs: number; jumpBufferMs: number; landMs: number; airMs: number;
-    clearance: number; spinSpeed: number; released?: { rise: number; at: number }; liftDrift: number; launchRun: boolean; landingSpeed: number;
+    clearance: number; spinSpeed: number; released?: { rise: number; at: number; trim: number }; liftDrift: number; launchRun: boolean; landingSpeed: number;
     brakeMs: number; duckMs: number; previousDuck: number; guardMs: number; parryMs: number;
     withdrawMs: number; contact?: Catch;
     recoilMs: number; variableJump: boolean; stride: number; stepTravel: number;
@@ -100,6 +101,7 @@ export interface Sim {
     dashMs: number; dashCooldown: number; dashDir: 1 | -1; queuedDash: -1 | 0 | 1;
     hurtMs: number;
     fireCooldown: number;
+    firedAt?: { x:number; y:number };
     hp: number;
   };
   bossHp: number;
@@ -290,6 +292,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   const dt = ARCADE_STEP_MS;
   const s = dt / 1000;
   sim.t += dt;
+  if (sim.injury && sim.t-sim.injury.at >= 214) sim.injury = undefined;
   if (sim.reel > 0) {
     sim.reel = Math.max(0, sim.reel - dt);
     if (!sim.reel && sim.act === 2) {
@@ -376,12 +379,16 @@ export function step(sim: Sim, input: ArcadeInput): void {
   // Lead with the hand. Ordinary fire has a fixed trajectory, so a sudden
   // change of height can beat it. A spent card alone follows the opponent.
   h.fireCooldown = Math.max(0, h.fireCooldown - dt);
-  const hand = hunterFrame(sim, true);
-  const origin = h.x + ARCADE_HERO.width/2 + (h.dashMs ? h.dashDir : aimSide(sim))*hand.handX;
-  const muzzleY = h.y + ARCADE_HERO.height - hand.handY;
   const targetX = aimX(sim);
   const targetY = aimY(sim);
+  h.firedAt = undefined;
   function fire(big: boolean) {
+    // A hit moves the rival later in this step. Keep the release bearing
+    // through that drawing, then follow the moving target on the next.
+    h.firedAt = {x:targetX,y:targetY};
+    const hand = hunterFrame(sim, true);
+    const origin = h.x + ARCADE_HERO.width/2 + (h.dashMs ? h.dashDir : aimSide(sim))*hand.handX;
+    const muzzleY = h.y + ARCADE_HERO.height - hand.handY;
     // When answering a wind-up, a card has to be fast enough to cross
     // a wide arena. Use the range at launch, not the distance remaining.
     // It can still arrive late. Only contact interrupts an attack.
@@ -399,8 +406,8 @@ export function step(sim: Sim, input: ArcadeInput): void {
   // heart before the hunter can shoot. Machines and bodies still hit.
   const rebounding = h.parryMs > 90;
   if (input.fire && !h.fireCooldown && !h.guardMs && !rebounding) {
-    fire(false);
     h.fireCooldown = 1000 / ARCADE_HERO.fireRate;
+    fire(false);
     sim.events.push("shot");
   }
   if (!chase && input.special && sim.meter > 0) {
@@ -518,7 +525,21 @@ export function step(sim: Sim, input: ArcadeInput): void {
   if (!untouchable) {
     const hit = sim.projectiles.find(p => (p.age ?? 0) >= 0 && overlapsHero(sim, p));
     const contact = sim.runners.find(r => Math.abs(h.x + 11 - r.x) < 21 && Math.abs(h.y + (ARCADE_HERO.height-h.clearance)/2 - r.y + (r.high ? 7 : 0)) < (r.high ? 33 : 37)-h.clearance/2);
-    if (contact || hit || struckByRival(sim) || (chase && onStripe(sim))) {
+    const rival = struckByRival(sim);
+    if (contact || hit || rival || (chase && onStripe(sim))) {
+      // The shot itself is consumed below. Retain its contact point so
+      // the player can see what struck them even on the final frame.
+      const x = h.x + ARCADE_HERO.width/2;
+      const feet = h.y + ARCADE_HERO.height;
+      const clip = (v:number, lo:number, hi:number) => Math.min(hi,Math.max(lo,v));
+      sim.injury = {
+        at:sim.t,
+        x:hit?.w ? clip(x,hit.x,hit.x+hit.w) : hit?.x ?? contact?.x ?? x,
+        y:hit?.h ? clip(feet-16,hit.y,hit.y+hit.h) : hit?.y ?? contact?.y ??
+          (rival ? feet-(sim.crossing?.high ? 56 : 24) : feet-8),
+        token:hit && !hit.w && !hit.crew && (!hit.motion || ["stamp","skip","gust","orbit","tide"].includes(hit.motion))
+          ? hit.pink ? 9 : routeFor(sim.boss.bounty).frame : undefined,
+      };
       if (contact) {
         knockOut(sim,contact,false);
         sim.runners.splice(sim.runners.indexOf(contact), 1);

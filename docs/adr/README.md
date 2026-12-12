@@ -38,3 +38,4 @@
 - 2026-12-12 · Time the repeated throw poses between actual releases because a fixed recovery cut the arm back to neutral on longer volleys. Track the moving ribcage separately from the feet.
 - 2026-12-12 · Set the answering card’s speed from the launch distance because even an immediate answer from the far side of a wide arena could arrive after the throw. Keep impact as the test for a counter so a late press can still miss the opening.
 - 2026-12-12 · Track the planted shoe in the simulation because cycling through full-body drawings slid both boots across the ground. On the moving platform hold both shoes relative to the deck so a ride never plays a walking sound.
+- 2026-12-12 · Retain the release target until the next movement tick because a hit shifts the rival after the shot leaves the glove. Preserve the incoming contact point for 214 ms because a spent stamp disappeared behind the helmet on the frame that decided the duel.

@@ -89,5 +89,11 @@
   "break1": 87,
   "break2": 88,
   "break3": 89,
-  "break4": 90
+  "break4": 90,
+  "coat": 91,
+  "panel": 92,
+  "glass": 93,
+  "spark": 94,
+  "snap": 95,
+  "toe": 96
 }

@@ -310,7 +310,13 @@ takeoff to impact. Pulling the feet up during the turn lets low shots pass below
 them. A held jump off a moving lift inherits a little of its motion. Steering
 against that drift, dashing or parrying cancels it. A lift moving up can meet
 a boot just before the top of the jump. A fast landing bends the knees more.
-The shot starts at the hand in the selected drawing. The scarf moves at rest.
+The scarf moves at rest. The hunter uses sixteen extra helmet and torso drawings
+with a separate shoulder, elbow and glove to aim while running, standing, taking off
+and landing. During the tight turn in a jump, a duck, a slide or a slap, the whole
+upper body moves together. The turned glove sets the origin of the shot.
+Releasing jump trims lift over four ticks after the minimum 50 ms push. The
+damage area grows as the boots unfold. Small incoming shots pass in front of
+the suit. A hit leaves a 214 ms mark even when the last heart is lost.
 
 Standard gamepads work in the Arcade reel, route map, introduction and fight.
 Use the directional pad to choose an episode or change difficulty on the fight card.
@@ -404,7 +410,10 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 91 effects. The runners have five different impacts.
+That script also makes 97 effects. A burst begins with a strong report and
+alternates between two lighter sounds. The first, second and third rounds have
+a cloth thud, a metal clang and a glass chime. Listen for the slight shift
+between left and right as the hunter runs. The runners have five different impacts.
 Each flyer has its own descending sound. The landing and double chime are
 separate, so the landing can wait for the drop. The first hit in a flurry
 is louder than the rest. The duel effects include braking, a dive landing,

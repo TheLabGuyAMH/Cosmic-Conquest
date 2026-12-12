@@ -307,6 +307,7 @@ const LEVELS = {
   plunge:.12, double:.19, splat:.081,
   reverse:.246, skid:.152, flop:.205, vault:.149, stomp:.22,
   brace: .102, ferry: .218, step: .087, plant: .092, roll: .176, lock: .146, counter: .191, arrive: .096, swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
+  spark: .061, snap: .025, toe: .05, coat: .06, panel: .055, glass: .049,
   shot: .024, hit: .038, jump: .123, land: .102, dash: .144, pop: .134,
   hurt: .32, parry: .162, special: .147, phase: .30, scene: .15,
   duel: .28, won: .32, lost: .32, throw: .103, machine: .21, accent: .235,
@@ -326,7 +327,7 @@ function loadFoley() {
   return loading;
 }
 
-export function playBlip(kind: keyof typeof LEVELS, world = 0, intensity = 1) {
+export function playBlip(kind: keyof typeof LEVELS, world = 0, intensity = 1, pan = 0) {
   if (!enabled || document.hidden) return;
   const ac = audioContext();
   if (!ac) return;
@@ -348,12 +349,19 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0, intensity = 1) {
   } else if (kind === "whistle") {
     // The call keeps its two-note rhythm but each crew has its own register.
     source.playbackRate.value = [1, .89, 1.06, .94, .79][world] ?? 1;
-  } else if (kind === "step" || kind === "shot" || kind === "hit" || kind === "land" || kind === "plant" || kind === "heel" || kind === "rung" || kind === "metal" || kind === "swish") {
+  } else if (kind === "snap" || kind === "spark" || kind === "toe" ||
+      kind === "coat" || kind === "panel" || kind === "glass" ||
+      kind === "step" || kind === "shot" || kind === "hit" || kind === "land" || kind === "plant" || kind === "heel" || kind === "rung" || kind === "metal" || kind === "swish") {
     source.playbackRate.value = [1,.961,1.053,.982,1.021][take++ % 5];
   }
   const gain = ac.createGain();
   gain.gain.value = LEVELS[kind]*intensity;
-  source.connect(gain).connect(ac.destination);
+  source.connect(gain);
+  if (pan && ac.createStereoPanner) {
+    const stereo = ac.createStereoPanner();
+    stereo.pan.value = Math.max(-1, Math.min(1, pan));
+    gain.connect(stereo).connect(ac.destination);
+  } else gain.connect(ac.destination);
   source.start(ac.currentTime, start, .98);
 }
 
