@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-12 · Measure the rebound from a landing separately from the path of a moving platform so a passing lift or camera cannot give a free jump. Draw the audience behind the warning ink and leave it out of the score simulation.
+
 - 2026-12-12 · Simulate a falling flyer once and use its path for animation, landing audio and one possible hit on a runner. Each cleared enemy still counts once, so the server’s score and case limits apply without a new bonus claim.
 
 - 2026-12-12 · Use the same clock for a rival’s pose, aim point, boots and landing sounds. Start a reversal from the actual moment of contact so it works on either screen shape without sliding the rival to a preset spot.

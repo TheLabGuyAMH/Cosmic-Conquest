@@ -11,8 +11,31 @@ const seconds = tick / 1000;
 
 export type Lift = {
   x: number; y: number; w: number; station?: number; px?: number; py?: number;
+  spring?: { age: number; load: number; offset: number; rise: number };
   ferry?: { started?: number; impact: number; power: number; lean?: number };
 };
+
+// The street or rival supplies a fresh resting height every tick. Keep the
+// spring velocity separate from that path so a bobbing lift alone never
+// awards the second push. Powered cars already have their own suspension.
+function settle(l: Lift) {
+  const s = l.spring;
+  if (!s) return;
+  s.age += tick;
+  if (s.age >= 825) {
+    l.spring = undefined;
+    return;
+  }
+  const offset = 12*s.load*Math.exp(-s.age/148)*Math.sin(s.age/48);
+  s.rise = (s.offset-offset)/seconds;
+  s.offset = offset;
+  l.y += offset;
+}
+
+export function kick(l: Lift) {
+  const s = l.spring;
+  return s && s.age < 216 && s.rise > 18 ? Math.min(166, 62+1.1*s.rise) : 0;
+}
 
 // Keep the previous surface for swept collisions and transfer its displacement
 // only to feet planted on it. Jumping up through a lift never carries the hunter.
@@ -39,6 +62,7 @@ export function launchVelocity(y: number, speed: number) {
 export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined, parried: boolean) {
   const { hero: h, arena: a } = sim;
   const grounded = h.grounded;
+  for (const ledge of sim.ledges) settle(ledge);
   const dropping = !!ride && input.drop;
   h.hurtMs = Math.max(0, h.hurtMs - tick);
   h.recoilMs = Math.max(0, h.recoilMs - tick);
@@ -54,7 +78,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   if (dropping || parried) {
     h.recoilMs = h.jumpBufferMs = h.coyoteMs = 0;
     // A drop must clear even the first dip of the sprung roof.
-    const down = ride?.ferry ? Math.max(120, (ride.y-ride.py!)/seconds + 30) : 120;
+    const down = ride?.ferry || ride?.spring ? Math.max(120, (ride.y-ride.py!)/seconds + 30) : 120;
     h.vy = parried ? launchVelocity(h.y, H.jumpVelocity * .87) : down;
     h.released = undefined;
     h.liftDrift = h.spinSpeed = h.dashMs = h.airMs = 0;
@@ -92,6 +116,14 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
       // leave more room to steer on the way down.
       const limit = ride.ferry ? Math.min(246, camera * 1.45) : 115;
       h.liftDrift = Math.max(-limit, Math.min(limit, (ride.x-ride.px!)/seconds + camera));
+    }
+    const boost = ride && dir ? kick(ride) : 0;
+    if (boost) {
+      // Add to motion in the same direction only. The normal steering
+      // rules below can cancel this immediately, including on a phone.
+      const side = Math.sign(dir);
+      h.liftDrift = side*Math.min(216,boost+Math.max(0,side*h.liftDrift));
+      sim.events.push("spring");
     }
     // A low ceiling leaves room for a hop but not a full somersault.
     h.released = undefined;
@@ -162,7 +194,13 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
       const surfaceSpeed = support ? (support.y - (support.py ?? support.y))/seconds : 0;
       h.landingSpeed = Math.max(0,h.vy - surfaceSpeed);
       h.landMs = 95;
-      if (h.landingSpeed > 180) sim.events.push("land");
+      if (h.landingSpeed > 180) {
+        if (support && !support.ferry) {
+          support.spring = {age:0, load:Math.min(1,h.landingSpeed/550),
+            offset:support.spring?.offset ?? 0, rise:0};
+        }
+        sim.events.push("land");
+      }
     }
     if (support?.ferry && support.ferry.started === undefined) {
       support.ferry.started = sim.travelMs;

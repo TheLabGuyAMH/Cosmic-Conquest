@@ -257,6 +257,12 @@ A fast volley uses shorter gestures so the driver can recover between throws.
 In the last round on Normal a second counter in a row triggers a blue “Dodge!”
 warning on the next attack. Cards still deal their full damage. Once that attack
 launches the next warning is open to a counter again. Easy always allows a counter.
+On an ordinary lift, a hard landing drives the surface down and briefly lights
+the two ends on the return. Jump to either side during that rise for extra
+distance. Countersteer to cancel it. The powered car still uses its own
+suspension. The numbered `town-*.webp` sheets use 192-pixel cells. The first
+row is the spectator, the second is the passing attraction and the rest are
+hanging or floor props. Only the current episode loads its town sheet.
 Each episode has its own first attack and cast of repeat enemies.
 The numbered `troupe-*.webp` sheets contain 16 poses for a runner and
 16 for a flyer. Each character has eight movement drawings, four attack
@@ -410,7 +416,7 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 97 effects. A burst begins with a strong report and
+That script also makes 102 effects, including five local cues for a spring jump. A burst begins with a strong report and
 alternates between two lighter sounds. The first, second and third rounds have
 a cloth thud, a metal clang and a glass chime. Listen for the slight shift
 between left and right as the hunter runs. The runners have five different impacts.

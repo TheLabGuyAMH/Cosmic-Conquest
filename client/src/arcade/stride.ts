@@ -121,11 +121,13 @@ export function standingPose(sim: Sim, firing: boolean): BodyPose {
   const ink = [.177,.196,.193,.199][row];
   // Give the pelvis lag on launch and follow-through on braking. The same
   // shift feeds the muzzle and is subtracted at both planted ankles.
-  const car = h.grounded && sim.act < 2
-    ? sim.ledges.find(l => l.ferry && Math.abs(l.y-h.y-ARCADE_HERO.height)<.01
-      && above(h.x,l))?.ferry : undefined;
+  const support = h.grounded
+    ? sim.ledges.find(l => Math.abs(l.y-h.y-ARCADE_HERO.height)<.01 && above(h.x,l)) : undefined;
+  const car = support?.ferry;
+  // Let the knees take the upward acceleration while the soles stay put.
+  const load = Math.max(0,support?.spring?.rise ?? 0)/125;
   const shift = -5.3*(car?.lean ?? 0) -1.9*Math.sin(Math.PI*Math.min(1,h.fireCooldown*ARCADE_HERO.fireRate/1000));
-  const height = 39.7 + 1.1*Math.sin(sim.t/263) + Math.min(0,shift)*.45 - 6.5*(car?.power ?? 0);
+  const height = 39.7 + 1.1*Math.sin(sim.t/263) + Math.min(0,shift)*.45 - 6.5*(car?.power ?? 0) - 5*load;
   const tipX = [[275,270,262,269],[296,299,298,299],[292,292,294,294],[291,288,284,283]][row][i];
   const tipY = [[264,268,269,268],[145,144,142,143],[89,79,77,76],[253,258,266,269]][row][i];
   return { articulated:true, key:"braced", height, frame, phase:0, scale, size:314*ink*scale,

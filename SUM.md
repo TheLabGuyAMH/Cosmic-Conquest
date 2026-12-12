@@ -2,6 +2,15 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · The rebound
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Use platform motion as a way to time a longer jump. A heavier landing pushes the lift down farther. A sideways jump during the return adds momentum. A change of direction cancels it. The knees absorb the rise, the pack trails and the leading foot reaches. Five new sounds replace the ordinary jump on a successful rebound. Leave the main game Suno takes in place and ease the repeated glass hits behind the band.
+- Five new image model sheets supply 80 drawings, including a spectator in four poses, a taxi, mail train, airship, orrery and shoal. The spectators react to play and overhead props swing with a hard landing. First captures showed floating props. Added foot shadows and moved the rail line back. Checked 15 rendered poses per world and Neptune touch controls in an emulated phone viewport.
+- On Mars Normal I played both streets and the start of the duel with pauses between inputs. Three spring launches, a powered car, 17 cleared and a loss to Rigby at 1,489. The separate scripted run won at 18,083 without losing a heart. The recorder measured 5,744 frames in 95.84 seconds. Local type check, build and 183 tests passed. The signed angle alone was a poor test of pack lag during a flip, so the test compares it with the same pose without momentum.
+- The trailer benchmark is open. The rival's expression changes and large body motions in the reference are more legible than the smaller transitions here. No physical phone or gamepad check in this session.
+
 ## 2026-12-12 · A moving target
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

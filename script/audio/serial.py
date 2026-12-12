@@ -322,6 +322,18 @@ def foley():
         "toe": (brush(165,1200,.033)+.68*wood(165,.013)+.35*strike(98,.039,.016,71)
                 +.17*bell(672,.026,.046)),
     }
+    # One brief answering note per district. A shared heel and spring
+    # release lead into the counter bell, rail whistle, sax, clock or bubbles.
+    release = wood(178)+.61*strike(112,.046,.006,85)+.71*brush(430,2900,.047,.013)
+    for district, voice in enumerate([
+        .52*bell(880,.123,.036)+.61*bell(1318,.102,.091),
+        .68*reed(393,686,.15,.032)+.34*reed(582,1019,.15,.038)+.51*brush(715,5200,.076,.022),
+        .62*reed(260,585,.117,.014)+.41*reed(565,763,.084,.128)+.33*wood(334,.124),
+        .68*wood(325,.036)+.62*wood(487,.079)+.54*bell(987,.125,.108),
+        sum(.8*strike(hz,.042,i*.038+.02,-hz*.67) for i,hz in enumerate([320,524,722,970,1210]))
+        +.52*brush(271,2530,.098),
+    ]):
+        bank[f"spring{district}"] = release + voice
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
     room *= .16/np.linalg.norm(room)

@@ -69,16 +69,19 @@ export function inFlight(sim: Sim, firing: boolean, alpha: number): BodyPose {
   // after a shortened jump has fully untucked.
   const descend=ease((vy-2*H.gravity*tick/1000)/550);
   const brace=ease(vy/215)*ease(1-(floor-feet)/65);
-  const travel=aimSide(sim)*(h.vx + (sim.act<2 ? streetSpeed(sim.arena.width) : 0));
+  const travel=aimSide(sim)*(h.vx+h.liftDrift + (sim.act<2 ? streetSpeed(sim.arena.width) : 0));
   const pitch=.087*Math.sin(descend*Math.PI);
-  const angle=spin-pitch;
+  // The platform pushes at the soles. Trail the heavy pack, extend the
+  // leading leg and fold both back into the spin as the impulse decays.
+  const carry=aimSide(sim)*h.liftDrift/216*ease(age/64)*(1-tuck);
+  const angle=spin-pitch-.21*carry;
   const shift=-tuck*(9*Math.cos(spin)+6*Math.sin(spin))-pitch*28;
   const height=mix(body.height,39,push)+tuck*(3+9*Math.sin(spin)-6*Math.cos(spin))
     +descend*2-brace*2;
   function ankle(far: boolean) {
     const leg=groundLeg(body,far);
     const launch={x:leg.x,y:leg.y+body.height,tilt:leg.tilt};
-    const leap=far ? {x:13,y:18,tilt:.08} : {x:-23,y:26,tilt:.77};
+    const leap=far ? {x:13+10*carry,y:18,tilt:.08-.31*carry} : {x:-23+5*carry,y:26,tilt:.77-.21*carry};
     const folded=far ? {x:7,y:8,tilt:.52} : {x:-2,y:10,tilt:.92};
     const reach=far ? {x:11+6*descend,y:27+6*descend,tilt:-.22}
       : {x:-18-5*descend,y:16+9*descend,tilt:.93-.4*descend};

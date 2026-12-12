@@ -1,3 +1,5 @@
+import { drawTown, listen, type StreetLife } from "./town";
+import { kick } from "./movement";
 import { callFace } from "./acting";
 import { rollingFrame } from "./machinery";
 import { actorScale, gesture, heldProp } from "./gesture";
@@ -72,6 +74,9 @@ export class FightScene extends Phaser.Scene {
   private marquee!: Phaser.GameObjects.Text;
   private tally!: Phaser.GameObjects.Text;
   private broken = false;
+  private readonly town: StreetLife = {};
+  private shadows!: Phaser.GameObjects.Graphics;
+  private readonly scenery: Phaser.GameObjects.Image[] = [];
   private stage!: Phaser.GameObjects.Container;
   private jolt = { at: 0, duration: 1, strength: 0 };
   private g!: Phaser.GameObjects.Graphics;
@@ -102,6 +107,7 @@ export class FightScene extends Phaser.Scene {
     const { boss } = this.opts;
     this.load.on("loaderror", () => { this.broken = true; });
     const world = routeFor(boss.bounty).frame;
+    this.load.spritesheet("town", "./game/serial/town-"+world+".webp", {frameWidth:192,frameHeight:192});
     this.load.spritesheet("troupe", "./game/serial/troupe-"+world+".webp", {frameWidth:192,frameHeight:192});
     this.load.image("panorama", "./game/serial/panorama-" + world + ".webp");
     this.load.spritesheet("ferries", "./game/serial/ferries.webp", { frameWidth: 360, frameHeight: 120 });
@@ -198,6 +204,7 @@ export class FightScene extends Phaser.Scene {
     shade.fillStyle(0x301b12).fillRect(0, a.ground, a.width, a.height - a.ground);
     shade.fillStyle(0x593b2a).fillRect(0, a.ground, a.width, a.height - a.ground - 37);
     shade.fillStyle(GOLD).fillRect(0, a.ground, a.width, 3);
+    this.shadows = this.add.graphics().setDepth(.5);
     this.g = this.add.graphics();
     this.stage = this.add.container(0,0,[this.g]).setDepth(2);
     this.hud = this.add.graphics().setDepth(5);
@@ -270,6 +277,7 @@ export class FightScene extends Phaser.Scene {
 
   private react() {
     const sim = this.sim;
+    listen(this.town,sim);
     // Leave room in the centre for the band and the spoken call.
     const pan = (x:number) => (x/sim.arena.width-.5)*1.15;
     const player = pan(sim.hero.x + ARCADE_HERO.width/2);
@@ -294,7 +302,7 @@ export class FightScene extends Phaser.Scene {
           this.lastHitBlip = sim.t;
           const cue = sim.act<2 ? "hit" : sim.phase===1 ? "coat" : sim.phase===2 ? "panel" : "glass";
           const x = sim.act<2 ? sim.runners.find(r=>r.flash===90)?.x : sim.impact.x;
-          playBlip(cue,0,1,x===undefined ? 0 : pan(x));
+          playBlip(cue,0,sim.phase===3 ? .74 : 1,x===undefined ? 0 : pan(x));
         }
       } else if (e === "shot") {
         const gap = sim.t - (this.lastSound.get(e) ?? -Infinity);
@@ -305,6 +313,10 @@ export class FightScene extends Phaser.Scene {
       } else if (e === "heel") {
         this.nearHeel = !this.nearHeel;
         playBlip(this.nearHeel ? "heel" : "toe",0,.88,player);
+      } else if (e === "spring") {
+        playBlip("spring",routeFor(sim.boss.bounty).frame,1,player);
+      } else if (e === "jump" && sim.events.includes("spring")) {
+        continue;
       } else if (e === "land") {
         const lift = sim.hero.y + ARCADE_HERO.height < sim.arena.ground - 1;
         playBlip(lift ? "metal" : "land",0,.38+.62*Math.min(1,sim.hero.landingSpeed/600),player);
@@ -333,7 +345,7 @@ export class FightScene extends Phaser.Scene {
         const kind = roll ? "roll" : e;
         let level = 1;
         if (kind==="throw" || kind==="brace" || kind==="machine" ||
-            kind==="step" || kind==="roll" || kind==="splat" || kind==="pop") {
+            kind==="accent" || kind==="step" || kind==="roll" || kind==="splat" || kind==="pop") {
           const gap = sim.t - (this.lastSound.get(kind) ?? -Infinity);
           this.lastSound.set(kind,sim.t);
           if (gap<540) level = Math.max(.32,gap/540);
@@ -443,6 +455,7 @@ export class FightScene extends Phaser.Scene {
     const elapsed = sim.t + this.overMs - this.jolt.at;
     const shock = this.jolt.strength * Math.max(0, 1-elapsed/this.jolt.duration)**2;
     this.stage.setPosition(shock*Math.sin(elapsed*.12), shock*.72*Math.cos(elapsed*.16));
+    this.shadows.clear();
     this.used = 0;
     this.backgrounds.forEach((bg, i) => {
       bg.setVisible(i === sim.act);
@@ -459,6 +472,7 @@ export class FightScene extends Phaser.Scene {
     this.tally.setVisible(!reel);
     this.hud.setVisible(!reel);
     if (reel) {
+      for (const item of this.scenery) item.setVisible(false);
       this.drawPage(duel ? sim.boss.name : location.name,
         duel ? "“" + sim.boss.call + "”" : route.beats[sim.act]);
       this.hideSpare();
@@ -466,24 +480,17 @@ export class FightScene extends Phaser.Scene {
     }
     const distance = Math.max(0, sim.travelMs - (1-alpha) * ARCADE_STEP_MS) * streetSpeed(a.width) / 1000;
     const scroll = duel ? 0 : distance % 239;
-    if (!duel) {
-      // scenery, props and the street move at three distinct speeds.
-      const frame = route.frame;
-      const size = [78, 116, 130, 117, 133][frame];
-      const propHeight = [.943, .508, .493, .5, .492][frame] * size;
-      const spacing = a.width * 1.2 + 201;
-      const left = (a.width * (.86 - .37 * sim.act) + spacing - (distance * .68 % spacing)) % spacing;
-      for (let x = left - spacing; x < a.width; x += spacing) {
-        if (x < -size) continue;
-        const overlap = sim.hurdles.reduce((distance, h) =>
-          Math.min(distance, Math.abs(x+size/2-h.x)), Infinity);
-        // A dark silhouette recedes when a warning passes in front of it.
-        const separation = Math.max(0, Math.min(1, (overlap-size/2)/90));
-        g.fillStyle(INK, .09*separation).fillEllipse(x+size/2,a.ground-11,size*.94,6);
-        this.cel("promenade",10+frame,x,a.ground-propHeight-11,size)
-          .setOrigin(0).setAlpha(.12+.36*separation);
+    let count = 0;
+    drawTown(sim,this.town,distance,(frame,x,y,size,origin,opacity,angle=0,flip=false)=>{
+      if (origin>.9) {
+        this.shadows.fillStyle(INK,.24*opacity).fillEllipse(x,y,size*.97,7);
+        this.shadows.fillStyle(INK,.29*opacity).fillEllipse(x,y,size*.78,3.5);
       }
-    }
+      const item = this.scenery[count++] ??= this.add.image(0,0,"town",frame).setDepth(1);
+      item.setVisible(true).setFrame(frame).setPosition(x,y).setOrigin(.5,origin)
+        .setDisplaySize(size,size).setAlpha(opacity).setRotation(angle).setFlipX(flip);
+    });
+    for (let i=count;i<this.scenery.length;i++) this.scenery[i].setVisible(false);
     for (let x = -scroll-239; x < a.width+7; x += 239) {
       this.cel("decks",route.frame,x,a.ground-1,240).setOrigin(0).setDisplaySize(240,a.height - a.ground - 35);
     }
@@ -518,7 +525,15 @@ export class FightScene extends Phaser.Scene {
         this.cel("ferries", route.frame*2+sim.act, lx-1, ly-1, l.w)
           .setOrigin(0).setDisplaySize(l.w+2, (l.w+2)/3);
       } else {
-        this.cel("promenade",5+route.frame,lx,ly-1,l.w).setOrigin(0);
+        const board = this.cel("promenade",5+route.frame,lx,ly-1,l.w).setOrigin(0);
+        if (kick(l)) {
+          board.setTint(0xfff2ac);
+          const rise = (l.spring!.age-65)/150;
+          for (const side of [-1,1]) {
+            this.cel("effects",5,lx+l.w*(.5+side*.38),ly-6-13*rise,10+7*Math.sin(Math.PI*rise))
+              .setRotation(side*rise).setAlpha(1-rise*.68);
+          }
+        }
       }
     }
     if (duel) {

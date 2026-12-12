@@ -95,5 +95,10 @@
   "glass": 93,
   "spark": 94,
   "snap": 95,
-  "toe": 96
+  "toe": 96,
+  "spring0": 97,
+  "spring1": 98,
+  "spring2": 99,
+  "spring3": 100,
+  "spring4": 101
 }
