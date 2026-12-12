@@ -28,7 +28,7 @@ let current: Music | null = null;
 // Every line plays through one element: iPhones let an element play only after a tap,
 // and once allowed it stays allowed, so later lines can start on a timer.
 let voiceEl: HTMLAudioElement | null = null;
-let voice: { el: HTMLAudioElement; stop: () => void } | null = null; // the line playing now
+let voice: { path: string; el: HTMLAudioElement; stop: () => void } | null = null; // the line playing now
 let voiceHeld = false; // paused because the page was hidden
 let ctx: AudioContext | null = null;
 const listeners = new Set<() => void>();
@@ -304,7 +304,7 @@ export function useMusic(track: Track | null) {
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
   // Keep the repeated high calls below the band, especially in long duels.
-  ferry: .218, step: .087, plant: .092, roll: .176, lock: .146, counter: .191, arrive: .096, swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
+  brace: .142, ferry: .218, step: .087, plant: .092, roll: .176, lock: .146, counter: .191, arrive: .096, swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
   shot: .030, hit: .043, jump: .15, land: .11, dash: .16, pop: .17,
   hurt: .32, parry: .162, special: .147, phase: .30, scene: .15,
   duel: .28, won: .32, lost: .32, throw: .13, machine: .29, accent: .235,
@@ -333,7 +333,7 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0, intensity = 1) {
     return;
   }
   const name = kind === "throw" ? "toss"+world
-    : kind === "step" || kind === "roll" || kind === "arrive" || kind === "machine" || kind === "accent" || kind === "windup" || kind === "finale" ? kind+world : kind;
+    : kind === "brace" || kind === "step" || kind === "roll" || kind === "arrive" || kind === "machine" || kind === "accent" || kind === "windup" || kind === "finale" ? kind+world : kind;
   const start = slots[name as keyof typeof slots];
   if (start === undefined) return;
   const source = ac.createBufferSource();
@@ -412,6 +412,11 @@ function unlockVoice() {
   el.play().catch(() => {});
 }
 
+// Use the media position, not time since the illustration opened.
+export function voiceTime(path: string) {
+  if (voice?.path === path && !voice.el.paused && !voice.el.ended) return voice.el.currentTime;
+}
+
 export function stopVoice() {
   voiceHeld = false;
   if (voice) {
@@ -432,7 +437,7 @@ export function playVoice(path: string, onEnd?: () => void) {
   const el = voiceElement();
   const listening = new AbortController();
   const me = {
-    el,
+    path, el,
     stop: () => {
       listening.abort();
       el.pause();

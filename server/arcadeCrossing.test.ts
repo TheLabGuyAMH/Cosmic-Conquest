@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
-import { aimSide, crossingPose, leadingEdge } from "../client/src/arcade/crossing.js";
+import { aimSide, crossingCue, crossingPose, leadingEdge } from "../client/src/arcade/crossing.js";
 import { axle, cockpit, driverPose } from "../client/src/arcade/cockpit.js";
 
 const idle = { left:false, right:false, jump:false, fire:false, special:false, dash:false };
@@ -239,4 +239,28 @@ test("two final-round counters leave one attack to dodge on Normal, then reset",
       assert.ok(sim.projectiles.length);
     }
   }
+});
+
+test("the cue leaves time to react to a pass from both ends of the arena",()=>{
+  const misses: string[] = [];
+  for (const boss of cases) for (const wide of [true,false]) for (const high of [false,true]) {
+    for (const mode of ["normal","easy"] as const) for(const lag of [8,13]) {
+      const action = high ? "Duck!" : "Jump!";
+      for (const x of wide ? [36,100,167,260,350,434] : [33,60,93,142,182,216]) {
+        const s=faceOff(boss,wide,high);
+        s.mode=mode;
+        s.hero.x=x;
+        let at=Infinity;
+        let title=false;
+        for (let i=0;i<165;i++){
+          const cue=crossingCue(s);
+          if (cue===action) at=Math.min(at,i);
+          else if (cue && i<at) title=true;
+          step(s,{...idle,jump:!high && i===at+lag,jumpHeld:true,drop:high && i>=at+lag});
+        }
+        if (!title || at===Infinity || s.stats.hitsTaken) misses.push([boss.bounty,wide,action,mode,lag,x,at].join(" "));
+      }
+    }
+  }
+  assert.deepEqual(misses,[]);
 });

@@ -29,10 +29,10 @@ test("each rival has a fixed support boot during the approach, turn and retreat"
       }
       for (const alpha of [0,.5,1]) {
         const parts = stanceParts(s,stance,alpha);
-        assert.equal(parts.length,7);
+        assert.equal(parts.length,parts.at(-1)!.frame>=16 ? 7 : 8);
         assert.ok(parts.every(p => Number.isFinite(p.angle) && Number.isFinite(p.y)));
         for (const foot of still) {
-          const shoe = parts.find(p => p.frame === 14+stance.feet.indexOf(foot))!;
+          const shoe = parts.find(p => p.sheet === "acting" && p.frame === 22+stance.feet.indexOf(foot))!;
           const x = b.px+(b.x-b.px)*alpha + shoe.x;
           assert.ok(Math.abs(x-(b.px+foot.px*scale)) < 1e-6,boss.bounty);
           assert.ok(Math.abs(shoe.y+13*shoe.size/160)<1e-6);
@@ -82,7 +82,7 @@ test("the first Mars pickup closes the stance and lands before the stamp appears
   const [front,rear] = s.stance.feet;
   assert.equal(front.lift+rear.lift,0);
   assert.ok(Math.abs(front.x)<9 && Math.abs(rear.x-41)<4);
-  assert.equal(stanceParts(s,s.stance,1).at(-1)?.frame,8);
+  assert.equal(stanceParts(s,s.stance,1).at(-1)?.frame,19);
   step(s,idle);
   assert.equal(s.attack.state,"telegraph");
   assert.equal(s.stance,undefined);

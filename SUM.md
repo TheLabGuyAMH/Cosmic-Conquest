@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · The first move
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Keep the illustrated pages still apart from a small portrait that speaks with the recorded voice. Give each of the five rivals twelve expressions, four arm positions and four drawings for the reach into the signature move. Use different weights for the shoulders and head after a hit. Add five impact sounds without changing the ten arrangements from the existing Suno recordings.
+- In isolated Chrome, a keyboard script played the two opening streets. I played the Luna duels on Normal with pauses between moves, losing in round one at 2,625 and 2,538. A prompt told me to jump more than a second before a charge, longer than the jump. Split the move name from the action and time the latter to the pass. On attempt two I cleared the slide on cue. The remaining cherry attacks caught me.
+- Type check, build and all 168 tests passed. Tested 480 pass combinations in isolation, including reactions eight and thirteen ticks after the prompt. Inspected all five opening attacks and illustrated challenges in Chrome, plus touch jump, dash, pause, resume and leave in a simulated 393 × 852 phone. The separate scripted Mars run cleared 19 enemies and won without damage at 18,246 in a 97.1-second recording with 5,829 captured frames.
+- Private folder dated 2026-12-12. Acting-Luna shows the second attempt with pauses cut. Acting-Knockout is the scripted Mars run. Acting-Motion compares earlier and current gameplay with the original Showdown score under slow motion. Acting-Story opens with two earlier illustrated pages, then follows Mars through Quill’s line. Acting-Cast shows the reach on all five worlds. Acting-Comparison plays Acting-Reel alongside the existing Studio MDHR trailer reference. Checked the player in Chrome, sampled the saved scenes and listened to the sound. Recut the closeups to clear the title and normalized sample rates to avoid gaps.
+- The Cuphead target remains open. Full-body attacks still have fewer distinct poses and less facial movement than the reference. Physical phones and controllers remain untested.
+
 ## 2026-12-12 · The Mars express
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s requests quoted in full below under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

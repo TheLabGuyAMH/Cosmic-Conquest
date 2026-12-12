@@ -1,9 +1,10 @@
+import { callFace } from "./acting";
 import { rollingFrame } from "./machinery";
 import { actorScale, gesture, heldProp } from "./gesture";
 import { stanceParts } from "./stance";
 import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
-import { crossingPose, aimSide, leadingEdge } from "./crossing";
+import { crossingCue, crossingPose, aimSide, leadingEdge } from "./crossing";
 import { signature, curtain } from "./rivals";
 import { axle, cockpit as cockpitMount, driverPose } from "./cockpit";
 import { hunterFrame, finishMotion } from "./hunter";
@@ -12,7 +13,7 @@ import { crewMotion } from "./crew";
 import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 import { bountyById } from "@shared/game";
 import { API_BASE } from "@/lib/queryClient";
-import { playBlip, playCrewVoice } from "@/lib/sound";
+import { playBlip, playCrewVoice, voiceTime } from "@/lib/sound";
 import { newSim, reportOf, step, type Sim } from "./sim";
 import { takeInput, type Controls } from "./controls";
 
@@ -104,7 +105,7 @@ export class FightScene extends Phaser.Scene {
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
-    for (const sheet of ["gesture","release","stance"]) {
+    for (const sheet of ["gesture","release","acting"]) {
       this.load.spritesheet(sheet, API_BASE + "/api/art/boss/" + boss.bounty + "/" + sheet + ".webp", { frameWidth: 320, frameHeight: 320 });
     }
     this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
@@ -271,7 +272,7 @@ export class FightScene extends Phaser.Scene {
         this.lastCry = sim.t;
       }
       if (e === "hit") {
-        if (sim.t - this.lastHitBlip > 190) {
+        if (!sim.events.includes("brace") && sim.t - this.lastHitBlip > 190) {
           this.lastHitBlip = sim.t;
           playBlip("hit");
         }
@@ -350,12 +351,35 @@ export class FightScene extends Phaser.Scene {
     g.fillStyle(INK).fillRect(10,y-2,art+4,bottom-y+4);
     this.cel("story",act,x,y,art).setOrigin(.5,0).setDisplaySize(art,bottom-y);
     this.marquee.setText(title);
+    const speaker = act === 2;
+    // Leave the story panorama intact. A small cameo in the margin
+    // speaks the line, with the name beside it on an upright screen.
+    const marginX = speaker ? 42 : 0;
+    this.marquee.x = this.caption.x = x - (landscape ? marginX : 0);
+    this.caption.setWordWrapWidth(w - 52 - (landscape ? marginX*2 : 0));
+    this.marquee.setScale(1);
+    if (speaker) {
+      const world = routeFor(this.sim.boss.bounty).frame;
+      const seconds = voiceTime("arcade/"+this.sim.boss.bounty+"/call");
+      const face = callFace(world,seconds);
+      const cx = w - (landscape ? 55 : 52);
+      const cy = landscape ? 309 : 54;
+      g.fillStyle(0x993323).fillCircle(cx,cy,38);
+      g.fillStyle(0xf7d897).fillCircle(cx,cy,35);
+      g.fillStyle(0x2a6264).fillCircle(cx,cy,32);
+      const size = [86,83,86,83,79][world];
+      this.cel("acting",face,cx,cy-2,size);
+      if (!landscape) {
+        this.marquee.x = x-marginX;
+        this.marquee.setScale(Math.min(1,(w-119)/this.marquee.width));
+      }
+    }
     this.marquee.y = landscape ? bottom+21 : 62;
-    const margin = x-this.marquee.width/2-14;
+    const margin = this.marquee.x-this.marquee.displayWidth/2-14;
     if (margin>30) {
       for (const dir of [-1,1]) {
-        const edge = dir===1 ? w-margin : 21;
-        const mark = dir===1 ? w-margin : margin;
+        const edge = dir===1 ? 2*this.marquee.x-margin : 21;
+        const mark = dir===1 ? 2*this.marquee.x-margin : margin;
         const mid = this.marquee.y;
         g.fillStyle(0xb58135).fillRect(edge,mid-1,margin-21,2);
         g.fillTriangle(mark-5,mid,mark+5,mid,mark,mid-5).fillTriangle(mark-5,mid,mark+5,mid,mark,mid+5);
@@ -1114,7 +1138,7 @@ export class FightScene extends Phaser.Scene {
       hud.strokeRoundedRect(x, y, 10, 15, 2);
     }
 
-    const cue = sim.cue && sim.counterStreak === 2 ? "Dodge!  " + sim.cue : sim.cue;
+    const cue = sim.cue && sim.counterStreak === 2 ? "Dodge!  " + sim.cue : crossingCue(sim);
     if (cue !== this.lastCue) {
       this.lastCue = cue;
       this.cueText.setText(cue ?? "").setColor(sim.counterStreak === 2 ? "#97f8ff" : "#e0a92a");

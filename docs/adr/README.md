@@ -1,5 +1,8 @@
 # Decisions
 
+- 2026-12-12 · Pivot the rival's head on the moving collar and sample the speaking face from the voice recording so recoil can lag the chest without the mouth running ahead of a late line.
+- 2026-12-12 · Separate the move name from Jump or Duck. Predict the crossing from the hunter's position and the pass clock because the old warning outlasted a full jump.
+
 - 2026-12-12 · Keep the investigation paintings intact and use a wide, three-scene panorama for each Arcade case. Power one lift per street on landing and measure launch speed relative to the street so camera motion cannot propel a jump.
 
 - 2026-12-12 · Arcade runs both chase scenes and the duel on the same fixed clock and uses case locations and unlocks directly. That keeps timing testable across screen sizes and keeps mystery spoilers and progression under one server check.

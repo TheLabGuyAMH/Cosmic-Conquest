@@ -342,8 +342,17 @@ as the hips move past it. The other foot steps toward a point ahead of
 the hips. Both knees absorb the landing. Braking, the opening call and a
 hit can change the upper body while that step finishes. A rider stands
 on the moving platform. Boarding, a crossing and a throw each have their
-own drawings and cancel the step. The upper bodies in `stance.webp`
-share a belt anchor. The last row holds a thigh, a shin and two shoes.
+own drawings and cancel the step. The case-locked `acting.webp` holds twelve faces, four
+shirts with arms, four drawings for the reach into a signature move, a
+thigh, a shin and two shoes. A second spring gives the head its own
+recovery after the chest takes a hit. The captioned painting stays in
+place while the small portrait follows the recording at 15 poses per
+second. The server still accepts the old stance file for cached clients.
+
+Name a slide or dive on the first frame of its warning. Show Jump or Duck
+near the pass, allowing for the hunter’s position, the rival’s speed and
+the time to reach the top of a jump. This changes the prompt only. A card
+must still reach the rival before takeoff.
 
 During a wind-up, a card launches at the faster of its usual speed and the speed
 needed to cross the initial distance in 320 ms. It steers without slowing down.
@@ -377,7 +386,7 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 66 effects, including the car bell and rush of air. Each rival has a distinct step on
+That script also makes 71 effects, including five short reactions to a hit, the car bell and rush of air. Each rival has a distinct step on
 landing after a stride of more than 19 full-size drawing units. A short heel scuff marks the weight shift
 before a pitch or a floor sweep. The five low obstacles sound like a flare, rattling
 parcels, a bell, a ratchet and breaking surf. Other sounds include a scarf rush on a full turn,

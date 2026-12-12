@@ -1,4 +1,4 @@
-import { ARCADE_HERO, ARCADE_STEP_MS } from "@shared/arcade";
+import { ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS } from "@shared/arcade";
 import type { Sim } from "./sim";
 
 // The opponent's feet, vulnerable area and leading edge all follow one clock.
@@ -18,9 +18,36 @@ export function bracing(sim: Sim) {
   if (action.kind === "swoop" || action.kind === "slide") return action;
 }
 
+// Name the move first. Wait to ask for a response until
+// a player can react and still have their jump peak over the passing
+// body. Invert the coast section of the same path used below. Near the
+// wall contact ends as the leading boot brakes, before the hip arrives.
+function turnMark(width: number) { return width > 400 ? 60 : 37; }
+const travelTime = (speed: number) => 434000 / speed;
+const activeFraction = (high: boolean) => high ? 1 : .91;
+
+export function crossingCue(sim: Sim) {
+  if (!sim.cue) return null;
+  const attack = bracing(sim);
+  const c = sim.crossing;
+  const pass = c ?? (attack && {
+    high:attack.kind === "swoop", age:-sim.attack.ms,
+    travel:travelTime(attack.speed*(sim.mode==="easy" ? ARCADE_EASY.bulletSpeed : 1)),
+  });
+  if (!pass) return sim.cue;
+  const { high, age, travel } = pass;
+  if (age >= spring+travel*activeFraction(high)) return null;
+  const home = homeMark(sim.arena.width);
+  const lane = home+42-(high ? 0 : 30) - (sim.hero.x+ARCADE_HERO.width/2);
+  const midpoint = spring + travel*Math.min(high ? .90 : .78,.08+.84*lane/(home-turnMark(sim.arena.width)));
+  const lead = 175 + 1000*ARCADE_HERO.jumpVelocity/ARCADE_HERO.gravity;
+  if (age < midpoint-lead) return sim.cue.split("!")[0]+"!";
+  return high ? "Duck!" : "Jump!";
+}
+
 export function cross(sim: Sim, high: boolean, speed: number) {
   // Travel takes the same number of ticks on an upright phone.
-  sim.crossing = { high, age: 0, travel: 434000 / speed };
+  sim.crossing = { high, age: 0, travel: travelTime(speed) };
   sim.events.push(high ? "swoop" : "slide");
 }
 
@@ -35,7 +62,7 @@ export function advanceCrossing(sim: Sim, c: Crossing) {
   const a = sim.arena;
   const b = a.boss;
   const home = homeMark(a.width);
-  const turn = a.width > 400 ? 60 : 37;
+  const turn = turnMark(a.width);
   c.age += ARCADE_STEP_MS;
   const { run, rest, leap } = progress(c);
   const rise = clamp(c.age/spring);
@@ -65,7 +92,7 @@ export function leadingEdge(sim: Sim) {
   if (!c || c.age < spring) return;
   // The boot loses its sting once it skids to a stop. A slow slide must
   // leave time to land, including on the narrower portrait stage.
-  if (c.age >= spring + c.travel*(c.high ? 1 : .91)) return;
+  if (c.age >= spring + c.travel*activeFraction(c.high)) return;
   const b = sim.arena.boss;
   const wide = sim.arena.width > 400;
   const ahead = c.high ? (wide ? 38 : 30) : (wide ? 61 : 47);

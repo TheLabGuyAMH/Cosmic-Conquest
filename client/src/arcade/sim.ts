@@ -121,7 +121,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -291,7 +291,10 @@ export function step(sim: Sim, input: ArcadeInput): void {
   sim.t += dt;
   if (sim.reel > 0) {
     sim.reel = Math.max(0, sim.reel - dt);
-    if (!sim.reel && sim.act === 2) sim.line = { text: sim.boss.phases[0].line, ms: 1700 };
+    if (!sim.reel && sim.act === 2) {
+      sim.line = { text: sim.boss.phases[0].line, ms: 1700 };
+      shiftWeight(sim);
+    }
     return;
   }
   if (sim.hitStopMs > 0) {

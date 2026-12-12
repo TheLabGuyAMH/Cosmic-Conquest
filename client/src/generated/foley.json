@@ -64,5 +64,10 @@
   "step2": 62,
   "step3": 63,
   "step4": 64,
-  "ferry": 65
+  "ferry": 65,
+  "brace0": 66,
+  "brace1": 67,
+  "brace2": 68,
+  "brace3": 69,
+  "brace4": 70
 }

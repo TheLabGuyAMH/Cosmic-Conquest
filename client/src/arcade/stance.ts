@@ -1,6 +1,7 @@
 import { ARCADE_STEP_MS, routeFor } from "@shared/arcade";
 import type { Sim } from "./sim";
 import type { Piece } from "./stride";
+import { absorbHit, actingParts, balance, preparation, type Balance } from "./acting";
 import { actorScale } from "./gesture";
 
 type Foot = { x: number; lift: number; px: number; prevLift: number };
@@ -12,6 +13,7 @@ export type Stance = {
   pace: number;
   brake: number;
   compression: number;
+  balance: Balance;
 };
 
 const shoe = (x: number): Foot => ({ x, px:x, lift:0, prevLift:0 });
@@ -40,8 +42,9 @@ export function shiftWeight(sim: Sim) {
   const b = sim.arena.boss;
   const stride = sim.phase === 1 ? (b.x-b.px)*.65/actorScale(sim) : 0;
   const s: Stance = sim.stance ??= {
-    feet: [shoe(-span),shoe(span)], lead:0, pace:0, brake:0, compression:0,
+    feet: [shoe(-span),shoe(span)], lead:0, pace:0, brake:0, compression:0, balance:balance(),
   };
+  absorbHit(sim, s.balance);
   const beat = s.pace;
   s.pace += (stride-beat)*.34;
   s.brake = Math.max(0,s.brake-1);
@@ -87,30 +90,21 @@ export function stanceParts(sim: Sim, s: Stance, alpha: number): Piece[] {
   const scale = actorScale(sim)/.65;
   const parts: Piece[] = [];
   const draw = (frame: number, x: number, y: number, angle = 0, far = false, size = 160) =>
-    parts.push({ sheet:"stance", frame, x:x*scale, y:y*scale, size:size*scale, angle, far, flip:far && frame !== 15 });
+    parts.push({ sheet:"acting", frame, x:x*scale, y:y*scale, size:size*scale, angle, far, flip:far && frame !== 23 });
   const feet = s.feet.map(f => ({
     x: f.px + (f.x-f.px)*alpha, lift: f.prevLift + (f.lift-f.prevLift)*alpha,
   }));
   const breath = sim.t / [190,148,215,175,232][world];
   const rise = Math.sin(breath);
-  const moving = Math.abs(s.pace) > .6;
-  const call = sim.line?.ms ?? 0;
+  const cue = preparation(sim);
   const dip = gathering(sim) ? Math.min(1, (265-sim.attack.ms)/235) : 0;
-  const frame = dip > .45 ? 8 : dip > 0 ? 3
-    : call > 1510 ? 11 : call > 1430 ? 6
-    : call > 1330 ? 4
-    : sim.bossFlashMs && sim.stats.shotsHit % 7 === 0 ? 10
-    : s.brake ? 9
-    : moving ? (s.pace < -2.8 ? (s.lead ? 5 : 8)
-      : s.pace > 2.8 ? (s.lead ? 6 : 7) : s.lead ? 6 : 5)
-    : [0,1,2,6,3,1][Math.floor(breath*3/Math.PI)%6];
   // Favour the supporting leg on takeoff. Bend BOTH knees to absorb a
   // landing. Keep the pelvis within the reach of the more extended leg.
   const hip = clamp((feet[0].x + feet[1].x)*.28 + (feet[0].lift-feet[1].lift)*.29,16) + 11*dip;
   const length = 46;
   const spread = 10;
   const reach = Math.max(Math.abs(hip-spread-feet[0].x),Math.abs(feet[1].x-hip-spread));
-  const height = Math.min(96 + rise*2.6 - s.compression - (s.brake ? 6 : 0) - 24*dip,
+  const height = Math.min(96 + rise*2.6 - s.compression - (s.brake ? 6 : 0) - (cue?.dip ?? 0) - 44*s.balance.body,
     13 + Math.sqrt(Math.max(0,4*length*length-reach*reach)));
   for (const side of [1,0]) {
     const far = side === 1;
@@ -126,15 +120,20 @@ export function stanceParts(sim: Sim, s: Stance, alpha: number): Piece[] {
     const thigh = Math.atan2(x-kneeX,kneeY-y) + (far ? bias : -bias);
     // Tuck the top of the shin under the rounded knee. The second shoe
     // is drawn at three quarters to show the toes turning out.
-    draw(13,kneeX+.57*(ankle.x-kneeX),kneeY+.57*(-13-ankle.lift-kneeY),shin,far,147);
-    draw(12,(x+kneeX)/2,(y+kneeY)/2,thigh,far,148);
+    draw(21,kneeX+.57*(ankle.x-kneeX),kneeY+.57*(-13-ankle.lift-kneeY),shin,far,147);
+    draw(20,(x+kneeX)/2,(y+kneeY)/2,thigh,far,148);
     const boot = far && (world===2 || world===4) ? 134 : 160;
-    draw(14+side,ankle.x,-13*boot/160-ankle.lift,ankle.lift*(far ? .016 : -.016),far,boot);
+    draw(22+side,ankle.x,-13*boot/160-ankle.lift,ankle.lift*(far ? .016 : -.016),far,boot);
   }
-  // Register the belt in the atlas. The long cape needs extra space to its right.
-  const turn = clamp(.023*s.pace + .016*rise + .055*sim.bossFlashMs/60,.12) - .17*dip;
-  const cx = world===2 ? 10.5 : 0;
-  draw(frame,hip + cx*Math.cos(turn)+43*Math.sin(turn),
-    -height + cx*Math.sin(turn)-43*Math.cos(turn), turn);
+  const turn = clamp(.023*s.pace + .016*rise,.12);
+  if (cue) {
+    // Arms cross the collar during the pickup. Here the whole upper
+    // body is inked together, pivoted at the same belt as the separate cels.
+    const tilt = turn + cue.turn + s.balance.body;
+    const lever = 84*cue.size/320;
+    draw(cue.frame,hip+lever*Math.sin(tilt),-height+9-lever*Math.cos(tilt),tilt,false,cue.size);
+  } else {
+    parts.push(...actingParts(sim,s.balance,hip,height,turn,scale,alpha));
+  }
   return parts;
 }

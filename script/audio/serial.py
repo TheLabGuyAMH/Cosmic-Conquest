@@ -234,6 +234,18 @@ def foley():
                   + .56*bell(1320,.16,.176) + 1.45*brush(75,520,.35,.082,.081)
                   + .62*brush(530,2230,.22,.192,.09)
                   + .42*np.sin(TAU*(68*t+150*t*t)) * np.sin(np.pi*t)**2),
+        # A short body thump followed by movement in the outfit. The
+        # heavy apron, mail satchel, cape, watch and wetsuit have distinct tails.
+        "brace0": (strike(104,.066,0,113)+.67*wood(184,.022)
+                   +.71*brush(290,1290,.086,.032,.019)+.32*bell(1310,.087,.074)),
+        "brace1": (strike(135,.047,0,142)+wood(206,.013)
+                   +.83*brush(1320,5200,.042,.037)+.66*brush(740,4170,.046,.087)),
+        "brace2": (strike(98,.061,0,133)+.56*wood(191,.018)
+                   +.74*brush(190,1080,.098,.025,.037)+.29*bell(1976,.112,.074)),
+        "brace3": (wood(122)+strike(107,.05,.004,127)+.47*wood(215,.035)
+                   +.35*bell(1438,.079,.054)+.27*bell(1712,.061,.088)),
+        "brace4": (strike(111,.055,0,146)+brush(90,1390,.055,.012,.017)
+                   +.55*strike(526,.037,.056,-276)+.29*brush(440,3690,.06,.037)),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
