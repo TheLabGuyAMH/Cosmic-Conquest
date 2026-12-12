@@ -295,7 +295,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       if (sim.phase === 3) {
         const high = sim.ledges[1] ??= { x: 0, y: 0, w: 78 };
         high.x = 9 + span * (.46 - .43 * Math.sin(sim.t / 970));
-        high.y = a.ground - 132 + Math.sin(sim.t / 650) * 10;
+        high.y = a.ground - 124 + Math.sin(sim.t / 650) * 10;
       }
     }
   }
@@ -330,7 +330,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   function fire(big: boolean) {
     const speed = big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed;
     const lowLane = h.grounded && h.y + ARCADE_HERO.height >= a.ground;
-    const angle = chase ? (lowLane ? Math.atan2(a.ground-27-muzzleY, a.width*.5) : 0)
+    const angle = chase ? (lowLane ? Math.atan2(a.ground-27-muzzleY, a.width*.41) : 0)
       : Math.atan2(targetY - muzzleY, targetX - origin);
     sim.shots.push({ x: origin, px: origin, y: muzzleY, py: muzzleY, vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed, damage: big ? ARCADE_HERO.specialDamage : ARCADE_HERO.shotDamage, big });

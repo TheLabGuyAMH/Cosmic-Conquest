@@ -248,10 +248,10 @@ export class FightScene extends Phaser.Scene {
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false) {
     const hunter = key === "guard" || key === "flight" || key === "stride" || key === "hunter" || key === "aim";
-    const edge = hunter ? 2.35 : 1.4;
+    const edge = hunter ? 1.25 : 1.4;
     if (hunter) {
-      for (const [dx,dy] of [[-3,1],[3,1],[0,4],[0,-3]]) {
-        this.cel(key,frame,x+dx,y+dy,size+2).setFlipX(flip).setTint(0x17121f).setTintMode(Phaser.TintModes.FILL);
+      for (const [dx,dy] of [[-3,1],[3,1],[0,4],[0,-3],[-2,-2],[2,-2],[-2,3],[2,3]]) {
+        this.cel(key,frame,x+dx,y+dy,size+2).setFlipX(flip).setTint(0x101121).setTintMode(Phaser.TintModes.FILL);
       }
     } else this.cel(key,frame,x+1,y+2,size+3).setFlipX(flip).setTint(0x241207).setTintMode(Phaser.TintModes.FILL);
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
@@ -553,7 +553,9 @@ export class FightScene extends Phaser.Scene {
     }
     const hero = this.actor(art.key,art.frame,x,feet-art.sole,art.size,dash && h.dashDir<0);
     if (this.opts.suit.color === "#b9bec4") {
-      hero.setTint(0x46392e).setTintMode(Phaser.TintModes.SCREEN);
+      // Cool the suit against the sepia streets. Overlay preserves ink
+      // blacks, the bright metal and the red scarf at the same time.
+      hero.setTint(0x429fea).setTintMode(Phaser.TintModes.OVERLAY);
     } else hero.setTint(color(this.opts.suit.color)).setTintMode(Phaser.TintModes.OVERLAY);
     if (h.hurtMs>0 && Math.floor(h.hurtMs/90)%2) hero.setAlpha(.5);
     if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && !h.parryMs && !dash && !sim.over) {

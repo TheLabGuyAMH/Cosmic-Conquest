@@ -81,7 +81,10 @@ export function moveRival(sim: Sim) {
   const acceleration = move ? limit * .48 : .62;
   const desired = active ? Math.max(-limit, Math.min(limit, (advance - b.x) * .42)) : 0;
   b.vx += Math.max(-acceleration, Math.min(acceleration, desired - b.vx));
-  b.x = Math.max(hero.x + ARCADE_HERO.width + 26, b.x + b.vx);
+  // Stop at the original mark. Even a dash into a retreating opponent
+  // cannot carry the painted body or its collision box past the wing.
+  b.x = Math.min(home, Math.max(hero.x + ARCADE_HERO.width + 26, b.x + b.vx));
+  if (b.x === home && b.vx > 0) b.vx = 0;
   const dx = b.x - b.px;
   sim.footwork = (sim.footwork - dx + 48) % 48;
   sim.walking = Math.abs(dx) > .22 && !move;

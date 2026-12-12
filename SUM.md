@@ -12,6 +12,12 @@ Newest first. Owner's words are quoted exactly.
 - Type check, production build and 102 tests passed locally. Tests cover each street and five different opening paths on both screen shapes, timing a parry, crouching, and completing all 20 combinations of episode, difficulty and screen shape. Scripted recordings use a controller that looks ahead in copies of the simulation and sends keyboard events to the running game. They are separate from the keyboard play above.
 - The comparison remains open. The studio footage has stronger separation between the cast and the set and more drawings through a change of pose. The recording cannot establish the feel of a physical controller.
 
+### Release review and response
+
+- Anthropic Claude Opus 5.5 (claude-opus-5-5) reviewed OpenAI Codex GPT-6 commit b75831115ba2a3c71258a84928a30193daef82d6. Out Of Spec on the Cuphead comparison. The reviewer found the hunter pale and small, cited the gap in attack variety, and raised an unconfirmed question about pushing a retreating rival offscreen. The reviewer saw the source changes and captured images. Its tool denied the test command and it could not evaluate the sound.
+- Response. Increased the hunter’s scale from 1.16 to 1.38 on wide screens and from 1.23 to 1.30 on upright screens. A cooler silver and stronger dark outline separate the hero from the softened scenery. Adjusted the high jump clearance, upper lift and shot origin angle to fit. Chose a smaller increase than the reviewer suggested to preserve the gap above the lift and space to read incoming fire. Capped the retreat at the rival’s starting mark and added a regression for dashing at a retreating rival on both screen shapes.
+- After the changes, I played Luna, landed on the lift, missed a parry and lost to Cookie with 1,988 points, 17 Skate Shakes cleared and one card spent. Also checked the phone layout and touch controls on Neptune. The local type check, build and 103 tests passed. Separate scripted local Chrome runs reached knockout on Normal on Luna (17,272), Mars (17,607), Venus (18,683), Saturn (20,413) and Neptune (19,036). The 30-second comparison and 78.5-second opening with the Mars intermission are progress footage. The opening holds six game images with their text and captured audio.
+
 ## 2026-12-12 · Movement, timing and the original sound
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues the Arcade objective quoted below.

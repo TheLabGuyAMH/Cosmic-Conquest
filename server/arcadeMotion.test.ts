@@ -252,3 +252,23 @@ test("five distinct opening moves accelerate into four poses and one accented re
     assert.equal(paths.size,5);
   }
 });
+
+test("a dash at a retreating rival leaves both actors on stage", () => {
+  for (const wide of [true,false]) {
+    for (const boss of Object.values(ARCADE_BOSSES)) {
+      const sim = newSim(boss,"normal",11,wide);
+      sim.act = 2;
+      sim.reel = 0;
+      const b = sim.arena.boss;
+      const home = b.x;
+      b.x -= 15;
+      b.vx = 4;
+      sim.hero.x = b.x - H.width - 26;
+      for (let i=0; i<180 && !sim.over; i++) {
+        step(sim,{...idle,right:true,dash:i%30===0});
+        assert.ok(b.x <= home && b.x + b.w <= sim.arena.width);
+        assert.ok(sim.hero.x + H.width + 26 <= b.x + .01);
+      }
+    }
+  }
+});

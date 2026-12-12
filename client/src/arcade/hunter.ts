@@ -5,7 +5,7 @@ import type { Sim } from "./sim";
 // outstretched hand, and the boots meet the same surface as the simulation.
 export function hunterFrame(sim: Sim, firing: boolean) {
   const h = sim.hero;
-  const scale = sim.arena.width > 400 ? 1.16 : 1.23;
+  const scale = sim.arena.width > 400 ? 1.38 : 1.30;
   const pose = (key: string, frame: number, size: number, sole: number, handX: number, handY: number) =>
     ({ key, frame, size: size*scale, sole: sole*scale, handX: handX*scale, handY: handY*scale });
   if (sim.over === "won") return pose("flight",7,73,35,28,49);

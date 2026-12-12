@@ -6,3 +6,4 @@
 - 2026-12-12 · Limit launch speed by the room above the hunter so jumps, parries and recoil ease to a stop below the score strip. The Neptune recording revealed a clipped jump from the upper lift.
 - 2026-12-12 · Place Arcade hazards by distance travelled and give each lift a stable identity so the same crossings work on both screen shapes and a planted foot stays with its platform.
 - 2026-12-12 · Time the rival’s wind-up, travel, impact drawing and sound from the same attack clock so interrupting a throw cancels its release. Decode the chase theme on the face-off card because streaming across the scene change left a gap in the captured music.
+- 2026-12-12 · Keep the larger hunter’s drawing and shot anchored to the same hand. Reserve 142 pixels at the jump apex for the drawn body and score strip so the hunter stays visible on the upper lift.

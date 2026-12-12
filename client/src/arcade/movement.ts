@@ -27,7 +27,7 @@ export function beforeMove(sim: Sim) {
 // Reserve the tallest drawing and the score strip. A launch from the
 // upper lift, including a parry or a recoil, still gets a natural apex.
 export function launchVelocity(y: number, speed: number) {
-  const room = Math.max(0, y + H.height - 132);
+  const room = Math.max(0, y + H.height - 142);
   return -Math.min(speed, Math.sqrt(2 * H.gravity * room));
 }
 
