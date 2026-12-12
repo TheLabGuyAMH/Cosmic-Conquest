@@ -14,6 +14,11 @@ Newest first. Owner's words are quoted exactly.
 - Private Impulse files in the Arcade folder dated 2026-12-12. I reviewed samples across the recordings and listened through the audio. The opening edit holds the actual startup still with its recorded sound, skips the menus and plays the Expo through Cookie’s introduction. The dash comparison pairs the last version with this one. Slow motion uses the original investigation music. The player keeps the existing Studio MDHR trailer panel and new gameplay in separate files. The two clocks differed by 20 ms at normal speed and 8 ms after seeking at half speed. Both ended, and the layout fit 393 pixels. The six files matched byte for byte at the saved location.
 - Still open. The rival’s recovery, the transition into a duck or parry, and layered attack clarity still need work. The trailer cannot establish equivalent controller feel. No physical controller test, Cuphead parity verdict or new single-file Cuphead comparison.
 
+### Release check
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit 06835b62d0f1e4087cc96e5e0b05c851bb8515a2 against bfad0037ae60a069d032f0ad262e65883b25cf23 in TheLabGuyAMH/Cosmic-Conquest. **In Spec** for this release, **Out Of Spec** for the full comparison. The reviewer read the diff, checked screenshots and layout logs and ran 52 tests in six suites. The reviewer did not play, watch movies or listen to audio.
+- The reviewer questioned whether a dash can have zero direction. I checked the direction type and the nonzero check on the queued direction in movement.ts. Only left and right reach the dash. I kept the space below the portrait caption. The Neptune opening has 51 pixels between the illustration and type and 57 pixels below it at 360 × 420.
+
 ## 2026-12-12 · Airborne on Luna
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s words under “Movement, timing and the original sound” and the Arcade brief below.
