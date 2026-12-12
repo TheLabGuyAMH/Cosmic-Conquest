@@ -4,7 +4,7 @@ import { ARCADE_HERO as H, ARCADE_STEP_MS as tick } from "../shared/arcade.js";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
 import { hunterFrame, finishMotion } from "../client/src/arcade/hunter.js";
-import { hunterParts, solveLeg } from "../client/src/arcade/stride.js";
+import { hunterParts } from "../client/src/arcade/stride.js";
 import { crewMotion } from "../client/src/arcade/crew.js";
 import { advanceRoute } from "../client/src/arcade/pursuit.js";
 import { beforeMove, moveHunter } from "../client/src/arcade/movement.js";
@@ -91,15 +91,12 @@ test("loss folds onto the deck only after the fall, without changing game state"
     for(let ms=0;ms<=1100;ms+=5) {
       const f=finishMotion(s,ms);
       const art=hunterFrame(s,false,f);
-      checkJoints(art);
-      assert.equal(art.frame>=13,f.contact>=0);
-      if (art.articulated && art.flight && f.contact >= 0) {
-        for (const ankle of [art.flight.far,art.flight.near]) {
-          const leg=solveLeg(art.height,ankle.x,ankle.y-art.height,ankle.tilt,false);
-          assert.ok(leg.kneeY <= -5,"the knee must stay above the deck");
-        }
-      }
-      if (f.contact>190) assert.ok(art.articulated && art.height===26 && art.frame===15);
+      assert.equal(art.key,"setback");
+      assert.equal(art.frame>=4,f.contact>=0);
+      assert.ok(!art.articulated);
+      const bottom=f.feet-art.sole+art.size*152/320;
+      assert.ok(bottom<=s.arena.ground+.001, "the seated bounce clears the deck");
+      if (f.contact>800) assert.equal(art.frame,15);
     }
     assert.equal(JSON.stringify(s),before);
   }

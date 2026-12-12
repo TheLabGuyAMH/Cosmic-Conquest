@@ -1,6 +1,6 @@
 import { ARCADE_HERO as H, ARCADE_STEP_MS as tick } from "@shared/arcade";
 import type { Sim } from "./sim";
-import { above } from "./movement";
+import { above, rollProgress } from "./movement";
 import { streetSpeed } from "./course";
 import { aimSide } from "./crossing";
 import { runningPose, standingPose, groundLeg, type BodyPose, type Ankle } from "./stride";
@@ -46,11 +46,11 @@ export function inFlight(sim: Sim, firing: boolean, alpha: number): BodyPose {
   const dt=(1-alpha)*tick;
   const vy=h.vy-H.gravity*dt/1000;
   const age=Math.max(0,h.airMs-dt);
-  const roll=h.spinSpeed > 0;
+  const roll=h.spinSpeed > 0 || !!h.released?.spin;
   // A button release shortens the ascent. Ease the joints out of
   // their current tuck without snapping the head across the whole arc.
-  const rise=roll ? Math.max(0,1+vy/h.spinSpeed) : h.released?.rise ?? 0;
-  const recovery=h.released ? ease((age-h.released.at)/115) : 0;
+  const rise=rollProgress(h,age,vy);
+  const recovery=h.released && !roll ? ease((age-h.released.at)/115) : 0;
   const turn=ease((rise-.17)/.82);
   const spin=2*Math.PI*(turn-Math.round(turn))*(1-recovery);
   const tuck=ease((rise-.045)/.32)*(1-ease((rise-.67)/.40))*(1-recovery);
@@ -70,7 +70,7 @@ export function inFlight(sim: Sim, firing: boolean, alpha: number): BodyPose {
   const descend=ease((vy-2*H.gravity*tick/1000)/550);
   const brace=ease(vy/215)*ease(1-(floor-feet)/65);
   const travel=aimSide(sim)*(h.vx+h.liftDrift + (sim.act<2 ? streetSpeed(sim.arena.width) : 0));
-  const pitch=.087*Math.sin(descend*Math.PI);
+  const pitch=.087*Math.sin(descend*Math.PI)*(1-brace);
   // The platform pushes at the soles. Trail the heavy pack, extend the
   // leading leg and fold both back into the spin as the impulse decays.
   const carry=aimSide(sim)*h.liftDrift/216*ease(age/64)*(1-tuck);

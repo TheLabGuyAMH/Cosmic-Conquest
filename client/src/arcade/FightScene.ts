@@ -8,10 +8,11 @@ import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
 import { crossingCue, crossingPose, aimSide, leadingEdge, passDust, passStar } from "./crossing";
 import { signature } from "./rivals";
-import { bounceMs, curtain, debris, landingMs, recoil } from "./spill";
+import { bounceMs, curtain, debris, landingMs, recoil, scatter } from "./spill";
 import { axle, cockpit as cockpitMount, driverPose } from "./cockpit";
-import { hunterFrame, finishMotion } from "./hunter";
+import { hunterFrame, finishMotion, finishSounds } from "./hunter";
 import Phaser from "phaser";
+import { leaveStreet } from "./pursuit";
 import { tumblePose } from "./tumble";
 import { crewMotion, crewPose } from "./crew";
 import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
@@ -112,7 +113,7 @@ export class FightScene extends Phaser.Scene {
     this.load.spritesheet("troupe", "./game/serial/troupe-"+world+".webp", {frameWidth:192,frameHeight:192});
     this.load.image("panorama", "./game/serial/panorama-" + world + ".webp");
     this.load.spritesheet("ferries", "./game/serial/ferries.webp", { frameWidth: 360, frameHeight: 120 });
-    for (const [name, frameWidth] of [["streaks",128], ["shoulders",256], ["sleeves",256], ["pivot",256], ["hazards",144], ["rush", 256], ["tumble", 256], ["guard", 256], ["promenade", 240], ["flight", 192], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96], ["reversal", 192]] as const) {
+    for (const [name, frameWidth] of [["streaks",128], ["shoulders",256], ["sleeves",256], ["pivot",256], ["hazards",144], ["rush", 256], ["tumble", 256], ["guard", 256], ["promenade", 240], ["salute", 256], ["setback", 256], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96], ["reversal", 192]] as const) {
       // New URLs keep old full-body sheets out of the jointed rig.
       const sheet = name === "tumble" ? "acrobat" : name === "guard" ? "gloves" : name;
       const src = "./game/serial/" + sheet + ".webp";
@@ -265,6 +266,7 @@ export class FightScene extends Phaser.Scene {
         }
         if (crossed(landingMs+bounceMs)) playBlip("scuff",0,.72);
       }
+      for (const cue of finishSounds(sim,this.overMs,this.overMs+delta)) playBlip(cue);
       this.overMs += delta;
       if (!this.reported && this.overMs > 1600) {
         this.reported = true;
@@ -307,7 +309,7 @@ export class FightScene extends Phaser.Scene {
           this.lastHitBlip = sim.t;
           const cue = sim.act<2 ? "hit" : sim.phase===1 ? "coat" : sim.phase===2 ? "panel" : "glass";
           const x = sim.act<2 ? sim.runners.find(r=>r.flash===90)?.x : sim.impact.x;
-          playBlip(cue,0,sim.phase===3 ? .58 : 1,x===undefined ? 0 : pan(x));
+          playBlip(cue,0,sim.phase===3 ? .37 : 1,x===undefined ? 0 : pan(x));
         }
       } else if (e === "shot") {
         const gap = sim.t - (this.lastSound.get(e) ?? -Infinity);
@@ -340,7 +342,7 @@ export class FightScene extends Phaser.Scene {
         this.shake(320, 3);
         playBlip("phase");
       } else if (e === "special") {
-        playBlip("special");
+        playBlip("special",0,sim.phase===3 ? .77 : 1,player);
       } else if (e === "won" || e === "lost") {
         this.shake(e === "won" ? 500 : 260, e === "won" ? 6 : 4);
         playBlip(e);
@@ -360,10 +362,14 @@ export class FightScene extends Phaser.Scene {
           // in two seconds. Keep those taps away from the band and
           // give the hero’s jumps and dashes priority over a repeat.
           if (kind==="throw" && sim.phase===3) {
-            if (gap<750) level *= .57;
+            if (gap<750) level *= .38;
             if (sim.events.includes("dash") || sim.events.includes("jump")) level *= .7;
           }
         }
+        // The jump has its own onset. Give the band room during
+        // the roll and the fast sequence of dashes in the last round.
+        if (kind==="swish") level *= .68;
+        if (sim.phase===3 && kind==="dash") level *= .77;
         playBlip(kind,world,level,kind==="gather" || (sim.act===2 && kind==="throw") ? .36 : kind==="jump" || kind==="dash" || kind==="rung" || kind==="swish" ? player : 0);
       }
     }
@@ -388,7 +394,7 @@ export class FightScene extends Phaser.Scene {
 
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false, turn = 0) {
-    const hunter = key === "flight";
+    const hunter = key === "salute" || key === "setback";
     const crew = key === "troupe";
     const edge = hunter ? 1.25 : crew ? 1.6 : 1.15;
     if (hunter || crew) {
@@ -523,10 +529,17 @@ export class FightScene extends Phaser.Scene {
       if (route.frame === 0 && blink > .2)
         this.cel("effects",5,x+9*blink,y+11-17*blink,9*blink).setAlpha(1-blink*.62);
     }
+    const released = Math.max(0,this.overMs-(sim.injury?.visor ? 70 : 0));
     for (const l of sim.ledges) {
-      const lx = lerp(l.px ?? l.x, l.x), ly = lerp(l.py ?? l.y, l.y);
+      // Drop the lifts out of the way after the bell instead of
+      // showing the hunter sinking through a stationary platform.
+      const clear = released/100;
+      if (clear>=1) continue;
+      const lx = lerp(l.px ?? l.x,l.x);
+      const ly = lerp(l.py ?? l.y,l.y)+clear*clear*48;
+      if (ly>=a.ground-3) continue;
       if (l.ferry) {
-        const power = l.ferry.power;
+        const power = l.ferry.power*(1-clear);
         const jet = ly + 13;
         const burn = (7 + power * 39) * (1 + .11 * Math.sin(sim.t / 25));
         g.fillStyle(INK,.15).fillEllipse(lx+l.w/2,a.ground-5,l.w*.85,7);
@@ -537,10 +550,10 @@ export class FightScene extends Phaser.Scene {
           g.fillStyle(0xfff8da,power*(1-r)).fillCircle(lx-10-70*r,jet+6*Math.sin(11*r),2+6*r);
         }
         this.cel("ferries", route.frame*2+sim.act, lx-1, ly-1, l.w)
-          .setOrigin(0).setDisplaySize(l.w+2, (l.w+2)/3);
+          .setOrigin(0).setDisplaySize(l.w+2, (l.w+2)/3).setAlpha(1-clear);
       } else {
-        const board = this.cel("promenade",5+route.frame,lx,ly-1,l.w).setOrigin(0);
-        if (kick(l)) {
+        const board = this.cel("promenade",5+route.frame,lx,ly-1,l.w).setOrigin(0).setAlpha(1-clear);
+        if (!clear && kick(l)) {
           board.setTint(0xfff2ac);
           const rise = (l.spring!.age-65)/150;
           for (const side of [-1,1]) {
@@ -713,17 +726,17 @@ export class FightScene extends Phaser.Scene {
       } else if (sim.stance && !down) {
         this.drawParts(stanceParts(sim,sim.stance,alpha),lerp(b.px,b.x)+42,feet,1,undefined,1);
       } else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
-      if (!down && sim.bossFlashMs > 0) {
-        const t = 1-sim.bossFlashMs/60;
+      if (!down && sim.bossFlashMs > this.overMs) {
+        const t = 1-(sim.bossFlashMs-this.overMs)/60;
         this.cel("streaks",8+Math.floor(4*t),sim.impact.x,sim.impact.y,22+23*t)
           .setRotation(sim.stats.shotsHit * .7).setAlpha(1-t*t);
       }
       // A held prop is already inked into the wind-up. Keep the floating
       // cue for a machine, where there is no throwing hand.
-      if (!cockpit && !pass && braced && !move && acting === undefined) {
+      if (!sim.over && !cockpit && !pass && braced && !move && acting === undefined) {
         this.cel("effects",route.frame,b.x-4,b.y+18,32);
       }
-      if (!cockpit && move && move.t >= 0 && move.t < 175) {
+      if (!sim.over && !cockpit && move && move.t >= 0 && move.t < 175) {
         const u = move.t / 175;
         const x = bx - size * .33;
         const y = route.frame === 0 ? foot-size*.42 : route.frame === 2 ? foot-size*.79 : foot;
@@ -732,14 +745,16 @@ export class FightScene extends Phaser.Scene {
       }
     } else {
       const wide = a.width>400;
-      for (const r of sim.runners) {
+      for (const runner of sim.runners) {
+        const r = released ? leaveStreet(sim,runner,released) : runner;
+        if (r.x < -45) continue;
         const height = a.ground - r.y - 25;
         const x = lerp(r.px,r.x), y = lerp(r.py,r.y)-7;
         const move = crewMotion(route.frame,r.age-(1-alpha)*ARCADE_STEP_MS,r.high);
         const pose = crewPose(r,move.frame);
         const feet = !r.high && (route.frame===0 || route.frame===1 || route.frame===3) && !r.flash;
         const size = (wide ? 76 : 66) + (r.high ? 7 : 0);
-        const pitch = r.high ? Math.atan2(r.py-r.y, Math.max(4,r.px-r.x))*.46 : 0;
+        const pitch = r.high ? Math.atan2(runner.py-runner.y, Math.max(4,runner.px-runner.x))*.46 * Math.max(0,1-released/130) : 0;
         const tilt = r.flash ? .17*r.flash/90 : move.angle+pitch;
         const shadow = Math.max(.28,1-height/196);
         g.fillStyle(INK,.40*shadow).fillEllipse(x,a.ground-1,48*shadow,5);
@@ -755,14 +770,15 @@ export class FightScene extends Phaser.Scene {
         }
       }
       for (const b of sim.bursts) {
-        const {x,y,landed,turn,frame} = tumblePose(b,(1-alpha)*ARCADE_STEP_MS);
+        const {x,y,landed,turn,frame} = tumblePose(b,(1-alpha)*ARCADE_STEP_MS-released);
+        if (landed>=212) continue;
         const size = wide ? 74 : 64;
         if (landed<0) {
           this.actor("troupe",frame,x,y,size,false,turn);
           if (b.high && !b.spent) {
             // A falling flyer remains useful until its first collision.
             for (let n=1;n<=3;n++) {
-              const trail = tumblePose(b,n*33);
+              const trail = tumblePose(b,n*33-released);
               this.cel("effects",5,trail.x-11,trail.y+5*n,13-2*n).setAlpha(1-n/4);
             }
           }
@@ -774,15 +790,23 @@ export class FightScene extends Phaser.Scene {
               .setFlipX(sign===1).setAlpha((1-u)*.86);
           }
         }
-        const u=b.age/215;
+        const u=(b.age+released)/215;
         if (u<1) this.cel("effects",u<.4?7:8,b.x,b.y,39+30*u).setAlpha(1-u*u);
       }
     }
 
-    // The hunter's shots
+    // The visor holds for the impact. Everything already in flight
+    // clears the stage while the hunter falls, without further contacts.
     for (const shot of sim.shots) {
-      const x = lerp(shot.px, shot.x);
-      const y = lerp(shot.py, shot.y);
+      if (released>=150) break;
+      const x = lerp(shot.px, shot.x)+shot.vx*released/1000;
+      const y = lerp(shot.py, shot.y)+shot.vy*released/1000;
+      if (released) {
+        const faded = 1-released/150;
+        if (shot.big) this.cel("stunts",5,x,y,39*faded).setRotation((sim.t+released)/97).setAlpha(faded);
+        else this.cel("streaks",0,x,y,29*faded).setRotation(Math.atan2(shot.vy,shot.vx)).setAlpha(faded);
+        continue;
+      }
       if (shot.big) {
         // A long return travels more than a card length per tick. Leave
         // two fading impressions so the player can follow it to contact.
@@ -809,6 +833,24 @@ export class FightScene extends Phaser.Scene {
     // to hide a falling stamp immediately before the hit froze play.
     const foreground: { frame:number; x:number; y:number; size:number; angle:number }[] = [];
     for (const p of sim.projectiles) {
+      if (released) {
+        if (p.motion==="flood") {
+          const water = a.ground-(a.ground-p.y)*Math.max(0,1-released/240)**2;
+          if (water<a.ground && (p.age ?? 0)>=0) this.drawFinale(p,p.x,water);
+          continue;
+        }
+        const piece = scatter(p,a.ground,released);
+        if (!piece || piece.y<30) continue;
+        const {x,y,size,t,opacity} = piece;
+        const sprite = p.motion==="chute" ? this.cel("stunts",1,x,y-12,72*(1-t))
+          : p.crew ? this.cel("troupe",13,x,y,64*(1-t))
+          : this.cel("effects",p.pink ? 9 : route.frame,x,y,size*(1-t));
+        sprite.setAlpha(opacity).setRotation(t*2.7);
+        for(const side of [-1,1]) {
+          this.cel("effects",5,x+side*(5+21*t),y-13*t,14*Math.sin(Math.PI*t)).setAlpha(opacity);
+        }
+        continue;
+      }
       const x = lerp(p.px, p.x);
       const y = lerp(p.py, p.y);
       if (p.crew) {
@@ -888,7 +930,7 @@ export class FightScene extends Phaser.Scene {
       }
       foreground.push({frame:p.pink ? 9 : route.frame,x,y,size,angle:p.pink || route.frame===2 ? 0 : sim.t/320});
     }
-    if (sim.returnPass) {
+    if (!released && sim.returnPass) {
       const p = sim.returnPass;
       const x = lerp(p.px,p.x), y = lerp(p.py,p.y);
       const angle = p.elapsed/51;
@@ -1047,9 +1089,9 @@ export class FightScene extends Phaser.Scene {
     const { base, height, size, driver, driverX, driverY, seatX, seatY } = mount;
     const cx = mount.cx + (exit ?? 0);
     const cy = base - height/2;
-    const spin = sim.t*.006;
+    const spin = (sim.t+this.overMs)*.006;
     for (let i=0;i<3;i++) {
-      const u = (sim.t/625+i/3)%1;
+      const u = ((sim.t+this.overMs)/625+i/3)%1;
       const tailX = cx+size*.30+47*u;
       if (world === 4) {
         this.g.lineStyle(1.6,0x9cffff,1-u).strokeCircle(tailX,cy+38-73*u,3+8*u);
@@ -1065,7 +1107,7 @@ export class FightScene extends Phaser.Scene {
     if (exit !== undefined) return;
     // Anchor the brass rail. The body changes pose independently of the hull.
     this.actor("pilot",frame,driverX,driverY,driver);
-    if (sim.attack.state === "telegraph" || sim.throwMs > 290) {
+    if (!sim.over && (sim.attack.state === "telegraph" || sim.throwMs > 290)) {
       const u = sim.attack.state === "telegraph" ? 1-Math.min(1,sim.attack.ms/615) : sim.throwMs/380;
       this.cel("effects",5,x-45,feet-(a.width>400 ? 93 : 69),11+26*u).setRotation(spin).setAlpha(.74+.26*u);
     }

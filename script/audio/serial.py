@@ -362,6 +362,12 @@ def foley():
                 for i,hz in enumerate([263,380,571,762,843,1127])),
     ]):
         bank[f"spill{district}"] = thump + sound
+    # Two quiet replies to the bell. Leather creaks as the brim tips.
+    # The fall has the weight of a canvas pack, then a loose buckle.
+    bank["salute"] = (.49*wood(465)+brush(1400,5700,.08,.021,.022)
+                     +.33*bell(1668,.083,.12)+.18*bell(2201,.06,.163))
+    bank["sit"] = (strike(72,.084,0,110)+wood(132)+brush(130,660,.12)
+                   +.51*wood(283,.085)+.23*bell(960,.096,.205))
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
     room *= .16/np.linalg.norm(room)

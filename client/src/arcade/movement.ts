@@ -59,6 +59,16 @@ export function launchVelocity(y: number, speed: number) {
   return -Math.min(speed, Math.sqrt(2 * H.gravity * room));
 }
 
+// Gravity still shortens the jump when the button is released.
+// After the shoulders turn past the takeoff pose the body keeps its
+// angular momentum. Use the same clock for the visor, boots and tuck.
+export function rollProgress(h: Sim["hero"], age = h.airMs, vy = h.vy) {
+  if (h.spinSpeed) return Math.max(0,1+vy/h.spinSpeed);
+  const cut = h.released;
+  if (!cut) return 0;
+  return cut.spin ? cut.rise+(age-cut.at)*H.gravity/(1000*cut.spin) : cut.rise;
+}
+
 export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined, parried: boolean) {
   const { hero: h, arena: a } = sim;
   const grounded = h.grounded;
@@ -139,7 +149,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   if (h.variableJump && input.jumpHeld === false && h.airMs >= 50) {
     if (h.vy < -218) {
       const rise = h.spinSpeed ? 1 + h.vy/h.spinSpeed : 0;
-      h.released = { rise, at:h.airMs, trim:(-175-h.vy)/4 };
+      h.released = { rise, at:h.airMs, trim:(-175-h.vy)/4, spin:rise>=.43 ? h.spinSpeed : 0 };
       h.spinSpeed = 0;
     }
     h.variableJump = false;
@@ -216,8 +226,8 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   // A tucked hunter leaves clear air under the boots. Keep the contact
   // plane for landing, but exclude that space from incoming attacks.
   if (!h.parryMs) h.contact = undefined;
-  const turn = h.spinSpeed ? 1 + h.vy/h.spinSpeed : h.released?.rise ?? 0;
-  const unfold = h.released ? Math.max(0, 1-(h.airMs-h.released.at)/115) : 1;
+  const turn = rollProgress(h);
+  const unfold = h.released && !h.released.spin ? Math.max(0, 1-(h.airMs-h.released.at)/115) : 1;
   h.clearance = h.parryMs ? 0 :
     18*Math.sin(Math.PI*Math.max(0,Math.min(1,(turn-.1)/.94)))**2*unfold;
   const duck = input.drop && floor === a.ground && h.grounded && !h.dashMs && !h.recoilMs;

@@ -40,17 +40,12 @@ export function dashPose(sim: Sim, alpha: number) {
   return art;
 }
 
-export function recoilPose(sim: Sim, ms: number, contact = -1) {
+export function recoilPose(sim: Sim, ms: number) {
   const body = standingPose(sim,false);
   const kick = ease(ms/105)*(1-ease((ms-115)/90));
-  // The fall can start above a moving lift. Hold the open pose until
-  // floor contact, then fold over the planted boots on the finish clock.
-  const down = contact >= 0 ? ease(contact/185) : 0;
-  const lost = sim.over === "lost";
-  const frame = contact >= 0 ? 13+Math.min(2,Math.floor(contact/65))
-    : Math.min(lost ? 12 : 14,8+Math.floor(ms/31));
-  const height = 38-6*kick-12*down;
-  const shift = -4*kick-5*down;
+  const frame = Math.min(14,8+Math.floor(ms/31));
+  const height = 38-6*kick;
+  const shift = -4*kick;
   const far = {x:17+12*kick-shift,y:height-5.8-13*kick,tilt:-.48*kick};
   const near = {x:-18+13*kick-shift,y:height-5.8-12*kick,tilt:.46*kick};
   return pose(body,frame,height,shift,0,far,near,ink,"rush");

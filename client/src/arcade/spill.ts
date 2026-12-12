@@ -119,3 +119,17 @@ export function debris(ms:number, i:number) {
   return { dx, height:h*(arc(t)+.23*arc((t-1)/.48)),
     angle:sign*(.5+ms*.012), alpha:clamp((1.48-t)*3.4) };
 }
+
+// After a loss the scoring clock is stopped. Carry a visible prop in its
+// last measured direction, then let it break into fading flecks. Queued
+// attacks and lane markers never get a turn after the bell.
+export function scatter(p:Sim["projectiles"][number], floor:number, ms:number) {
+  if ((p.age ?? 0)<0 || ms>=275) return;
+  const t=ms/275;
+  const carry=ms*(1-.5*t)/ARCADE_STEP_MS;
+  const ground=p.motion==="wave" || p.motion==="express" || p.motion==="broil";
+  const startY=ground ? floor-13 : p.y+(p.h ?? 0)/2;
+  const x=p.x+(p.w ?? 0)/2+(p.x-p.px)*carry;
+  const y=Math.min(floor-6,startY+(p.y-p.py)*carry-51*t+63*t*t);
+  return {x,y,size:Math.min(56,p.crew ? 56 : p.w ?? 2*p.r+10),t,opacity:1-t*t};
+}

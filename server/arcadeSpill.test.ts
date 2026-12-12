@@ -4,7 +4,7 @@ import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { aimX, aimY, gesture } from "../client/src/arcade/gesture.js";
 import { homeMark } from "../client/src/arcade/crossing.js";
 import { newSim, step, reportOf } from "../client/src/arcade/sim.js";
-import { bounceMs, counter, curtain, debris, landingMs, recoil } from "../client/src/arcade/spill.js";
+import { bounceMs, counter, curtain, debris, landingMs, recoil, scatter } from "../client/src/arcade/spill.js";
 import { ARCADE_STEP_MS } from "../shared/arcade.js";
 
 const idle = {fire:false,jump:false,dash:false,special:false,left:false,right:false};
@@ -138,4 +138,22 @@ test("each rival has a distinct front-foot plant and recovery without moving the
   }
   assert.equal(feet.size,5);
   assert.equal(rises.size,5);
+});
+
+test("the last hit clears warnings and carries loose props away without another score event",()=>{
+  const s=newSim(Object.values(ARCADE_BOSSES)[1],"normal",16,true);
+  s.over="lost";
+  const floor=s.arena.ground;
+  const p={x:96,px:98,y:floor-110,py:floor-113,vx:0,vy:0,r:8,pink:false};
+  s.projectiles.push(p);
+  const before=JSON.stringify(s);
+  assert.equal(scatter({...p,age:-1},floor,51),undefined);
+  const a=scatter(p,floor,0)!;
+  assert.equal(a.x,p.x);
+  assert.equal(a.y,p.y);
+  const b=scatter(p,floor,170)!;
+  assert.ok(b.x<a.x && b.y>a.y && b.opacity<a.opacity);
+  assert.ok(scatter({...p,y:floor-1},floor,233)!.y<floor);
+  assert.equal(scatter(p,floor,275),undefined);
+  assert.equal(JSON.stringify(s),before);
 });

@@ -304,7 +304,7 @@ export function useMusic(track: Track | null) {
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
   // Keep the repeated high calls below the band, especially in long duels.
-  scuff:.096, spill:.26, gather:.146, spring:.183, plunge:.12, double:.19, splat:.081,
+  salute:.096, sit:.155, scuff:.096, spill:.26, gather:.146, spring:.183, plunge:.12, double:.19, splat:.081,
   reverse:.246, skid:.152, flop:.205, vault:.149, stomp:.22,
   brace: .102, ferry: .218, step: .087, plant: .092, roll: .176, lock: .146, counter: .191, arrive: .096, swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
   spark: .061, snap: .025, toe: .05, coat: .06, panel: .055, glass: .049,

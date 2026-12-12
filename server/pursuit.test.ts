@@ -11,7 +11,9 @@ import { newSim, step, reportOf, type Sim } from "../client/src/arcade/sim.js";
 const buttons = { drop: false, fire: true, jump: false, dash: false, special: false, left: false, right: false };
 
 test("each live case supplies both locations, its first villain, an isolated strip and voiced bookends", () => {
-  assert.ok(readFileSync("client/public/game/serial/reversal.webp").length > 1024);
+  for (const name of ["reversal","salute","setback"]) {
+    assert.ok(readFileSync("client/public/game/serial/"+name+".webp").length > 1024);
+  }
   const cases = BOUNTIES.filter(b => b.available);
   assert.deepEqual(Object.keys(ROUTES), cases.map(b => b.id));
   assert.deepEqual(Object.keys(ARCADE_BOSSES), Object.keys(ROUTES));

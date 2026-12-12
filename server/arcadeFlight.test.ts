@@ -5,7 +5,7 @@ import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
 import { beforeMove, moveHunter } from "../client/src/arcade/movement.js";
 import { absorb } from "../client/src/arcade/acrobat.js";
-import { hunterFrame } from "../client/src/arcade/hunter.js";
+import { finishMotion, finishSounds, hunterFrame } from "../client/src/arcade/hunter.js";
 import { hunterParts, standingPose } from "../client/src/arcade/stride.js";
 
 const rest = { fire:false, jump:false, left:false, right:false, dash:false, special:false };
@@ -169,6 +169,68 @@ test("Saturn's rebound clears overlapping gears only until fire resumes",()=>{
       assert.equal(s.events.includes("hurt"),n===13);
       assert.deepEqual(s.projectiles,[distant,pending]);
       assert.equal(s.stats.parries,1,"no extra credit for deflected shots");
+    }
+  }
+});
+
+test("a late jump release keeps turning forward while the vertical impulse is trimmed",()=>{
+  for(const wide of [true,false]) for(let hold=1;hold<=23;hold++) {
+    const s=stage(wide);
+    const h=s.hero;
+    let previous=0, total=0, backwards=0, high=0;
+    for(let i=0;i<58;i++){
+      step(s,{...rest,jump:i===0,jumpHeld:i<hold});
+      if(h.grounded) break;
+      const art=hunterFrame(s,false);
+      assert.ok(art.articulated && art.flight);
+      const angle=art.flight.angle;
+      const stepAngle=Math.atan2(Math.sin(angle-previous),Math.cos(angle-previous));
+      assert.ok(Math.abs(stepAngle)<.64,"continuous turn at "+hold+" / "+i);
+      total+=stepAngle;
+      high=Math.max(high,total);
+      if (total<5.9) backwards=Math.min(backwards,stepAngle);
+      previous=angle;
+    }
+    assert.ok(h.grounded);
+    if(hold<10) {
+      assert.ok(high<Math.PI/2);
+      assert.ok(Math.abs(total)<.03);
+    } else {
+      assert.ok(backwards>-.001);
+      assert.ok(Math.abs(total-2*Math.PI)<.03,hold+" ticks held, swept "+total);
+    }
+  }
+});
+
+test("the hunter hits the floor once, brakes and finishes both gestures before the score page",()=>{
+  for(const wide of [true,false]) for(const result of ["lost","won"] as const) {
+    for(const rise of [0,77,155]) for(const speed of [-210,0,657]) {
+      const s=stage(wide);
+      s.over=result;
+      const h=s.hero;
+      h.y-=rise;
+      h.vy=speed;
+      h.vx=118;
+      const frames=new Set<number>();
+      const start=JSON.stringify(s);
+      const cues=[];
+      let prior=0;
+      for(let ms=0;ms<=1530;ms+=5){
+        const f=finishMotion(s,ms);
+        const art=hunterFrame(s,false,f);
+        const x=f.x;
+        assert.ok(x>=prior && x<s.arena.width && Number.isFinite(art.sole));
+        if (f.contact>100) near(prior,x);
+        prior=x;
+        frames.add(art.frame);
+        if (ms) cues.push(...finishSounds(s,ms-5,ms));
+      }
+      assert.deepEqual(cues,finishSounds(s,0,1530));
+      if(result==="lost") assert.deepEqual(cues,["sit"]);
+      else assert.deepEqual(cues,rise ? ["land","salute"] : ["salute"]);
+      if(rise===155 && speed<0) assert.deepEqual([...frames],Array.from({length:16},(_,i)=>i));
+      assert.ok(frames.has(15));
+      assert.equal(start,JSON.stringify(s));
     }
   }
 });

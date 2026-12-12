@@ -111,5 +111,7 @@
   "spill1": 109,
   "spill2": 110,
   "spill3": 111,
-  "spill4": 112
+  "spill4": 112,
+  "salute": 113,
+  "sit": 114
 }

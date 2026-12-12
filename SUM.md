@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · A tip of the hat
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Keep control of jump height while following through on a turn that is already under way. Time contact and the drawing together. Give the hunter sixteen new drawings apiece for the hat tip and the fall, with leather and buckle sounds in the existing bank. Use a separate clock to bring the hunter to rest and let objects in flight clear the street after the bell.
+- Replayed the same Mars jump against 9e3853c and this change. Releasing after 11 ticks now finishes the rotation instead of unwinding at the same height. The first tests caught the boots still tilted at the deck and a high fall leaving too little time to settle. Corrected both. The first recorded duel also showed hanging parcels at the bell and a subsequent depot loss showed couriers frozen above the hunter. Released the props and gave the couriers their normal stride and climb. Replayed the depot inputs without pauses. Both runs lost after clearing 13 at 975, and the couriers now keep moving.
+- I used automatic fire and paused between short inputs in a local browser. My earlier Mars duel after scripted street play reached phase three with four parries and lost at 6,196. In another attempt I missed a counter and lost in the first phase at 2,911. For the last check, scripted controls reached round three, where I took over and lost at 6,893. Frame checks show stamps clearing while the hunter falls. The duel video trims pauses, which skips some music. The separate uninterrupted scripted Mars run scored 18,867 with three hearts, 5,587 frames over 93.10 seconds and two intervals over 23 ms. The first Saturn and Neptune recordings restarted during a source edit and were discarded as evidence. The fresh set of five Normal games won on each result page and in local score records. Luna 18,358, Venus 18,325, Saturn 19,263 and Neptune 18,729. These wins preceded the last change to post-loss crew motion.
+- Reduced repeated throws, hits and overlapping movement sounds in the final round. Matched three seven-second passages to the original Office and Showdown takes in the repository. The listening video repeats the same picture with the original recording first and then the sound from the running game. No new music generation or voice spend.
+- The type check, all 198 tests and the build passed. Neptune jump, dash, pause and resume worked in simulated phone layout. Physical controls remain untested. The Cuphead benchmark is open for pose transitions, timing and overlapping attacks, particularly the high stamp that crosses a pink star in the depot.
+
 ## 2026-12-12 · Down for the count
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

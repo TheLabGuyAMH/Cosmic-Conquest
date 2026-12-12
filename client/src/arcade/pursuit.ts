@@ -79,17 +79,7 @@ export function advanceRoute(sim: Sim, dt: number) {
     }
     // Heavy runners already have a throw cue in this beat.
     if (r.age-dt < 940 && r.age >= 940 && !r.castMs) sim.events.push("arrive");
-    // In the second set, high runners dive through the low lane, then
-    // climb away. The first set teaches the high silhouettes in safety.
-    const dive = sim.act === 1 && sim.mode === "normal" && r.high
-      ? Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 1.1) / 1.32)))) ** 2 : 0;
-    // Flyers cruise in. The runners drop to the street, then have
-    // a short settling bounce. Both the shots and the shadows track it.
-    const fall = Math.min(1,t/.94);
-    const bounce = Math.min(1,Math.max(0,(t-.94)/.19));
-    const lift = r.high ? motion.lift*(1-dive)+5*dive
-      : motion.lift+112*(1-fall*fall)+26*bounce*(1-bounce);
-    r.y = ground-25-lift;
+    r.y = ground-25-crewHeight(t,r.high,sim.act===1 && sim.mode==="normal",motion.lift);
     if (t < .02) r.py = r.y;
     if (!r.fired && t >= 0.82) {
       r.fired = true;
@@ -121,4 +111,34 @@ export function shootCrew(sim: Sim, x: number, y: number) {
     sim.events.push("hit");
   }
   return true;
+}
+
+function crewHeight(t:number,high:boolean,diveLane:boolean,rise:number) {
+  // In the second set, high runners dive through the low lane, then
+  // climb away. The first set teaches the high silhouettes in safety.
+  const dive = diveLane && high
+    ? Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 1.1) / 1.32)))) ** 2 : 0;
+  // Flyers cruise in. The runners drop to the street, then have
+  // a short settling bounce. Both the shots and the shadows track it.
+  const fall = Math.min(1,t/.94);
+  const bounce = Math.min(1,Math.max(0,(t-.94)/.19));
+  const lift = high ? rise*(1-dive)+5*dive
+    : rise+112*(1-fall*fall)+26*bounce*(1-bounce);
+  return lift;
+}
+
+// Let the street empty after a loss. Keep the runners' gait and the
+// flyers' dive, but never run a second combat tick or generate a throw.
+export function leaveStreet(sim:Sim, r:Runner, ms:number) {
+  const world=routeFor(sim.boss.bounty).frame;
+  const pace=(sim.arena.width+52)/(sim.mode==="easy"?3550:2900);
+  const age=r.age+ms;
+  const lift=crewMotion(world,age,r.high).lift;
+  const y=sim.arena.ground-25-crewHeight(age/1000,r.high,sim.act===1 && sim.mode==="normal",lift);
+  let x=r.x;
+  for(let t=0;t<ms;t+=32) {
+    const part=Math.min(32,ms-t);
+    x-=pace*part*crewMotion(world,r.age+t+part/2,r.high).pace;
+  }
+  return {...r,age,x,y,flash:Math.max(0,r.flash-ms),castMs:Math.max(0,r.castMs-ms),fired:true};
 }

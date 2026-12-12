@@ -281,8 +281,9 @@ A card during the warning stops either attack. The hunter turns
 to fire back after the rival passes. The return vault is safe and leaves the rival
 open to hits. The vehicle waits until the rival lands.
 Each street places striped obstacles below moving lifts. Several have an upper route.
-Tap jump for a hop. Hold it for a somersault that unfolds at the top. A dash, hit
-or early release interrupts the roll. The hunter plants a boot to turn and bends
+Tap jump for a hop. Holding it starts a somersault. Once the shoulders have
+turned, releasing the button shortens the ascent but the hunter finishes the turn.
+A hit or dash can still interrupt it. The hunter plants a boot to turn and bends
 on landing. During a retreating dash, shots leave the trailing glove.
 Steering returns after the first 84 ms of recoil. The animation can continue
 for 205 ms unless another action takes over. Only a hard landing makes a thud. Down ducks on the ground and drops
@@ -429,7 +430,10 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 113 effects. A boot scrape marks the landing after a counter.
+That script also makes 115 effects. The hunter’s hat rustles during the bow.
+After a loss, a buckle rattles as the pack hits the deck. Shots and warnings clear,
+runners continue on their way and the score stays fixed.
+Repeated throws, hits and dashes in the last round leave more room for the music. A boot scrape marks the landing after a counter.
 Each rival has a different crash as they hit the deck after the final bell. Listen for the five different spring jumps
 and the moment each rival pulls back ahead of a throw. A burst begins with a strong report and
 alternates between two lighter sounds. The first, second and third rounds have

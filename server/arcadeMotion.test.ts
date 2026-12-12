@@ -375,7 +375,11 @@ test("the decisive hit stops scoring but both outcomes bring the hunter to the f
       if (t > 0) assert.equal(f.contact >= 0, f.feet === sim.arena.ground);
       else assert.equal(f.feet,sim.hero.y + H.height);
       const art = hunterFrame(sim,true,f);
-      if (result === "won") assert.equal(art.frame === 7, f.contact >= 95);
+      if (result === "won") {
+        assert.equal(art.key,"salute");
+        assert.equal(art.frame >= 3, f.contact >= 0);
+        if (f.contact>960) assert.equal(art.frame,15);
+      }
     }
     assert.equal(finishMotion(sim,1000).feet,sim.arena.ground);
     assert.equal(JSON.stringify(sim),state);
@@ -424,7 +428,7 @@ test("a full jump rolls continuously, a hop stays upright and a reversal plants 
   }
 });
 
-test("a dash or interrupted jump breaks the rotation immediately", () => {
+test("a dash or hit stops rotation and an early release eases out of the tuck", () => {
   for (const action of ["dash","release","hit"]) {
     const sim = arena();
     const h = sim.hero;

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ARCADE_HERO, ARCADE_STEP_MS as dt } from "../shared/arcade.js";
 import { crewMotion, crewPose } from "../client/src/arcade/crew.js";
 import { advanceTumbles, knockOut, tumblePose } from "../client/src/arcade/tumble.js";
-import { advanceRoute, shootCrew, type Runner } from "../client/src/arcade/pursuit.js";
+import { advanceRoute, leaveStreet, shootCrew, type Runner } from "../client/src/arcade/pursuit.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 
@@ -133,5 +133,26 @@ test("a shot at the right edge leaves the landing visible on both screens",()=>{
       const pose=tumblePose(b);
       if(pose.landed>0)assert.ok(pose.x<=s.arena.width-29.99);
     }
+  }
+});
+
+test("street foes keep moving after the last hit without spawning another attack",()=>{
+  for(const boss of cases) for(const high of [false,true]) {
+    const s=newSim(boss,"normal",6,true);
+    s.act=1;
+    s.over="lost";
+    const r=runner(187,120,high);
+    r.age=1300; r.fired=false; r.flash=83;
+    s.runners.push(r);
+    const before=JSON.stringify(s);
+    let x=r.x;
+    for(let ms=10;ms<=1600;ms+=10){
+      const pose=leaveStreet(s,r,ms);
+      assert.ok(pose.x<x && pose.fired && pose.y<=s.arena.ground-25);
+      if(ms>83) assert.equal(pose.flash,0);
+      x=pose.x;
+    }
+    assert.ok(x<0);
+    assert.equal(JSON.stringify(s),before);
   }
 });

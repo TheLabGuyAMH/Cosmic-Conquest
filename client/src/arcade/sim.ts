@@ -95,7 +95,7 @@ export interface Sim {
     x: number; y: number; px: number; py: number;
     vx: number; vy: number;
     coyoteMs: number; jumpBufferMs: number; landMs: number; airMs: number;
-    clearance: number; spinSpeed: number; released?: { rise: number; at: number; trim: number }; liftDrift: number; launchRun: boolean; landingSpeed: number;
+    clearance: number; spinSpeed: number; released?: { rise: number; at: number; trim: number; spin: number }; liftDrift: number; launchRun: boolean; landingSpeed: number;
     brakeMs: number; duckMs: number; previousDuck: number; guardMs: number; parryMs: number;
     withdrawMs: number; contact?: Catch;
     recoilMs: number; variableJump: boolean; stride: number; stepTravel: number;
