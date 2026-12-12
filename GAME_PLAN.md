@@ -330,7 +330,10 @@ and the 16 turns in `pivot.webp`. The hunter drops to one knee or stands
 up over six ticks. Jump and dash take priority. A missed parry preserves
 the jump. A successful one starts the rebound at the current ankle angles.
 Each row of `hazards.webp` has four drawings for one case. The obstacle’s
-solid center determines how much space the hunter must clear.
+solid center determines how much space the hunter must clear. Depending
+on case and round this spans 19–40 units instead of the old fixed 18.
+The crouch keeps 38% of running speed. The area exposed to incoming
+shots expands as the hunter straightens over 100 ms.
 
 The sliding triangle tracks the hunter before a stamp or tide locks. Fixed
 vertical lines mark a column after release. The source clock runs out as the

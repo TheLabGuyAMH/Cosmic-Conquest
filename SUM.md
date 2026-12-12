@@ -11,6 +11,12 @@ Newest first. Owner's words are quoted exactly.
 - A backward step just short of zero made the game look beyond the last running drawing. Fixed the crash and added a regression test. Type checking, production build and all 153 tests passed, including the 20 episode playthroughs. I checked jump, dash, pause, resume and exit in simulated touch Chrome at 393 × 852. Physical phone and controller feel remain unverified.
 - Reviewed sampled frames and sound throughout the recordings in the private Arcade folder dated 2026-12-12. Stance-Footwork shows the previous and current Mars runs. Slow motion has the game audio at normal speed, as marked. Stance-Story uses the two recorded opening pages followed by this run to Quill’s introduction. Stance-Comparison plays the new reel and the pre-existing Studio MDHR reference panel separately. At a paused half-speed seek they were 8 ms apart. The benchmark is still open, especially the transitions between rival attacks.
 
+### Release check
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit 9bebaab7e8b45c8e46dee60a0405c9ee2c28fb9a in TheLabGuyAMH/Cosmic-Conquest against 35def39ca1e2645d189730c42bcc3de588d0d66a. **In Spec** for this release, **Out Of Spec** for the Cuphead benchmark. It ran 64 checks in eight suites, read the changes and logs and viewed five images including the turn sequence and result. It did not play or listen. No regressions found.
+- The reviewer flagged changes to clearance. These are proposals unreviewed by Anthony. The solid parts of low hazards are now wider than the former 18 units. I checked the values across all three rounds. Luna’s flame is 28–32, Mars’s cart 26–28, Venus’s cabin 19–22, Saturn’s gear 29–33 and Neptune’s breaker 35–40. The smaller target during a crouch returns to normal over 100 ms. A missed parry leaves the space under tucked boots clear. A moving crouch now animates the stride. I checked that the target speed remains 38% of a run in both commits.
+- I checked 3.5 seconds from each half of all ten Arcade music cuts against the original tracks. All 20 pairs had a waveform correlation of at least 0.997 to three decimals. The private Stance-Listen recording pairs the original Office and second Showdown excerpts with their Arcade edits, then plays the five new sounds in case order.
+
 ## 2026-12-12 · Quill and the falling parcels
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s instructions quoted under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
