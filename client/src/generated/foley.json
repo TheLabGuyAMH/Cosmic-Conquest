@@ -78,5 +78,16 @@
   "stomp2": 76,
   "stomp3": 77,
   "stomp4": 78,
-  "reverse": 79
+  "reverse": 79,
+  "plunge0": 80,
+  "plunge1": 81,
+  "plunge2": 82,
+  "plunge3": 83,
+  "plunge4": 84,
+  "splat": 85,
+  "double": 86,
+  "break1": 87,
+  "break2": 88,
+  "break3": 89,
+  "break4": 90
 }

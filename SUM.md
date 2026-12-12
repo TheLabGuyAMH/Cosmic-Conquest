@@ -2,6 +2,15 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Air Mail
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Pair the five street enemies with five flyers. A double comes from shooting a flyer while a runner is under it. A falling flyer can knock down one runner. A crash into the hunter cannot do so. No added score category. Use 160 new drawings for the ten characters. Keep the ten arrangements from the original music and leave more room for them between impacts. Give every character a separate wordless voice, each flyer a descending cue and each street its own knockout sound.
+- In isolated Chrome I used keyboard inputs on both Mars streets on Normal, pausing between moves. I got a double in the greenhouse, cleared 19 enemies and lost a heart on each street. Scripted controls played the duel, winning the run at 13,025. The first fully scripted win was 16,975. In a narrow Neptune simulation, four of eight fallen flyers left the screen. Limited the sideways speed to leave the landing in view. Ten follow-up simulations across the five worlds and both layouts showed no such departures. The separate final scripted Mars run cleared 21, took one hit and won at 16,971, confirmed against the local run record. Captured 5,910 frames in 98.48 seconds.
+- Type check, build and all 176 tests passed, including 20 scripted wins covering both layouts and both difficulties. Checked game renderings on five worlds and Neptune touch jump, dash, pause, resume and exit at 393 × 852. The first tap was too early to show a jump. Holding after the intro showed the hunter airborne and dashing. No physical phone or controller test.
+- Private folder dated 2026-12-12. Flier-Pilot shows my chase inputs with pauses removed and the scripted duel before the edge adjustment. Flier-Knockout shows the later scripted run. Flier-Motion compares the older Mars release with play on the new streets. Its final two excerpts compare separate runs at the same passage of the Showdown theme. Flier-Story pairs two earlier illustrated opening pages with the latest Mars recording through Quill’s line. Flier-Cast shows the game across the five routes. Flier-Comparison plays Flier-Reel beside the separate Studio MDHR trailer reference. Tested playback, half speed, pause, seek, phone layout and ending. The Cuphead benchmark remains open.
+
 ## 2026-12-12 · The turnaround
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

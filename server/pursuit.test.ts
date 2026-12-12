@@ -22,7 +22,7 @@ test("each live case supplies both locations, its first villain, an isolated str
     assert.equal(routeFor(b.id).frame, n);
     assert.equal(b.locations!.length, 2);
     const assets = [boss.scene, ...b.locations!.map(l => l.image)].map(src => "client/public/" + src);
-    assets.push("client/public/game/serial/panorama-"+n+".webp", "client/public/game/serial/ferries.webp");
+    assets.push("client/public/game/serial/troupe-"+n+".webp", "client/public/game/serial/panorama-"+n+".webp", "client/public/game/serial/ferries.webp");
     assets.push("art/boss/"+b.id+"/crossing.webp", "art/boss/"+b.id+"/acting.webp", "art/boss/"+b.id+"/stance.webp", "art/boss/"+b.id+"/gesture.webp", "art/boss/"+b.id+"/release.webp", "art/boss/"+b.id+"/story.webp", "art/boss/"+b.id+"/duel.webp", "art/boss/"+b.id+"/rig.webp", "art/boss/"+b.id+"/pilot.webp", "art/boss/"+b.id+"/stunt.webp", ...["call", "wrap"].map(line => "audio/voice/arcade/"+b.id+"/"+line+".mp3"));
     for (const file of assets) assert.ok(readFileSync(file).length > 1024, file);
   }
@@ -40,7 +40,7 @@ test("pursuit precedes damage, changes set and leads to a different signature mo
       step(sim, buttons);
       assert.equal(sim.bossHp, hp);
       if (sim.runners.length) sets.add(sim.act);
-      if (sim.events.includes("pop")) count++;
+      count += sim.events.filter(e=>e==="pop" || e==="plunge").length;
     }
     assert.deepEqual([...sets], [0,1]);
     assert.ok(count > 0 && count <= routeCount(id));

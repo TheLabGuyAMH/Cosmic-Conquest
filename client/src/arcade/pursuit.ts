@@ -1,3 +1,4 @@
+import { knockOut, advanceTumbles } from "./tumble";
 import { crewMotion } from "./crew";
 import { layStreet } from "./course";
 import { REEL_MS, ARCADE_HERO, routeFor } from "@shared/arcade";
@@ -12,6 +13,7 @@ export interface Runner {
   fired: boolean;
   castMs: number;
   flash: number;
+  recoil?: number;
   px: number; py: number;
 }
 
@@ -70,43 +72,53 @@ export function advanceRoute(sim: Sim, dt: number) {
     const t = r.age / 1000;
     const motion = crewMotion(route.frame,r.age,r.high);
     r.x -= pace * dt * motion.pace;
+    if (r.recoil) {
+      r.x+=r.recoil*dt/1000;
+      r.recoil*=Math.exp(-dt/67);
+      if (r.recoil<1) r.recoil=0;
+    }
     // Heavy runners already have a throw cue in this beat.
     if (r.age-dt < 940 && r.age >= 940 && !r.castMs) sim.events.push("arrive");
     // In the second set, high runners dive through the low lane, then
     // climb away. The first set teaches the high silhouettes in safety.
     const dive = sim.act === 1 && sim.mode === "normal" && r.high
       ? Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 1.1) / 1.32)))) ** 2 : 0;
-    // Enter on a descending arc. Otherwise automatic fire erases low enemies
-    // at the right edge before their first stride is visible.
-    const descent = Math.min(1, t / .94);
-    r.y = ground - 25 - motion.lift * (1 - dive) - 112 * (1 - descent**2 * (3 - 2 * descent));
+    // Flyers cruise in. The runners drop to the street, then have
+    // a short settling bounce. Both the shots and the shadows track it.
+    const fall = Math.min(1,t/.94);
+    const bounce = Math.min(1,Math.max(0,(t-.94)/.19));
+    const lift = r.high ? motion.lift*(1-dive)+5*dive
+      : motion.lift+112*(1-fall*fall)+26*bounce*(1-bounce);
+    r.y = ground-25-lift;
     if (t < .02) r.py = r.y;
     if (!r.fired && t >= 0.82) {
       r.fired = true;
       r.castMs = 155;
-      const angle = Math.atan2(sim.hero.y + ARCADE_HERO.height/2 - r.y, sim.hero.x + 11 - r.x);
+      const x = r.x - (width>400 ? 22 : 17), y=r.y-5;
+      const angle = Math.atan2(sim.hero.y + ARCADE_HERO.height/2 - y, sim.hero.x + 11 - x);
       const v = sim.mode === "easy" ? 115 : 154;
-      sim.projectiles.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: v * Math.cos(angle), vy: v * Math.sin(angle), pink: true, r: 7 });
+      sim.projectiles.push({ x, y, px:x, py:y, vx: v * Math.cos(angle), vy: v * Math.sin(angle), pink: true, r: 7 });
       // On Normal a second shot travels above the marked parry. A player
       // can stay low, dash through, or bounce off the pink star.
       if (sim.mode === "normal") {
-        const high = Math.atan2(ground - 131 - r.y, Math.min(-90, sim.hero.x - r.x));
-        sim.projectiles.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: v * .84 * Math.cos(high), vy: v * .84 * Math.sin(high), pink: false, r: 7 });
+        const high = Math.atan2(ground - 131 - y, Math.min(-90, sim.hero.x - x));
+        sim.projectiles.push({ x, y, px:x, py:y, vx: v * .84 * Math.cos(high), vy: v * .84 * Math.sin(high), pink: false, r: 7 });
       }
       sim.events.push("throw");
     }
   }
-  sim.runners = sim.runners.filter(r => r.x > -25);
+  advanceTumbles(sim,dt);
+  sim.runners = sim.runners.filter(r => r.hp>0 && r.x > -25);
 }
 
 export function shootCrew(sim: Sim, x: number, y: number) {
-  const r = sim.runners.find(r => r.hp > 0 && Math.abs(r.x - x) < 21 && Math.abs(r.y - y) < 21);
+  const r = sim.runners.find(r => r.hp > 0 && Math.abs(r.x - x) < 21 && Math.abs(r.y - y - (r.high ? 7 : 0)) < (r.high ? 17 : 21));
   if (!r) return false;
   r.flash = 90;
-  if (--r.hp <= 0) {
-    sim.stats.cleared++;
-    sim.bursts.push({ x: r.x, y: r.y, ms: 440 });
-    sim.events.push("pop");
-  } else sim.events.push("hit");
+  if (--r.hp <= 0) knockOut(sim,r,true);
+  else {
+    r.recoil = r.high ? 144 : 98;
+    sim.events.push("hit");
+  }
   return true;
 }

@@ -304,11 +304,12 @@ export function useMusic(track: Track | null) {
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
   // Keep the repeated high calls below the band, especially in long duels.
+  plunge:.12, double:.19, splat:.081,
   reverse:.246, skid:.152, flop:.205, vault:.149, stomp:.22,
-  brace: .142, ferry: .218, step: .087, plant: .092, roll: .176, lock: .146, counter: .191, arrive: .096, swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
-  shot: .030, hit: .043, jump: .15, land: .11, dash: .16, pop: .17,
+  brace: .102, ferry: .218, step: .087, plant: .092, roll: .176, lock: .146, counter: .191, arrive: .096, swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
+  shot: .024, hit: .038, jump: .123, land: .102, dash: .144, pop: .134,
   hurt: .32, parry: .162, special: .147, phase: .30, scene: .15,
-  duel: .28, won: .32, lost: .32, throw: .13, machine: .29, accent: .235,
+  duel: .28, won: .32, lost: .32, throw: .103, machine: .21, accent: .235,
 };
 let bank: AudioBuffer | null = null;
 let loading: Promise<void> | null = null;
@@ -333,7 +334,9 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0, intensity = 1) {
     void loadFoley();
     return;
   }
-  const name = kind === "throw" ? "toss"+world
+  const name = kind==="pop" && world>0 ? "break"+world
+    : kind==="plunge" ? "plunge"+world
+    : kind === "throw" ? "toss"+world
     : kind === "stomp" || kind === "brace" || kind === "step" || kind === "roll" || kind === "arrive" || kind === "machine" || kind === "accent" || kind === "windup" || kind === "finale" ? kind+world : kind;
   const start = slots[name as keyof typeof slots];
   if (start === undefined) return;
@@ -354,7 +357,7 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0, intensity = 1) {
   source.start(ac.currentTime, start, .98);
 }
 
-// Five original wordless cartoon voices. A pitched pulse goes through three
+// Ten original wordless cartoon voices. A pitched pulse goes through three
 // resonances (formants) which move together from one vowel to the next.
 // These cries belong to the crew. The speaking roles use the case cast.
 const CHATTER = [
@@ -364,15 +367,20 @@ const CHATTER = [
   [390, 610, 442, [410, 2160, 3050], [490, 1180, 2380]], // bell trill
   [205, 380, 282, [420, 970, 2600], [310, 2440, 3010]],  // clock chirp
   [138, 210, 104, [300, 780, 1970], [730, 1300, 2080]],  // puffer gulp
+  [341, 530, 269, [520,1630,2380], [680,940,1900]], // sundae
+  [188, 255, 113, [480,980,1830], [360,1550,2220]], // propeller
+  [310, 503, 379, [440,1270,2610], [320,2090,2850]], // porter
+  [460, 600, 324, [590,1400,2210], [480,1980,3150]], // cuckoo
+  [117, 187, 88, [305,830,1740], [517,1180,2530]], // ray
 ] as const;
 
-export function playCrewVoice(world: number, startled: boolean) {
+export function playCrewVoice(world: number, startled: boolean, flying = false) {
   if (!enabled || document.hidden) return;
   const ac = audioContext();
   if (!ac) return;
-  const [start, peak, end, from, to] = CHATTER[world];
+  const [start, peak, end, from, to] = CHATTER[world + (flying ? 5 : 0)];
   const now = ac.currentTime;
-  const length = startled ? .25 : .37;
+  const length = flying ? .208 : startled ? .25 : .37;
   const throat = ac.createOscillator();
   throat.type = "sawtooth";
   throat.frequency.setValueAtTime(startled ? peak : start, now);

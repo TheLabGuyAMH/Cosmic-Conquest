@@ -265,7 +265,7 @@ function FightCard({
           <p className="marker-text">Episode {route.frame + 1} of {bosses.length}</p>
           <h2 className="pulp-title">{route.title}</h2>
           {current.unlocked ? <>
-            <p>Get past the {route.crew} to face <strong>{current.name}</strong>.</p>
+            <p>Get past the {route.crew} and {route.flyers} to face <strong>{current.name}</strong>.</p>
             <p className="route-best">{current.best !== undefined ? "Best score · "+current.best.toLocaleString() : "Two stops & a showdown"}</p>
             <ModeSwitch mode={mode} onMode={onMode} />
             <div className="arcade-row">
@@ -358,7 +358,7 @@ function Intro({
           <dt>{touch ? "Jump" : "Z"}</dt>
           <dd>Hold to reach a lift. Jump off a speeding car for extra distance. Tap again on a pink star to parry. Parry a charging rival to send them flying back.</dd>
           <dt>{touch ? "Dash" : "X"}</dt>
-          <dd>Dash through danger, even in midair.</dd>
+          <dd>Dash through danger. Shoot a flyer down onto a runner for a double.</dd>
           <dt>{touch ? "Card" : "V"}</dt>
           <dd>Land a card during a warning to stop the attack.</dd>
           {!touch && <><dt>C / P</dt><dd>C toggles automatic fire. P pauses.</dd></>}
@@ -655,7 +655,7 @@ function Result({
         <p className="fight-card-note marker-text">Totting up the score…</p>
       )}
       <ul className="arcade-stats">
-        <li>{routeFor(boss.bounty).crew} cleared · {report.cleared}</li>
+        <li>Crew cleared · {report.cleared}</li>
         <li>Hits taken: {report.hitsTaken}</li>
         <li>Parries: {report.parries}</li>
         <li>Cards thrown: {report.specials}</li>

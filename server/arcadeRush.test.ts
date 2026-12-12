@@ -110,17 +110,17 @@ test("the key accelerates steadily and the clock lands, loads and tucks at its a
   assert.equal(crewMotion(1,1000,false).pace,1);
   assert.equal(crewMotion(1,1200,false).pace,1.38);
   assert.equal(crewMotion(3,940,false).lift,0);
-  assert.equal(crewMotion(3,1010,false).frame,0);
+  assert.equal(crewMotion(3,1010,false).frame,3);
   assert.equal(crewMotion(3,1390,false).lift,47);
-  assert.equal(crewMotion(3,1390,false).frame,2);
+  assert.equal(crewMotion(3,1390,false).frame,5);
   for (let world=0;world<5;world++) {
     const frames=new Set<number>();
     for(let n=0;n<160;n++) {
       const m=crewMotion(world,n*tick,false);
-      assert.ok(m.frame>=0 && m.frame<5 && m.lift>=0 && m.pace>0);
+      assert.ok(m.frame>=0 && m.frame<8 && m.lift>=0 && m.pace>0);
       frames.add(m.frame);
     }
-    assert.equal(frames.size,world===2 ? 4 : 5);
+    assert.equal(frames.size,8);
   }
 });
 

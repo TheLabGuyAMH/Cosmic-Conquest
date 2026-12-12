@@ -9,7 +9,8 @@ import { signature, curtain } from "./rivals";
 import { axle, cockpit as cockpitMount, driverPose } from "./cockpit";
 import { hunterFrame, finishMotion } from "./hunter";
 import Phaser from "phaser";
-import { crewMotion } from "./crew";
+import { tumblePose } from "./tumble";
+import { crewMotion, crewPose } from "./crew";
 import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 import { bountyById } from "@shared/game";
 import { API_BASE } from "@/lib/queryClient";
@@ -83,6 +84,9 @@ export class FightScene extends Phaser.Scene {
   private overMs = 0;
   private reported = false;
   private lastHitBlip = 0;
+  // State belongs to one bout. Leave the first attack at full volume,
+  // then let the band's rhythm come through a repeated burst.
+  private readonly lastSound = new Map<string, number>();
   private lastCry = 0;
   private lastMeter = -1;
   private lastCue: string | null = null;
@@ -96,9 +100,10 @@ export class FightScene extends Phaser.Scene {
     const { boss } = this.opts;
     this.load.on("loaderror", () => { this.broken = true; });
     const world = routeFor(boss.bounty).frame;
+    this.load.spritesheet("troupe", "./game/serial/troupe-"+world+".webp", {frameWidth:192,frameHeight:192});
     this.load.image("panorama", "./game/serial/panorama-" + world + ".webp");
     this.load.spritesheet("ferries", "./game/serial/ferries.webp", { frameWidth: 360, frameHeight: 120 });
-    for (const [name, frameWidth] of [["pivot",256], ["hazards",144], ["rush", 256], ["cavalcade", 192], ["tumble", 256], ["guard", 256], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96], ["reversal", 192]] as const) {
+    for (const [name, frameWidth] of [["pivot",256], ["hazards",144], ["rush", 256], ["tumble", 256], ["guard", 256], ["promenade", 240], ["flight", 192], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96], ["reversal", 192]] as const) {
       // New URLs keep old full-body sheets out of the jointed rig.
       const sheet = name === "tumble" ? "acrobat" : name === "guard" ? "gloves" : name;
       const src = "./game/serial/" + sheet + ".webp";
@@ -266,12 +271,21 @@ export class FightScene extends Phaser.Scene {
     for (const e of sim.events) {
       if (e === "duel" || e === "scene") this.opts.onAct(sim.act);
       if (sim.act < 2 && sim.t - this.lastCry > 1150 &&
-          (e === "throw" || (e === "pop" && sim.stats.cleared % 3 === 1))) {
-        playCrewVoice(routeFor(sim.boss.bounty).frame, e === "pop");
+          (e === "throw" || e === "plunge" || (e === "pop" && sim.stats.cleared % 3 === 1))) {
+        const flying = e==="plunge" || (e==="throw" && sim.runners.some(r=>r.high && r.castMs===155));
+        playCrewVoice(routeFor(sim.boss.bounty).frame, e !== "throw", flying);
         this.lastCry = sim.t;
       }
+      if (e === "double") {
+        this.shake(76,1.8);
+        this.popText.setText("Double!");
+        this.popMs = 650;
+        playBlip("double");
+        continue;
+      }
+      if (e==="pop" && sim.events.includes("double")) continue;
       if (e === "hit") {
-        if (!sim.events.includes("brace") && sim.t - this.lastHitBlip > 190) {
+        if (!sim.events.includes("brace") && sim.t - this.lastHitBlip > 240) {
           this.lastHitBlip = sim.t;
           playBlip("hit");
         }
@@ -300,7 +314,15 @@ export class FightScene extends Phaser.Scene {
         if (e === "stomp") this.shake(88,world === 4 ? 1.2 : 2.2);
         if (e === "accent" && world === 1 && sim.phase === 1) this.shake(98,2);
         const roll = e === "throw" && sim.act === 2 && sim.projectiles.at(-1)?.motion === "wave";
-        playBlip(roll ? "roll" : e,world);
+        const kind = roll ? "roll" : e;
+        let level = 1;
+        if (kind==="shot" || kind==="throw" || kind==="brace" || kind==="machine" ||
+            kind==="step" || kind==="roll" || kind==="splat" || kind==="pop") {
+          const gap = sim.t - (this.lastSound.get(kind) ?? -Infinity);
+          this.lastSound.set(kind,sim.t);
+          if (gap<540) level = Math.max(.32,gap/540);
+        }
+        playBlip(kind,world,level);
       }
     }
     if (sim.meter !== this.lastMeter) {
@@ -325,7 +347,7 @@ export class FightScene extends Phaser.Scene {
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false, turn = 0) {
     const hunter = key === "flight";
-    const crew = key === "follies" || key === "cavalcade";
+    const crew = key === "troupe";
     const edge = hunter ? 1.25 : crew ? 1.6 : 1.15;
     if (hunter || crew) {
       for (const [dx,dy] of [[-3,1],[3,1],[0,4],[0,-3],[-2,-2],[2,-2],[-2,3],[2,3]]) {
@@ -450,7 +472,7 @@ export class FightScene extends Phaser.Scene {
       this.cel("decks",route.frame,x,a.ground-1,240).setOrigin(0).setDisplaySize(240,a.height - a.ground - 35);
     }
     this.title.setText(duel ? sim.boss.name + "   /   " + sim.phase + " of 3" : (sim.act+1) + "   /   " + location.name);
-    this.tally.setText(duel ? "Cards" : route.crew + "  × " + sim.stats.cleared);
+    this.tally.setText(duel ? "Cards" : "Crew  × " + sim.stats.cleared);
     for (const hazard of sim.hurdles) {
       const x = hazard.x + (1-alpha) * streetSpeed(a.width) * ARCADE_STEP_MS/1000;
       const y = a.ground - hazard.h;
@@ -628,37 +650,50 @@ export class FightScene extends Phaser.Scene {
         this.cel("stunts",effect,x,y-14-13*u,38+57*u).setAlpha(1-u*u);
       }
     } else {
+      const wide = a.width>400;
       for (const r of sim.runners) {
-        // A soft contact shadow separates the high lane from the low one.
         const height = a.ground - r.y - 25;
-        g.fillStyle(INK,.41 * Math.max(0,1-height/150)).fillEllipse(lerp(r.px,r.x),a.ground-1,46,6);
-        const pose = r.flash ? 2 : r.castMs ? 1 : !r.fired && r.age > 540 ? 0 : -1;
-        const size = a.width > 400 ? 82 : 71;
-        const dx = r.flash > 0 ? 6*r.flash/90 : r.castMs > 0 ? -5*r.castMs/155 : 0;
+        const x = lerp(r.px,r.x), y = lerp(r.py,r.y)-7;
         const move = crewMotion(route.frame,r.age-(1-alpha)*ARCADE_STEP_MS,r.high);
-        const cx = lerp(r.px,r.x)+dx;
-        const sole = lerp(r.py,r.y)+25;
-        const body = a.width > 400 ? 74 : 65;
-        const sprite = pose >= 0
-          ? this.actor("follies",route.frame*4+pose,cx,sole-size*.46,size)
-          : this.actor("cavalcade",route.frame*5+move.frame,
-              cx+body*.48*Math.sin(move.angle),sole-body*.48*Math.cos(move.angle),body,false,move.angle);
-        if (r.flash > 0) sprite.setTint(0xe86429).setTintMode(Phaser.TintModes.SCREEN);
-        if (!r.fired) this.cel("effects",9,r.x-10,r.y-27,18);
+        const pose = crewPose(r,move.frame);
+        const feet = !r.high && (route.frame===0 || route.frame===1 || route.frame===3) && !r.flash;
+        const size = (wide ? 76 : 66) + (r.high ? 7 : 0);
+        const pitch = r.high ? Math.atan2(r.py-r.y, Math.max(4,r.px-r.x))*.46 : 0;
+        const tilt = r.flash ? .17*r.flash/90 : move.angle+pitch;
+        const shadow = Math.max(.28,1-height/196);
+        g.fillStyle(INK,.40*shadow).fillEllipse(x,a.ground-1,48*shadow,5);
+        const body = this.actor("troupe",pose,x,feet ? y+32-size*89/192 : y,size,false,tilt);
+        if (r.flash>0) {
+          body.setTint(0xe86429).setTintMode(Phaser.TintModes.SCREEN);
+          this.cel("effects",7,x-18,y,12+22*r.flash/90).setAlpha(r.flash/90);
+        }
+        if (!r.fired) {
+          const growth = Math.min(1,r.age/790);
+          this.cel("effects",9,x-24,y-14,13+14*growth*growth);
+        }
       }
       for (const b of sim.bursts) {
-        const age = 1 - b.ms / 440;
-        if (age < .77) {
-          this.cel("follies",route.frame*4+3,b.x+43*age,b.y-140*age+190*age*age,67)
-            .setRotation(age*4).setAlpha(Math.min(1, (.77-age)*4));
+        const {x,y,landed,turn,frame} = tumblePose(b,(1-alpha)*ARCADE_STEP_MS);
+        const size = wide ? 74 : 64;
+        if (landed<0) {
+          this.actor("troupe",frame,x,y,size,false,turn);
+          if (b.high && !b.spent) {
+            // A falling flyer remains useful until its first collision.
+            for (let n=1;n<=3;n++) {
+              const trail = tumblePose(b,n*33);
+              this.cel("effects",5,trail.x-11,trail.y+5*n,13-2*n).setAlpha(1-n/4);
+            }
+          }
+        } else {
+          const u=landed/212;
+          this.cel("troupe",frame,x,a.ground-size*89/192,size).setAlpha(Math.min(1,2.4*(1-u)));
+          for (const sign of [-1,1]) {
+            this.cel("stunts",6,x+sign*(22+29*u),a.ground-8-10*u,23+28*u)
+              .setFlipX(sign===1).setAlpha((1-u)*.86);
+          }
         }
-        this.cel("effects", b.ms > 340 ? 7 : 8, b.x, b.y - 18*age, 34 + 39*age).setAlpha(Math.min(1,b.ms/140));
-        for (let n=0; n<5; n++) {
-          const angle = 1.257*n + b.y;
-          const distance = 16 + 36*age;
-          this.cel("effects",5,b.x+distance*Math.cos(angle),b.y+distance*Math.sin(angle)-16*age,15-11*age)
-            .setRotation(angle+age*2).setAlpha(1-age);
-        }
+        const u=b.age/215;
+        if (u<1) this.cel("effects",u<.4?7:8,b.x,b.y,39+30*u).setAlpha(1-u*u);
       }
     }
 
@@ -695,7 +730,7 @@ export class FightScene extends Phaser.Scene {
         const cx = warning ? a.width - 22 : x;
         if (!warning) {
           const move = crewMotion(route.frame,p.age!,false);
-          this.actor("cavalcade",route.frame*5+move.frame,cx,y,61,false,move.angle);
+          this.actor("troupe",move.frame,cx,y,64,false,move.angle);
           g.fillStyle(INK,.42).fillEllipse(cx,a.ground-2,32,5);
         }
         // The pink halo identifies the body you can return. While the
@@ -780,7 +815,7 @@ export class FightScene extends Phaser.Scene {
       const x = lerp(p.px,p.x), y = lerp(p.py,p.y);
       const angle = p.elapsed/51;
       this.cel("stunts",8,x-36,y,54);
-      this.cel("follies",route.frame*4+3,x,y,68).setRotation(angle);
+      this.cel("troupe",p.elapsed<85?12:p.elapsed<195?13:14,x,y,68).setRotation(p.elapsed<195?0:angle-3.83);
       for (let i=0; i<3; i++) {
         const theta = angle + i*2.094;
         this.cel("effects",9,x+35*Math.cos(theta),y+35*Math.sin(theta),15);

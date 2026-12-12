@@ -101,6 +101,12 @@ def foley():
     def chime(notes):
         return sum(bell(hz,.22,i*.106) for i,hz in enumerate(notes))
 
+    def reed(start, end, duration, shift=0):
+        u = np.clip((t-shift)/duration,0,1)
+        phase = TAU*duration*(start*u + (end-start)*u*u/2)
+        return (np.sin(phase)+.28*np.sin(2*phase+.45)
+                +.09*np.sin(3*phase)) * np.sin(np.pi*u)**.64
+
     bank = {
         # A short cork and air release leaves space for the band between shots.
         "shot": .42*wood(360)+strike(186,.021,0,870)+brush(1140,6300,.019),
@@ -108,7 +114,7 @@ def foley():
         "jump": wood(185)+brush(450,5200,.09,.016,.031)+.48*strike(840,.087,.009,-665),
         "land": wood(149)+.66*wood(243,.038)+brush(170,1900,.056),
         "dash": brush(180,1970,.098,0,.044)+brush(1240,8000,.055,.048,.031)+.4*strike(73,.078,.01,350),
-        "pop": strike(100,.093,0,480)+wood(258,.024)+brush(180,5750,.094)+.6*wood(559,.112),
+        "pop": wood(451)+.64*wood(174,.069)+.49*bell(1764,.065,.037)+.73*brush(650,7500,.078,.02,.016),
         "hurt": brush(110,4950,.14)+strike(60,.15,0,280)+.62*bell(192,.16,.018),
         "parry": chime([1046.5,1568])+brush(2800,9600,.12),
         "special": brush(80,2300,.12)+.4*brush(1200,8900,.105,.03)+.8*bell(523,.21,.055)+.54*bell(784,.26,.089),
@@ -268,6 +274,33 @@ def foley():
         "reverse": (strike(81,.074,.005,271)+.94*wood(178)+brush(540,7800,.049,.008)
                     +.64*strike(288,.086,.042,804)+.38*bell(784,.19,.087)
                     +.38*bell(1175,.16,.158)+.37*brush(210,2860,.105,.055,.032)),
+        # Each flyer falls with its own short pitch contour. The actual
+        # contact uses a separate slot, since the distance to fall varies.
+        "plunge0": (reed(944,278,.23)+.41*strike(392,.04,0,220)
+                    +.29*brush(1900,5400,.067,.045,.02)),
+        "plunge1": (sum(.44*wood(316-i*12,i*.022+i*i*.002) for i in range(7))
+                    +.58*reed(581,136,.23)+.72*brush(210,2650,.10)),
+        "plunge2": (bell(1400,.065)+.5*bell(981,.06,.047)+.52*reed(786,318,.20)
+                    +.46*brush(1400,6900,.068,.068,.027)),
+        "plunge3": (wood(371)+.75*reed(1174,831,.091)+.69*reed(930,359,.12,.10)
+                    +.65*wood(276,.192)),
+        "plunge4": (sum(strike(740-i*68,.026,i*.042,-490) for i in range(5))
+                    +.85*brush(100,2100,.094)+.54*reed(414,142,.21)),
+        "splat": (.84*strike(73,.037,0,100)+wood(167,.01)+brush(570,5500,.046)
+                  +.48*brush(1140,4300,.044,.042,.023)),
+        "double": (wood(194)+.82*wood(323,.063)+.84*bell(659,.136,.018)
+                   +.79*bell(988,.158,.098)+.6*bell(1319,.21,.168)),
+        # The first street uses pop. Avoid replaying the same
+        # broadband crack whenever two consecutive runners are hit.
+        "break1": (brush(550,9500,.061)+.91*wood(186,.012)
+                   +sum(.59*brush(860,5600,.024,i,.004) for i in (.042,.066,.13))
+                   +.58*strike(366,.048,.073,-228)),
+        "break2": (.64*wood(151)+bell(1046,.079,.025)+.52*bell(1319,.095,.073)
+                   +.64*brush(670,5900,.055)),
+        "break3": (sum(wood(f,a)*v for f,a,v in [(441,0,1),(271,.033,.73),
+                   (642,.08,.61),(455,.114,.4)])+.39*bell(1220,.078,.038)),
+        "break4": (wood(132)+.79*strike(465,.054,.014,-348)+.74*strike(296,.062,.084,-177)
+                   +.84*brush(170,2800,.081,.005,.012)),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0

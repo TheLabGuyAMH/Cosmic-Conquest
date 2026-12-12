@@ -9,19 +9,19 @@ export const ARCADE_MODES: readonly ArcadeMode[] = ["normal", "easy"];
 // Route times exclude the short illustrated interludes. One pass through both
 // locations precedes the duel. Route hits never count as damage to the boss.
 export const ROUTES = {
-  "heart-of-luna": { title: "Midnight Malt", crew: "Skate Shakes", frame: 0, ms: 10000,
+  "heart-of-luna": { title: "Midnight Malt", crew: "Skate Shakes", flyers: "Banana Splits", frame: 0, ms: 10000,
     beats: ["The Expo gates flew open. Out rolled the first wave of runaway malts.", "The trail of spilled malt led straight to the diner. The grill was still hot."],
     waves: ["g gg gG hg gg", "gg H ggh ggGg"] },
-  "red-sands": { title: "Return to Sender", crew: "Parcel Punks", frame: 1, ms: 11000,
+  "red-sands": { title: "Return to Sender", crew: "Parcel Punks", flyers: "Air Mail", frame: 1, ms: 11000,
     beats: ["The first parcel arrived in Ares Valley on foot. Then came the rest.", "The hunter held one box to his ear. Every parcel on the platform ticked in time."],
     waves: ["g gH ggg gghg", "gg gG hhgg Ggh"] },
-  "venus-fog": { title: "Room Disservice", crew: "Hell's Bells", frame: 2, ms: 11500,
+  "venus-fog": { title: "Room Disservice", crew: "Hell's Bells", flyers: "Porters", frame: 2, ms: 11500,
     beats: ["The lounge was empty when the bell rang. Who’d called for service?", "A single orchid opened. Out flew the entire bell staff."],
     waves: ["h ghg hG hghg", "hhg gH ghg Hgh"] },
-  "saturn-orrery": { title: "The 12:01 to Titan", crew: "Tick Hoppers", frame: 3, ms: 12000,
+  "saturn-orrery": { title: "The 12:01 to Titan", crew: "Tick Hoppers", flyers: "Cuckoos", frame: 3, ms: 12000,
     beats: ["At one minute past midnight, the clock grew legs and made a break for it.", "The hunter followed the ticking to the dining car. So much for the good china."],
     waves: ["gH hgg Ggg hgg", "hgg Hggg hG ghg"] },
-  "neptune-deep": { title: "Deep Trouble", crew: "Puff Patrol", frame: 4, ms: 13000,
+  "neptune-deep": { title: "Deep Trouble", crew: "Puff Patrol", flyers: "Ray Riders", frame: 4, ms: 13000,
     beats: ["The dockmaster promised a quiet launch. Then the water sprouted fins.", "One little tap on the promenade glass, and the ocean began to drip in."],
     waves: ["hgg Gh ghH hggg", "hGg hhG ggg Hghg"] },
 } as const;

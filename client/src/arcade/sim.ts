@@ -9,6 +9,7 @@ import { moveRival } from "./rivals";
 import { hunterFrame } from "./hunter";
 import { releaseMachine, advanceMachine, obstacleWidth } from "./machinery";
 import { RECOIL_MS, beforeMove, launchVelocity, moveHunter, type Lift } from "./movement";
+import { knockOut, type Tumble } from "./tumble";
 import { advanceRoute, shootCrew, type Runner } from "./pursuit";
 import { routeFor, REEL_MS, ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type ArcadeAttack, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 
@@ -74,7 +75,7 @@ export interface Sim {
   crossing?: Crossing;
   ledges: Lift[];
   hurdles: Hurdle[];
-  bursts: { x: number; y: number; ms: number }[];
+  bursts: Tumble[];
   stance?: Stance;
   boardingMs: number;
   suspension: { y: number; v: number };
@@ -121,7 +122,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -322,7 +323,6 @@ export function step(sim: Sim, input: ArcadeInput): void {
   const h = sim.hero;
   sim.throwMs = Math.max(0, sim.throwMs - dt);
   sim.staggerMs = Math.max(0, sim.staggerMs - dt);
-  sim.bursts = sim.bursts.filter(b => (b.ms -= dt) > 0);
   const ride = beforeMove(sim);
   const chase = sim.act < 2;
   if (chase) {
@@ -517,9 +517,12 @@ export function step(sim: Sim, input: ArcadeInput): void {
   const untouchable = h.hurtMs > 0 || h.dashMs > 0;
   if (!untouchable) {
     const hit = sim.projectiles.find(p => (p.age ?? 0) >= 0 && overlapsHero(sim, p));
-    const contact = sim.runners.find(r => Math.abs(h.x + 11 - r.x) < 21 && Math.abs(h.y + (ARCADE_HERO.height-h.clearance)/2 - r.y) < 37-h.clearance/2);
+    const contact = sim.runners.find(r => Math.abs(h.x + 11 - r.x) < 21 && Math.abs(h.y + (ARCADE_HERO.height-h.clearance)/2 - r.y + (r.high ? 7 : 0)) < (r.high ? 33 : 37)-h.clearance/2);
     if (contact || hit || struckByRival(sim) || (chase && onStripe(sim))) {
-      if (contact) sim.runners.splice(sim.runners.indexOf(contact), 1);
+      if (contact) {
+        knockOut(sim,contact,false);
+        sim.runners.splice(sim.runners.indexOf(contact), 1);
+      }
       if (hit && hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
       h.guardMs = h.parryMs = h.duckMs = h.previousDuck = h.withdrawMs = 0;
       h.contact = undefined;

@@ -258,6 +258,14 @@ In the last round on Normal a second counter in a row triggers a blue â€œDodge!â
 warning on the next attack. Cards still deal their full damage. Once that attack
 launches the next warning is open to a counter again. Easy always allows a counter.
 Each episode has its own first attack and cast of repeat enemies.
+The numbered `troupe-*.webp` sheets contain 16 poses for a runner and
+16 for a flyer. Each character has eight movement drawings, four attack
+drawings and four for impact and landing. The first two rows belong to the
+runner and the last two to the flyer. The chase loads just the local pair.
+Shoot a flyer over a runner to get a double. While descending it can clear
+one runner. A collision with the hunter cannot earn a double. Tumbles inherit
+sideways momentum and land with the hunter's gravity. The arc ends near
+the edge of the screen even on a phone. Only enemies actually cleared count.
 In round one the rival braces, then slides or dives across the stage. Luna, Mars
 and Saturn slide first. Venus and Neptune dive first. Jump the low pass or duck
 the high one. Alternatively, tap Jump a second time in the air as the pink
@@ -318,11 +326,11 @@ or parry accounts for the room left below the score bar.
 
 | World | Episode | Crew | First attack | Machine attack | Last attack |
 | --- | --- | --- | --- | --- | --- |
-| Luna | Midnight Malt | Skate Shakes | Bouncing cherries | Rebounding grill wheels | Grills light across the floor |
-| Mars | Return to Sender | Parcel Punks | Stamps over the last position | A falling wall of parcels with an open bay | Mail carts charge from both sides |
-| Venus | Room Disservice | Hell's Bells | A gust across the floor | A bell that returns through the high lane | A spotlight tracks the hunter, then a bell drops and bounces |
-| Saturn | The 12:01 to Titan | Tick Hoppers | Orbiting gears | Two cogs turning on one arm | Three gears stop and reverse |
-| Neptune | Deep Trouble | Puff Patrol | Rising bubbles | A column of water under the hunter | Rising water covers the deck |
+| Luna | Midnight Malt | Skate Shakes and Banana Splits | Bouncing cherries | Rebounding grill wheels | Grills light across the floor |
+| Mars | Return to Sender | Parcel Punks and Air Mail | Stamps over the last position | A falling wall of parcels with an open bay | Mail carts charge from both sides |
+| Venus | Room Disservice | Hell's Bells and Porters | A gust across the floor | A bell that returns through the high lane | A spotlight tracks the hunter, then a bell drops and bounces |
+| Saturn | The 12:01 to Titan | Tick Hoppers and Cuckoos | Orbiting gears | Two cogs turning on one arm | Three gears stop and reverse |
+| Neptune | Deep Trouble | Puff Patrol and Ray Riders | Rising bubbles | A column of water under the hunter | Rising water covers the deck |
 
 The first visit to a mode each session plays its skippable story. The Arcade preview works
 before the first case closes. Intermissions hold a still from the next set with a caption.
@@ -396,7 +404,10 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 80 effects. The last nine cover braking, a dive landing,
+That script also makes 91 effects. The runners have five different impacts.
+Each flyer has its own descending sound. The landing and double chime are
+separate, so the landing can wait for the drop. The first hit in a flurry
+is louder than the rest. The duel effects include braking, a dive landing,
 takeoff, five rival landings and a reversal. Earlier effects include five short
 reactions to a hit, the car bell and rush of air. Each rival has a distinct step on
 landing after a stride of more than 19 full-size drawing units. A short heel scuff marks the weight shift
@@ -404,7 +415,7 @@ before a pitch or a floor sweep. The five low obstacles sound like a flare, ratt
 parcels, a bell, a ratchet and breaking surf. Other sounds include a scarf rush on a full turn,
 a street thud, a ringing deck and one arrival sound per crew. Rivals that throw
 a star keep their own cue. Landing volume follows impact speed.
-It packs the sounds into one bank and regenerates its index. Web Audio plays them and the five crews' wordless
+It packs the sounds into one bank and regenerates its index. Web Audio plays them and the ten enemies' wordless
 calls. All respect the sound toggle.
 
 - **Music (Suno Pro):** only sounds the late 1950s had (owner's call, 2026-10-07).
