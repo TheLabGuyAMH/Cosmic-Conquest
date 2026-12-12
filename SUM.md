@@ -12,6 +12,12 @@ Newest first. Owner's words are quoted exactly.
 - Private folder dated 2026-12-12. Vault-Reversal is the second Venus duel with pauses cut. Vault-Knockout is Mars. Vault-Motion compares the earlier Mars build and first Venus attempt with the new drawings and timing. Slow motion uses the original Showdown music. Vault-Cast shows the passes on five worlds. Vault-Story starts with two prior illustrated pages and carries Mars through Quill’s voiced challenge. Vault-Sounds plays the nine effects on their own. Vault-Comparison pairs Vault-Reel with the existing Studio MDHR trailer as separate videos. Checked play, pause, seeking, half speed, mobile width and end in Chrome.
 - The Cuphead benchmark remains open for expressive movement, enemy variety, sound and challenge.
 
+### Release check
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit 389703ab7a6747b2d370969a86536b1d01d31986 against 5bdae97225e585b90950f8fa0f2d48c5a53ef0e4 in TheLabGuyAMH/Cosmic-Conquest. **In Spec** for this change with 82 of 82 tests passed and no regression reported. **Out Of Spec** for the full target. The reviewer saw the reversal and cast images. I checked the other recordings myself with sampled frames and full audio, including contact on Venus at 10 seconds and the return leap on Mars at 44. The hunter still looks small next to the rivals. Each new sheet adds about 0.8 MB to a fight. Keep the older protected route for players with earlier copies open.
+- The review raised a question about losing time to fire. Compared 40 matched pairs in the simulation, holding fire at x=132 on wide and x=81 on narrow screens without spending cards. Reversals ended 40 to 58 ticks sooner, or 0.67 to 0.97 seconds, and dealt two to seven fewer points of ordinary damage. Every reversal earned one extra card and one more parry. A card that lands deals ten damage. Both choices avoided damage to the hunter in all 40 pairs. This measures the immediate trade, not a full match score.
+- The new contact sounds stand out, but repeated impacts still compete with the music near the end of Mars. The side-by-side player uses separate sources. No claim of parity or physical controller testing.
+
 ## 2026-12-12 · The first move
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
