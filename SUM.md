@@ -11,6 +11,12 @@ Newest first. Owner's words are quoted exactly.
 - On Mars Normal I played both streets and the start of the duel with pauses between inputs. Three spring launches, a powered car, 17 cleared and a loss to Rigby at 1,489. The separate scripted run won at 18,083 without losing a heart. The recorder measured 5,744 frames in 95.84 seconds. Local type check, build and 183 tests passed. The signed angle alone was a poor test of pack lag during a flip, so the test compares it with the same pose without momentum.
 - The trailer benchmark is open. The rival's expression changes and large body motions in the reference are more legible than the smaller transitions here. No physical phone or gamepad check in this session.
 
+- Checked the Marquee files in the private December 12 Arcade folder. Reviewed sampled frames and sound through the end of the 48-second opening and story, both recorded attempts, the gameplay reel and the split before-and-after movie. The opening reuses 11.1 seconds from Stance-Story. The pilot movie removes pauses and skips the corresponding music. The separate comparison player pairs the Mars reel with the existing studio trailer reference. Tested playback, seeking, half speed, mute, a narrow screen and end. The two players paused 14 ms apart. In the lost round the star passed over the helmet before the smaller damage area registered a hit.
+
+### Release check
+
+- Anthropic Claude Opus 5.5 reviewed the OpenAI Codex GPT-6 changes in TheLabGuyAMH/Cosmic-Conquest commit c9c1aa5987465022ecc0a4b74bb0ab5eb5bbf365 against e354139cb87579045959eebd6762b100b9ca018d once. In Spec for release, Out Of Spec for Cuphead parity, no regression found. The reviewer ran 89 tests and read the physics and sound changes. Visual and audio checks above were mine. The reviewer did not assess the renders or hear the mix.
+
 ## 2026-12-12 · A moving target
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
