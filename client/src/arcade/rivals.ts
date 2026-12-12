@@ -1,3 +1,4 @@
+import { followTorso } from "./gesture";
 import { suspension } from "./cockpit";
 import { advanceCrossing, bracing, homeMark } from "./crossing";
 import { ARCADE_HERO, routeFor } from "@shared/arcade";
@@ -17,9 +18,17 @@ export function signature(sim: Sim) {
   if (!attack) return;
   // A repeated throw has a shorter recovery. Advance to the next wind-up
   // only once the planted frame has held, even in the fast third round.
+  const elapsed = 380 - sim.throwMs;
+  const repeating = a.state === "attack" && a.fired > 0;
+  const interval = a.nextMs + elapsed;
+  const recovery = Math.min(350,interval * .42);
+  // Let the second leap begin at ground level even when the gap between
+  // stamps is shorter than a full follow-through and take-off.
   const t = a.state === "telegraph" ? -a.ms
-    : a.state === "attack" && (!a.fired || sim.throwMs <= 75) ? -Math.max(1,a.nextMs)
-    : 380 - sim.throwMs;
+    : a.state === "attack" && !a.fired ? -1
+    : !repeating ? elapsed
+    : elapsed < recovery ? 380 * elapsed / recovery
+    : -Math.max(1, a.nextMs * Math.max(1, 430 / (interval - recovery)));
 
   // Pairs are the atlas frame and the side of its square in scene units.
   // Cropped poses have different extents. Keep the head and hips on model
@@ -39,7 +48,7 @@ export function signature(sim: Sim) {
       return strike(t < -846 ? [18,116] : t < -700 ? [14,107] : t < -548 ? [19,117]
         : t < -430 ? [15,135] : t < -152 ? [16,103] : t < 0 ? [20,113]
         : t < 131 ? [17,134] : t < 269 ? [21,118] : [22,121],
-        25 + 51 * ease((t + 430) / 430), 72 * rise);
+        25 + 51 * ease((t + 430) / 430) * (1-ease((t-100)/280)), 72 * rise);
     }
     case "gust": {
       const gust = ease((t + 510) / 650);
@@ -90,6 +99,7 @@ export function moveRival(sim: Sim) {
   const wide = arena.width > 400;
   const home = homeMark(arena.width);
   const move = signature(sim);
+  followTorso(sim, !!ready || move?.pose === 17 || move?.pose === 14);
   const rhythm = t / [465, 360, 750, 270, 595][style];
   let stride = (1 + Math.sin(rhythm)) / 2;
   if (style === 1) stride = ease((stride - .26) * 2);

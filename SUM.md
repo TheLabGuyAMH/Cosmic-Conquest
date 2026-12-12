@@ -2,6 +2,15 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Quill and the falling parcels
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s instructions quoted under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Give all five rivals 16 additional drawings each, with release points measured from their hands. Time the next leap from the previous landing. Keep the original flight time for rain while showing where it will land. Use a double knock for an imminent targeted strike and a separate chord for a successful counter. Keep the existing game’s Suno performances.
+- Played Mars Normal in isolated Chrome. Scripted keys took the hunter to the end of the chase with three hearts. I then chose the keys, pausing between moves. I jumped the low pass, ducked the dive, countered Paperwork and found the open bay under the parcels. Quill won in round two. I exited before the result screen so this run has no saved score. The first inspection exposed shots aimed at Quill’s knees and counter text across the hunter. I changed the aim to follow the ribs and moved that text to the card strip.
+- The subsequent scripted keyboard run won with 18,657 points, 20 Parcel Punks cleared, four parries and no hits. Chrome recorded 5,804 frames in 96.69 seconds with nine intervals over 23 ms. Type checks, build and 146 tests passed. Production build on a simulated 393 × 852 touch screen showed the Mars story and jump, and returned to the map after pause and resume. No physical phone or controller test.
+- Reviewed frames and audio of the Quill films in the private Arcade folder dated 2026-12-12. The 48-second story edit holds the first two actual startup pages with the recorded music and then follows the Mars chase into the face-off. The comparison player pairs a 30-second cut of the scripted win with the existing Studio MDHR trailer panel. The two local players were 6 ms apart at one paused half-speed seek. The full win runs 97 seconds. These are progress recordings. The reference still has stronger separation of foreground from scenery and more fluid transitions between poses, especially the return from a throw and a duck or parry. A trailer cannot verify equal controller feel.
+
 ## 2026-12-12 · Dash, impact and the five episode stories
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s original words under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

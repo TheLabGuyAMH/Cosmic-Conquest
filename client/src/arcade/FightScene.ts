@@ -1,3 +1,4 @@
+import { actorScale, gesture } from "./gesture";
 import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
 import { crossingPose, aimSide, leadingEdge } from "./crossing";
@@ -76,7 +77,7 @@ export class FightScene extends Phaser.Scene {
   private lineText!: Phaser.GameObjects.Text;
   private koText!: Phaser.GameObjects.Text;
   private popText!: Phaser.GameObjects.Text;
-  private pop = { ms: 0, x: 0, y: 0 };
+  private popMs = 0;
   private overMs = 0;
   private reported = false;
   private lastHitBlip = 0;
@@ -101,6 +102,7 @@ export class FightScene extends Phaser.Scene {
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
+    this.load.spritesheet("gesture", API_BASE + "/api/art/boss/" + boss.bounty + "/gesture.webp", { frameWidth: 320, frameHeight: 320 });
     this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
     this.load.spritesheet("stunt", API_BASE + "/api/art/boss/" + boss.bounty + "/stunt.webp", { frameWidth: 288, frameHeight: 288 });
     this.load.spritesheet("pilot", API_BASE + "/api/art/boss/" + boss.bounty + "/pilot.webp", { frameWidth: 384, frameHeight: 384 });
@@ -227,7 +229,7 @@ export class FightScene extends Phaser.Scene {
         this.opts.onOver(reportOf(sim));
       }
     }
-    if (!c.paused && this.pop.ms > 0) this.pop.ms -= delta;
+    if (!c.paused && this.popMs > 0) this.popMs -= delta;
     this.draw(sim.over || c.paused || sim.hitStopMs > 0 ? 1 : this.acc / ARCADE_STEP_MS);
   }
 
@@ -258,8 +260,8 @@ export class FightScene extends Phaser.Scene {
         playBlip("hurt");
       } else if (e === "parry") {
         this.popText.setText(sim.returnPass ? "Return!" : sim.staggerMs ? "Counter!" : "Parry!");
-        this.pop = { ms: 650, x: sim.hero.x + ARCADE_HERO.width / 2, y: sim.hero.y - 6 };
-        playBlip("parry");
+        this.popMs = 650;
+        playBlip(sim.staggerMs ? "counter" : "parry");
       } else if (e === "phase") {
         this.shake(320, 3);
         playBlip("phase");
@@ -431,6 +433,7 @@ export class FightScene extends Phaser.Scene {
       // Ready, crouch, wind up, release, follow through, recover. The throw
       // starts on the very tick the projectile leaves the rival's hand.
       const move = signature(sim);
+      const acting = gesture(sim);
       const pass = !down && crossingPose(sim);
       const braced = !down && sim.attack.state === "telegraph";
       const walking = sim.phase === 1 && sim.walking && !braced;
@@ -495,6 +498,10 @@ export class FightScene extends Phaser.Scene {
         }
         this.actor("stunt",pass.frame,cx,feet-body*140/288,body,pass.flip);
         if (edge) this.cel("effects",5,edge.x,edge.y,15+6*Math.sin(sim.t/32)).setRotation(sim.t/70);
+      } else if (acting !== undefined) {
+        const ink = actorScale(sim);
+        const shift = sim.staggerMs ? recoil : 0;
+        this.actor("gesture",acting,lerp(b.px,b.x)+42+shift,feet-188*ink,400*ink);
       } else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
       if (change < 1 || (down && this.overMs < 420)) {
         const u = down ? this.overMs/420 : change;
@@ -506,9 +513,10 @@ export class FightScene extends Phaser.Scene {
         }
       }
       if ((!cockpit && sim.staggerMs > 0) || (down && pose !== 27)) {
+        const crown = acting !== undefined ? (acting === 12 || acting === 15 ? 298 : 253)*actorScale(sim) : size*.91;
         for (let i = 0; i < 3; i++) {
           const t = (sim.t+this.overMs)/165 + i*2.094;
-          this.cel("effects",5,ax+36*Math.cos(t),feet-size*.91+8*Math.sin(t),16).setRotation(t);
+          this.cel("effects",5,ax+36*Math.cos(t),feet-crown+8*Math.sin(t),16).setRotation(t);
         }
       }
       if (down) {
@@ -600,15 +608,7 @@ export class FightScene extends Phaser.Scene {
       if (p.motion && this.drawFinale(p,x,y)) continue;
       if (y > a.ground + 4 || y < 34) continue;
       if ((p.age ?? 0) < 0) {
-        const radius = p.motion === "chute" ? 22 : p.motion === "blowhole" ? 16 : 11;
-        g.fillStyle(GOLD,.26).fillRect(x-radius,50,radius*2,a.ground-50);
-        g.lineStyle(2,PAPER,.94).lineBetween(x-radius,a.ground-2,x+radius,a.ground-2);
-        if (p.motion === "chute" || p.motion === "blowhole") {
-          this.cel("stunts",route.frame,x,y,33).setAlpha(.75);
-          continue;
-        }
-        g.lineStyle(2,GOLD,.9).strokeCircle(x,y,12);
-        this.cel("effects",p.pink ? 9 : route.frame,x,y,21);
+        if (p.warningMs) this.drawLane(p,x,y,route.frame);
         continue;
       }
       if (p.motion === "blowhole") {
@@ -647,7 +647,18 @@ export class FightScene extends Phaser.Scene {
         g.lineStyle(2, PAPER).strokeRoundedRect(x,y,p.w,p.h,4);
       }
       const size = p.w ? 25 : (p.r * 2 + 10);
-      if (p.pink) g.fillStyle(PINK,.68).fillCircle(x,y,size*.58);
+      // Put the tail opposite the actual displacement, including on
+      // curved shots. Keep the bright core centred on the hit circle.
+      if (!p.w) {
+        const dx = p.x - p.px, dy = p.y - p.py;
+        const tint = p.pink ? PINK : 0xffcd77;
+        g.fillStyle(tint,.53).fillTriangle(x-dx*8,y-dy*8,x+dy*1.8,y-dx*1.8,x-dy*1.8,y+dx*1.8);
+        if (p.pink) {
+          g.fillStyle(INK).fillCircle(x,y,size*.63);
+          g.fillStyle(PINK).fillCircle(x,y,size*.56);
+          g.lineStyle(1.4,PAPER).strokeCircle(x,y,size*.51);
+        }
+      }
       if (!p.pink && !p.w) {
         // A rim around enemy fire keeps it visible even over the darker sets.
         g.fillStyle(0x240d06,.68).fillCircle(x,y,size*.62);
@@ -930,6 +941,40 @@ export class FightScene extends Phaser.Scene {
     for (let i=this.used;i<this.cels.length;i++) this.cels[i].setVisible(false);
   }
 
+  // A fixed column is safe to cross until the clock closes. Its rim
+  // brightens at the same point in time as the two-note warning.
+  private drawLane(p: Sim["projectiles"][number], x: number, y: number, world: number) {
+    const g = this.g;
+    const floor = this.sim.arena.ground;
+    const up = p.motion === "blowhole" || p.motion === "tide";
+    const sign = up ? -1 : 1;
+    const radius = p.motion === "blowhole" ? 15 : p.r;
+    const remaining = -p.age!;
+    const u = 1 - remaining/p.warningMs!;
+    const colour = p.pink ? PINK : remaining < 180 ? 0xff7338 : 0xffcc4f;
+    const cy = up ? floor-21 : y;
+    g.fillStyle(colour,.12+u*.12).fillRect(x-radius,47,2*radius,floor-47);
+    for (const side of [-1,1]) {
+      const edge = x+side*radius;
+      g.lineStyle(2.5,INK,.62).lineBetween(edge,47,edge,floor);
+      g.lineStyle(1.1,colour,.97).lineBetween(edge,47,edge,floor);
+    }
+    // A clock at the source, and two travelling chevrons, so the
+    // direction stays legible even when the hunter is in front of it.
+    for (let j=0;j<2;j++) {
+      const ay = cy + sign*(30+(floor-124)*((u+j*.5)%1));
+      for (const side of [-1,1]) {
+        g.lineStyle(5,INK,.86).lineBetween(x+side*6,ay,x,ay+sign*5);
+        g.lineStyle(2.6,PAPER).lineBetween(x+side*6,ay,x,ay+sign*5);
+      }
+    }
+    const r = 13+(1-u)*8;
+    g.fillStyle(INK,.82).fillCircle(x,cy,r+1);
+    g.lineStyle(3,colour).beginPath().arc(x,cy,r,-Math.PI/2,Math.PI*(1.5-2*u)).strokePath();
+    if (p.motion === "chute" || p.motion === "blowhole") this.cel("stunts",world,x,cy,31);
+    else this.cel("effects",p.pink ? 9 : world,x,cy,19);
+  }
+
   // What the boss is winding up to, so every attack can be seen coming
   private drawWarning(g: Phaser.GameObjects.Graphics) {
     const sim = this.sim;
@@ -948,15 +993,16 @@ export class FightScene extends Phaser.Scene {
     } else if (attack.kind === "wave" || attack.kind === "griddle") {
       // Arrows along the ground: jump this one
       for (let x = a.boss.x - 24; x > 8; x -= 26) g.fillTriangle(x, a.ground - 6, x + 9, a.ground - 11, x + 9, a.ground - 1);
-    } else if (attack.kind === "rain" || attack.kind === "chute") {
-      // Marks along the sky
-      for (let x = 22; x < a.boss.x - 20; x += 34) g.fillTriangle(x - 5, 40, x + 5, 40, x, 48);
+    } else if (attack.kind === "stamp" || attack.kind === "tide" || attack.kind === "blowhole") {
+      const x = sim.hero.x + ARCADE_HERO.width/2;
+      const fall = attack.kind === "stamp";
+      const y = fall ? 55 : a.ground-3;
+      const d = fall ? 1 : -1;
+      g.fillStyle(INK).fillTriangle(x-12,y,x+12,y,x,y+15*d);
+      g.fillStyle(GOLD,blink ? 1 : .76).fillTriangle(x-8,y+d,x+8,y+d,x,y+12*d);
     } else if (attack.kind === "pendulum" || attack.kind === "return") {
       this.cel("stunts",routeFor(sim.boss.bounty).frame,a.boss.x-8,a.boss.y+106,49)
         .setRotation(sim.t/240).setAlpha(blink ? .96 : .74);
-    } else if (attack.kind === "blowhole") {
-      const x = sim.hero.x + 11;
-      g.fillTriangle(x-12,a.ground-4,x,a.ground-15,x+12,a.ground-4);
     } else if (attack.kind === "aimed") {
       // Sights on the hunter
       const hx = sim.hero.x + ARCADE_HERO.width / 2;
@@ -1028,7 +1074,13 @@ export class FightScene extends Phaser.Scene {
       this.koText.setColor(sim.over === "won" ? "#e0a92a" : "#f3ead7");
     }
     this.koText.setScale(sim.over ? Math.min(1, 0.4 + this.overMs / 300) : 1);
-    this.popText.setVisible(!sim.over && this.pop.ms > 0);
-    if (this.pop.ms > 0) this.popText.setPosition(this.pop.x, this.pop.y - (650 - this.pop.ms) / 30).setAlpha(Math.min(1, this.pop.ms / 300));
+    this.popText.setVisible(!sim.over && this.popMs > 0);
+    if (this.popMs > 0) {
+      // Keep the result by the earned cards. The hunter can already
+      // be rebounding into a second volley while this text is visible.
+      const bounce = Math.sin(Math.PI*Math.min(1,(650-this.popMs)/180));
+      this.popText.setPosition(a.width-62,a.height-18-2*bounce)
+        .setScale(1+.13*bounce).setAlpha(Math.min(1,this.popMs/300));
+    }
   }
 }

@@ -50,5 +50,7 @@
   "arrive1": 48,
   "arrive2": 49,
   "arrive3": 50,
-  "arrive4": 51
+  "arrive4": 51,
+  "lock": 52,
+  "counter": 53
 }

@@ -9,7 +9,7 @@ export function releaseMachine(sim: Sim, attack: ArcadeAttack, n: number, speed:
   const y = a.boss.y + a.boss.h + 26;
   const aim = hero.x + 11;
   const make = (cx: number, cy: number, r: number, vx: number, vy: number, age = 0): Projectile =>
-    ({ motion: attack.kind, age, x: cx, y: cy, px: cx, py: cy, vx, vy, r, pink: false, base: n });
+    ({ motion: attack.kind, age, warningMs: age < 0 ? -age : undefined, x: cx, y: cy, px: cx, py: cy, vx, vy, r, pink: false, base: n });
   switch (attack.kind) {
     case "griddle": {
       // A hot griddle wheel drops, rolls under the hunter, then hops the curb.

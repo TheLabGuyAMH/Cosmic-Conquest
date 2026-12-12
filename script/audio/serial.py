@@ -197,6 +197,11 @@ def foley():
                     +.34*bell(1205,.052,.096)),
         "arrive4": (brush(220,1750,.107,0,.013)+sum(strike(hz,.033,i*.057,-.74*hz)
                     for i,hz in enumerate([421,717,564,957]))),
+        # A dry double knock leaves the last tenth of a second clear.
+        "lock": (wood(703)+.5*strike(1290,.026)+.76*wood(969,.063)+.25*brush(910,2980,.028,.06)),
+        # A successful interrupt has a heavy catch then an upward chord.
+        "counter": (strike(87,.124,0,213)+.61*wood(176)+.5*brush(390,2900,.117,0,.005)
+                    +.63*bell(659,.162,.033)+.52*bell(988,.17,.092)+.41*bell(1318,.2,.143)),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0

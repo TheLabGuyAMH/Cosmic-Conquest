@@ -1,3 +1,4 @@
+import { aimY, throwOrigin } from "./gesture";
 import { cross, aimSide, struckByRival, type Crossing } from "./crossing";
 import { advanceFinale, releaseFinale } from "./finale";
 import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
@@ -31,7 +32,7 @@ export interface Arena {
   height: number;
   ground: number;
   // The rival starts on the right and can cross the stage in the first round.
-  boss: { x: number; y: number; px: number; py: number; vx: number; w: number; h: number };
+  boss: { x: number; y: number; px: number; py: number; vx: number; w: number; h: number; focus: number };
 }
 
 export function arenaFor(wide: boolean): Arena {
@@ -39,7 +40,7 @@ export function arenaFor(wide: boolean): Arena {
   const height = wide ? 360 : 420;
   const ground = height - (wide ? 55 : 76);
   const x = width - (wide ? 158 : 125), y = ground - 94;
-  return { width, height, ground, boss: { x, y, px: x, py: y, vx: 0, w: 82, h: 94 } };
+  return { width, height, ground, boss: { x, y, px: x, py: y, vx: 0, w: 82, h: 94, focus: 67 } };
 }
 
 export type Projectile = {
@@ -52,6 +53,7 @@ export type Projectile = {
   crew?: boolean;
   motion?: ArcadeAttack["kind"];
   age?: number;
+  warningMs?: number;
   base?: number;
   center?: number;
   startY?: number;
@@ -117,7 +119,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -169,8 +171,6 @@ export function reportOf(sim: Sim): ArcadeReport {
 
 const speedOf = (sim: Sim, speed: number) => (sim.mode === "easy" ? speed * ARCADE_EASY.bulletSpeed : speed);
 
-// Where the boss's shots come from: the outstretched hand.
-const muzzle = (a: Arena) => ({ x: a.boss.x, y: a.boss.y + (a.width > 400 ? 1 : 25) });
 const heroCentre = (sim: Sim) => ({ x: sim.hero.x + ARCADE_HERO.width / 2, y: sim.hero.y + ARCADE_HERO.height / 2 });
 
 function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
@@ -179,7 +179,7 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   sim.counterStreak = 0;
   const speed = speedOf(sim, attack.speed);
   const pink = attack.pink ? (n + 1) % attack.pink === 0 : false;
-  const from = muzzle(a);
+  const from = throwOrigin(sim,attack);
   if (sim.phase === 3) {
     sim.suspension.v += n === 0 ? 167 : 95;
   }
@@ -242,18 +242,22 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
     sim.projectiles.push(shot(from.x, from.y, toward));
   } else if (attack.kind === "rain") {
     const x = 16 + sim.rng() * (a.boss.x - 40);
-    sim.projectiles.push({ ...shot(x, -10, Math.PI / 2, 8), vx: 0, vy: speed });
+    // Spend the offscreen part of the fall showing where it will land.
+    // Keep the original impact time, including the fraction of a tick
+    // between crossing the top border and moving through open space.
+    const warningMs = 72_000 / speed;
+    sim.projectiles.push({ ...shot(x, 62, Math.PI / 2, 8), vx: 0, vy: speed, age: -warningMs, warningMs });
   } else if (attack.kind === "stamp" || attack.kind === "tide") {
     // Lock the column at release. The warning hangs at its edge for half a second.
     const rising = attack.kind === "tide";
     const p = shot(to.x, rising ? a.ground - 2 : 74, rising ? -Math.PI/2 : Math.PI/2, 10);
-    sim.projectiles.push({ ...p, motion: attack.kind, age: -560 });
+    sim.projectiles.push({ ...p, motion: attack.kind, age: -560, warningMs: 560 });
   } else if (attack.kind === "orbit" || attack.kind === "skip" || attack.kind === "gust") {
     const p = shot(from.x, from.y, Math.PI, 10);
     sim.projectiles.push({ ...p, motion: attack.kind, age: 0, base: n, startY: from.y });
   } else if (attack.kind === "wave") {
     const h = attack.height;
-    sim.projectiles.push({ x: a.boss.x - 10, y: a.ground - h, px: a.boss.x - 10, py: a.ground - h, vx: -speed, vy: 0, r: 0, w: 18, h, pink });
+    sim.projectiles.push({ x: from.x - 10, y: a.ground - h, px: from.x - 10, py: a.ground - h, vx: -speed, vy: 0, r: 0, w: 18, h, pink });
   }
 }
 
@@ -361,7 +365,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   const origin = h.x + ARCADE_HERO.width/2 + (h.dashMs ? h.dashDir : aimSide(sim))*hand.handX;
   const muzzleY = h.y + ARCADE_HERO.height - hand.handY;
   const targetX = a.boss.x + (sim.crossing ? 42 : 36);
-  const targetY = a.boss.y + (sim.crossing ? 47 : 27);
+  const targetY = aimY(sim);
   function fire(big: boolean) {
     const speed = big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed;
     const lowLane = h.grounded && h.y + ARCADE_HERO.height >= a.ground;
@@ -450,9 +454,15 @@ export function step(sim: Sim, input: ArcadeInput): void {
       continue;
     }
     if (p.motion && advanceFinale(p,sim,s)) continue;
-    if (age < 0) continue;
+    if (age < 0) {
+      // Each locked target gets one wooden double tap. Avoid a second
+      // percussion line on the continuous showers or bank of parcels.
+      if (p.warningMs && (p.motion === "stamp" || p.motion === "tide" || p.motion === "blowhole") &&
+          p.age! <= -180 && p.age! + dt > -180) sim.events.push("lock");
+      continue;
+    }
     p.x += p.vx * s;
-    p.y += p.vy * s;
+    p.y += p.vy * (p.warningMs && !p.motion ? Math.min(s,age) : s);
     advanceMachine(p, a.ground, s, age);
     if (p.motion === "skip") {
       p.y = a.ground - 11 - (77 + 22 * (sim.phase - 1)) * Math.abs(Math.sin(age * 4.6 + 0.65));

@@ -23,3 +23,5 @@
 
 - 2026-12-12 · Use one clock per runner for its gait and travel so a footfall stays tied to the ground. Keep control recovery independent of the longer hit animation so the hunter can steer before the drawing finishes.
 - 2026-12-12 · Store each episode’s three story illustrations with its protected boss art because the last panel reveals the culprit. Draw the text separately so the whole scene remains visible on narrow screens.
+
+- 2026-12-12 · Use the rival’s timed pose for glove position and chest height so release, aiming and collisions agree. Use the old offscreen descent for the warning so the hunter can read the lane without changing the original arrival time.

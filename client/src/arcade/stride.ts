@@ -1,4 +1,5 @@
 import { ARCADE_HERO } from "@shared/arcade";
+import { aimY } from "./gesture";
 import { aimSide } from "./crossing";
 import type { Sim } from "./sim";
 
@@ -86,7 +87,7 @@ export function runningPose(sim: Sim, alpha = 1): BodyPose {
   const phase = aimSide(sim)*(h.stride - (1-alpha)*h.stepTravel)/scale;
   const beat = wrap(phase,stepLength);
   const height = 39.4 - 2.45*Math.cos((beat-19)*Math.PI*2/stepLength);
-  const target = sim.arena.boss.y + (sim.crossing ? 47 : 27);
+  const target = aimY(sim);
   const aim = sim.act !== 2 ? 0 : h.y+ARCADE_HERO.height-target > 72 ? 8 : h.y+ARCADE_HERO.height-target < 38 ? 0 : 4;
   const frame = aim + Math.floor(wrap(phase,112)/28);
   const [tx,ty] = tips[frame];
@@ -99,9 +100,9 @@ export function runningPose(sim: Sim, alpha = 1): BodyPose {
 // The scarf keeps moving when the feet stop. Let the knees take the
 // weight of a shot without moving either shoe or the contact point.
 export function standingPose(sim: Sim, firing: boolean): BodyPose {
-  const { hero:h, arena:a } = sim;
+  const h = sim.hero;
   const scale=scaleOf(sim);
-  const target = a.boss.y + (sim.crossing ? 47 : 27);
+  const target = aimY(sim);
   const rise = sim.act === 2 ? h.y+ARCADE_HERO.height-target : 60;
   const row = !firing ? 0 : rise > 85 ? 2 : rise < 32 ? 3 : 1;
   const flutter = Math.floor(sim.t/107)%6;
