@@ -1,10 +1,11 @@
-"""Render the Arcade radio serial from the project's cast and this original score.
+"""Render the Arcade radio serial from the original Suno recordings and cast.
 Run with Python 3, numpy, scipy and ffmpeg. No network or provider credits.
 """
 from pathlib import Path
 import subprocess
+import json
 import numpy as np
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, sosfilt, fftconvolve
 
 ROOT = Path(__file__).resolve().parents[2]
 AUDIO = ROOT / "audio"
@@ -30,87 +31,112 @@ def voices():
             ffmpeg("-i", AUDIO / "voice-raw" / source / case / "line.mp3",
                    "-af", chain, "-ar", "24000", "-ac", "1", "-b:a", "56k", folder / (name + ".mp3"))
 
-# Six arrangements. Each row gives a tonic, tempo, the eight-bar changes and
-# the syncopated call and response. Pitches are semitones above the tonic.
-CHARTS = [
-    ("malt", 41, 164, [0, 5, 0, 0, 5, 5, 0, 7], [4,7,9,12,9,7,4,2, 0,2,4,7,10,9,7,4]),
-    ("postal", 38, 156, [0,0,5,0,7,5,0,7], [7,4,0,4,7,10,9,4, 0,7,12,9,7,4,2,0]),
-    ("mist", 39, 150, [0,9,2,7,0,5,2,7], [12,9,7,4,2,4,7,9, 10,9,7,2,4,7,4,0]),
-    ("clock", 36, 172, [0,0,5,8,0,9,2,7], [0,7,4,10,9,4,7,2, 4,10,7,12,9,7,2,0]),
-    ("diver", 40, 160, [0,5,7,5,0,9,2,7], [12,10,9,7,4,7,9,2, 9,7,4,2,0,4,7,4]),
-    ("draw", 38, 182, [0,0,3,5,0,8,7,7], [0,3,7,10,12,10,7,3, 0,7,6,5,3,0,3,7]),
+# Edit from the same performances used in the main game. On each reel,
+# open on a pickup and cut to another chorus on the beat. Two independent
+# showdown takes keep a long final bout from repeating the first minute.
+# name, source, beat length, downbeat, first beat, bars, return beat, bars
+CUTS = [
+    ("preview", "hub", .4025, .047, 0,  8,  128, 16),
+    ("malt", "aurelia", .3527, .319, 16, 12, 256, 20),
+    ("postal", "office", .4194, .191, 0, 12, 80, 16),
+    ("mist", "venus", .4346, .008, 36, 12, 208, 16),
+    ("clock", "aurelia-2", .3101, .037, 32, 16, 288, 20),
+    ("diver", "aurelia", .3527, .319, 96, 12, 168, 20),
+    ("draw", "showdown", .3054, .056, 0,  16, 76, 36),
+    ("draw-2", "showdown-2", .3686, .119, 0, 12, 56, 28),
 ]
 
-def score(index, name, key, bpm, roots, riff):
-    rng = np.random.default_rng(index + 1957)
-    beat = 60 / bpm
-    bars = 32 if name == "draw" else 24
-    mix = np.zeros(round(RATE * bars * 4 * beat))
-    def add(offset, length, instrument, note, volume):
-        start = round(offset * RATE * beat)
-        dur = length * beat
-        t = np.arange(round(dur * RATE)) / RATE
-        freq = 440 * 2 ** ((note - 69) / 12)
-        p = TAU * freq * t
-        env = np.clip(np.minimum(t / .006, (dur - t) / .03), 0, 1)
-        if instrument == "bass":
-            v = (np.sin(p) + .48*np.sin(2*p) + .19*np.sin(3*p)) * np.exp(-4*t)
-            v += .17*rng.normal(size=t.size)*np.exp(-110*t)
-        elif instrument == "brush":
-            noise = sosfilt(butter(2, 4200, "highpass", fs=RATE, output="sos"), rng.normal(size=t.size))
-            v = noise * (np.exp(-17*t) + .13*np.exp(-6*t))
-        elif instrument == "kick":
-            v = np.sin(345*t - 3*np.exp(-90*t)) * np.exp(-19*t)
-        elif instrument == "vibes":
-            v = (np.sin(p) + .29*np.sin(4.01*p)*np.exp(-11*t)) * (1+.13*np.sin(34*t))*np.exp(-3.1*t)
-        elif instrument == "brass":
-            p += freq * .004 * np.exp(-42*t) + .08 * np.sin(33*t)
-            v = np.tanh(1.7*np.sin(p) + .69*np.sin(2*p) + .31*np.sin(3*p) + .17*np.sin(5*p))
-            v *= np.minimum(t/.035, 1) * np.exp(-2.4*t)
-        else:  # theremin, a sliding pickup and hand vibrato
-            p += .012 * freq * np.exp(-21*t) + .31*np.sin(32*t)
-            v = (np.sin(p)+.13*np.sin(2*p)) * np.minimum(t/.065, 1)
-        # Wrap the last note's natural tail into the first bar.
-        np.add.at(mix, (start + np.arange(t.size)) % mix.size, v*env*volume)
+def arrange(name, source, beat, offset, first, bars, second, tail):
+    # Tuck the edit just before the next attack, leaving its transient intact.
+    duration = (bars + tail) * 4 * beat
+    def clip(start, size, label):
+        at = max(0, start * beat + offset - .080)
+        return (f"[0:a]atrim=start={at}:duration={size*4*beat+.075},"
+                f"asetpts=PTS-STARTPTS[{label}];")
+    chain = (clip(first, bars, "a") + clip(second, tail, "b") +
+             "[a][b]acrossfade=d=0.075:c1=qsin:c2=qsin,afade=t=in:d=0.09,"
+             f"afade=t=out:st={duration-1.1}:d=1.1,loudnorm=I=-18:TP=-2:LRA=11")
+    ffmpeg("-i", MUSIC / (source+".m4a"), "-filter_complex", chain,
+           "-ar", str(RATE), "-ac", "2", "-b:a", "160k", "-movflags", "+faststart",
+           MUSIC / ("encore-"+name+".m4a"))
 
-    for bar in range(bars):
-        at = 4 * bar
-        root = key + roots[bar % 8]
-        third = 3 if index == 5 else 4
-        for i, pitch in enumerate([0, third, 7, 9 if bar % 2 else 6]):
-            add(at+i, .92, "bass", root + pitch, .33)
-            add(at+i, .63, "brush", 0, .09 if i%2 else .05)
-            if i%2:
-                add(at+i+.66, .29, "brush", 0, .078)
-            else:
-                add(at+i, .64, "kick", 0, .18)
-        for off in ([.66, 2, 3.65] if bar%2 else [1, 2.65]):
-            for pitch in [third, 10, 14]:
-                add(at+off, .49, "brass" if bar%4==3 else "vibes", root+12+pitch, .068)
-        if bar % 8 == 7:
-            for off in range(6):
-                add(at+2+off/3, .34, "brush", 0, .08+.014*off)
-        part = bar//8
-        lead = ["vibes","brass","theremin","vibes","theremin","brass"][index]
-        if part == 1:
-            lead = "vibes" if lead != "vibes" else "brass"
-        offsets = [0,.66,1.65,2,3] if bar%2==0 else [.66,1,2.66]
-        if part == 2:
-            offsets = [0,1.66,2] if bar%2==0 else [0,1.66,2,2.66,3]
-        for n, off in enumerate(offsets):
-            pos = (bar%2*5 + (bar//2%2)*8 + n + part*2) % 16
-            dur = (offsets+[3.95])[n+1]-off
-            add(at+off, dur*.86, lead, root+24+riff[pos], .2 if lead=="vibes" else .145)
-            if part >= 2 and n == 0:
-                add(at+off, .78, "brass", root+12+riff[pos], .09)
-    mix = np.tanh(mix + .13*np.roll(mix, 3561) + .07*np.roll(mix, 6123))
-    ffmpeg("-f","f32le","-ar",str(RATE),"-ac","1","-i","pipe:0","-af",
-           "highpass=f=50,lowpass=f=8500,loudnorm=I=-18:TP=-2:LRA=9",
-           "-ar",str(RATE),"-b:a","128k","-movflags","+faststart", MUSIC / ("serial-"+name+".m4a"),
-           pcm=mix.astype("<f4").tobytes())
+# One compact sound bank. Model the short attacks, resonances, friction and
+# room reflections here, away from the animation loop. Each slot is a second.
+def foley():
+    rng = np.random.default_rng(1958)
+    t = np.arange(RATE) / RATE
+
+    def strike(hz, decay, shift=0, bend=0):
+        u = np.maximum(0, t-shift)
+        phase = TAU * (u*hz + bend*.037*(1-np.exp(-u/.037)))
+        return np.sin(phase) * np.exp(-u/decay) * (1-np.exp(-u*1450))
+
+    def brush(lo, hi, decay, shift=0, attack=.002):
+        u = np.maximum(0, t-shift)
+        band = butter(2, [lo,hi], fs=RATE, btype="band", output="sos")
+        noise = sosfilt(band, rng.normal(size=RATE))
+        return noise/noise.std() * (.38*np.exp(-u/decay)) * (1-np.exp(-u/attack))
+
+    def bell(hz, decay=.24, delay=0):
+        return sum(strike(hz*r,decay/r**.65,delay)*v
+                   for r,v in [(1,1),(2.01,.51),(3.95,.35),(5.43,.18),(7.27,.12)])
+
+    def wood(hz, delay=0):
+        return (strike(hz,.035,delay,150) + .56*strike(hz*2.78,.021,delay) +
+                brush(640,4300,.027,delay))
+
+    def roll():
+        return sum(wood(265-i*13,i**.89*.041)*(.3+i*.06) for i in range(10))
+
+    def fizz():
+        return sum(strike(rng.uniform(510,1250), .023, rng.uniform(.005,.26), -320)
+                   for _ in range(18)) + brush(310,7100,.16)
+
+    def chime(notes):
+        return sum(bell(hz,.22,i*.106) for i,hz in enumerate(notes))
+
+    bank = {
+        "shot": wood(620)+.7*strike(360,.028,0,1080)+.55*brush(1800,7500,.026),
+        "hit": wood(290)+.4*bell(1105,.048)+.7*brush(780,7800,.034),
+        "jump": wood(185)+brush(450,5200,.09,.016,.031)+.48*strike(840,.087,.009,-665),
+        "land": wood(149)+.66*wood(243,.038)+brush(170,1900,.056),
+        "dash": brush(180,1970,.098,0,.044)+brush(1240,8000,.055,.048,.031)+.4*strike(73,.078,.01,350),
+        "pop": strike(100,.093,0,480)+wood(258,.024)+brush(180,5750,.094)+.6*wood(559,.112),
+        "hurt": brush(110,4950,.14)+strike(60,.15,0,280)+.62*bell(192,.16,.018),
+        "parry": chime([1046.5,1568])+brush(2800,9600,.12),
+        "special": brush(80,2300,.12)+.4*brush(1200,8900,.105,.03)+.8*bell(523,.21,.055)+.54*bell(784,.26,.089),
+        "phase": roll()+bell(392,.22,.30)+strike(65,.14,.31,95),
+        "scene": brush(210,2900,.12,.005,.038)+.68*wood(165,.11)+.42*wood(229,.135),
+        "duel": bell(635,.29)+.87*bell(635,.21,.21)+.54*brush(1700,4400,.13),
+        "won": chime([392,494,587,784,988,1175])+brush(3000,9850,.18,.5),
+        "lost": chime([392,330,294,196])+strike(76,.21,.35,140),
+        "toss0": wood(324)+.45*bell(1610,.074),
+        "toss1": wood(156)+wood(280,.054)+brush(310,2700,.04),
+        "toss2": bell(1100,.15)+brush(2140,5900,.065),
+        "toss3": wood(750)+wood(493,.081)+.31*bell(1220,.19),
+        "toss4": strike(640,.077,0,-405)+strike(890,.069,.034,-526)+brush(850,4100,.04),
+        "machine0": bell(330,.21)+strike(83,.12,0,144)+brush(1700,7800,.21),
+        "machine1": roll()+wood(159,.37)+brush(160,4500,.064,.37),
+        "machine2": brush(250,2650,.23,.02,.07)+chime([1175,880,1175]),
+        "machine3": sum(wood(290+(i%2)*130,i*.103) for i in range(6))+.5*bell(587,.32),
+        "machine4": fizz()+brush(180,3500,.24,.076,.046),
+    }
+    room = rng.normal(size=RATE)*np.exp(-t/.055)
+    room[:700] = 0
+    room *= .16/np.linalg.norm(room)
+    room[0] = 1
+    def finish(cue):
+        x = fftconvolve(cue,room)[:RATE]
+        return np.tanh(1.15*x/np.max(abs(x))) * np.clip((.97-t)*12,0,1)
+    pcm = np.concatenate([finish(cue) for cue in bank.values()])
+    ffmpeg("-f","f32le","-ar",str(RATE),"-ac","1","-i","pipe:0","-ar","32000","-b:a","112k",
+           MUSIC.parent/"foley.m4a",pcm=pcm.astype("<f4").tobytes())
+    (ROOT/"client/src/generated/foley.json").write_text(
+        json.dumps({name:i for i,name in enumerate(bank)},indent=2)+"\n")
 
 if __name__ == "__main__":
     voices()
-    for n, chart in enumerate(CHARTS):
-        score(n, *chart)
+    for track in CUTS:
+        arrange(*track)
+    foley()
     subprocess.run(["python3", ROOT / "script/audio/manifest.py"], check=True)

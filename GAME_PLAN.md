@@ -250,14 +250,18 @@ The scoreboard counts the crew cleared, the duel and the time taken. Rivals warn
 text and sounds. Parry a pink star for a card, then land the card during a warning to cancel
 the attack. The second phase puts the rival on a machine. In the third, the machine surges
 between heights. Each episode has its own first attack and cast of repeat enemies.
+The hunter can tap for a hop, hold for height and press down to leave a moving lift.
+A jump pressed just before landing or just after stepping off an edge still works.
+Regular shots commit at launch. Only the card homes in. The second stretch on Normal
+adds dives from the upper lane.
 
-| World | Episode | Crew | First attack |
-| --- | --- | --- | --- |
-| Luna | Midnight Malt | Skate Shakes | Bouncing cherries |
-| Mars | Return to Sender | Parcel Punks | Stamps over the last position |
-| Venus | Room Disservice | Hell's Bells | A gust across the floor |
-| Saturn | The 12:01 to Titan | Tick Hoppers | Orbiting gears |
-| Neptune | Deep Trouble | Puff Patrol | Rising bubbles |
+| World | Episode | Crew | First attack | Machine attack |
+| --- | --- | --- | --- | --- |
+| Luna | Midnight Malt | Skate Shakes | Bouncing cherries | Rebounding grill wheels |
+| Mars | Return to Sender | Parcel Punks | Stamps over the last position | A falling wall of parcels with an open bay |
+| Venus | Room Disservice | Hell's Bells | A gust across the floor | A bell that returns through the high lane |
+| Saturn | The 12:01 to Titan | Tick Hoppers | Orbiting gears | Two cogs turning on one arm |
+| Neptune | Deep Trouble | Puff Patrol | Rising bubbles | A column of water under the hunter |
 
 The first visit to a mode each session plays its skippable story. The Arcade preview works
 before the first case closes. Intermissions hold a still from the next set with a caption.
@@ -266,10 +270,13 @@ can supply the ten drawings and the vehicle for each unlocked rival.
 
 ## Sound (owner's call, 2026-09-26)
 
-Arcade uses the original cast taunts and narration with a radio mix, plus a theme for each
-world and one for duels. Rebuild the audio with `python3 script/audio/serial.py`. Web Audio
-synthesizes wordless voices for the five crews and plays the short action cues in `client/src/lib/sound.ts`. All respect the sound toggle.
-
+Arcade reuses the voice cast and makes eight arrangements from existing Suno takes.
+The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
+the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
+the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
+That script also packs the 24 sounds, including five different throws and five machines,
+into one bank and regenerates its index. Web Audio plays them and the five crews' wordless
+calls. All respect the sound toggle.
 
 - **Music (Suno Pro):** only sounds the late 1950s had (owner's call, 2026-10-07).
   The "future" comes from the era's own science fiction: theremin, vibraphone,

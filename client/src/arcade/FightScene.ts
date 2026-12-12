@@ -36,6 +36,14 @@ const GOLD = 0xe0a92a;
 const PINK = 0xff5fa2;
 const color = (css: string) => parseInt(css.replace("#", ""), 16);
 
+// Bottom transparent rows per frame, measured on each protected 288px sheet.
+// Plant the painted soles on the platform, even on a crouch or follow-through.
+const SOLE = [
+  [4,5,3,13,4,28,26,13,18,7], [4,5,4,17,4,20,39,8,28,2],
+  [4,3,2,14,4,20,36,9,22,7], [3,4,4,26,12,33,37,10,29,5],
+  [2,3,4,19,11,30,32,10,26,3],
+];
+
 const FONT_PULP = "Bangers, 'Permanent Marker', cursive";
 const FONT_MARKER = "'Permanent Marker', cursive";
 
@@ -74,9 +82,10 @@ export class FightScene extends Phaser.Scene {
     this.load.on("loaderror", () => { this.broken = true; });
     const locations = bountyById(boss.bounty)!.locations!;
     [...locations.map(l => l.image), boss.scene].forEach((src, i) => this.load.image("set" + i, src));
-    for (const [name, frameWidth] of [["hunter", 192], ["aim", 192], ["crew", 152], ["stride", 168], ["effects", 96]] as const) {
+    for (const [name, frameWidth] of [["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["aim", 192], ["crew", 152], ["stride", 168], ["effects", 96]] as const) {
       this.load.spritesheet(name, "./game/serial/" + name + ".webp", { frameWidth, frameHeight: frameWidth });
     }
+    this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
     this.load.image("rig", API_BASE + "/api/art/boss/" + boss.bounty + "/rig.webp");
     this.load.image("lift", "./game/serial/lift.webp");
     this.load.spritesheet("rival", API_BASE + "/api/art/boss/" + boss.bounty + "/duel.webp", { frameWidth: 288, frameHeight: 288 });
@@ -100,7 +109,7 @@ export class FightScene extends Phaser.Scene {
       return bg.setTint(0xfff7eb);
     });
     const shade = this.add.graphics();
-    shade.fillStyle(0xf3ddbe, 0.17).fillRect(0, 0, a.width, a.height);
+    shade.fillStyle(0x2a1827, 0.18).fillRect(0, 0, a.width, a.height);
     shade.fillStyle(0x301b12).fillRect(0, a.ground, a.width, a.height - a.ground);
     shade.fillStyle(0x593b2a).fillRect(0, a.ground, a.width, a.height - a.ground - 37);
     shade.fillStyle(GOLD).fillRect(0, a.ground, a.width, 3);
@@ -193,7 +202,7 @@ export class FightScene extends Phaser.Scene {
       } else if (e === "won" || e === "lost") {
         cam.shake(e === "won" ? 500 : 260, e === "won" ? 0.014 : 0.01);
         playBlip(e);
-      } else playBlip(e);
+      } else playBlip(e, routeFor(sim.boss.bounty).frame);
     }
     if (sim.meter !== this.lastMeter) {
       this.lastMeter = sim.meter;
@@ -213,7 +222,7 @@ export class FightScene extends Phaser.Scene {
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false) {
     this.cel(key,frame,x+1,y+2,size+3).setFlipX(flip).setTint(0x241207).setTintMode(Phaser.TintModes.FILL);
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      this.cel(key,frame,x+dx*1.65,y+dy*1.65,size).setFlipX(flip).setTint(0xffefbd).setTintMode(Phaser.TintModes.FILL);
+      this.cel(key,frame,x+dx*1.12,y+dy*1.12,size).setFlipX(flip).setTint(0xffefbd).setTintMode(Phaser.TintModes.FILL);
     }
     return this.cel(key,frame,x,y,size).setFlipX(flip);
   }
@@ -240,10 +249,6 @@ export class FightScene extends Phaser.Scene {
     for (let i=0; i<12; i++) {
       g.fillStyle(0x150e09, .043 * (i+1)).fillRect(0, a.ground-144+i*12, a.width, 12);
     }
-    for (let x = duel ? 12 : 12-(sim.travelMs*.167)%36; x < a.width; x+=36) {
-      g.fillStyle(PAPER,.85).fillRect(x,a.ground+1,9,2);
-      g.lineStyle(2,INK,.68).lineBetween(x,a.ground+4,x-15,a.height-37);
-    }
     const reel = sim.reel > 0;
     this.marquee.setVisible(reel);
     this.caption.setVisible(reel);
@@ -266,10 +271,16 @@ export class FightScene extends Phaser.Scene {
       this.hideSpare();
       return;
     }
+    const scroll = duel ? 0 : (sim.travelMs * .15) % 239;
+    for (let x = -scroll; x < a.width; x += 239) {
+      this.cel("decks",route.frame,x,a.ground-1,240).setOrigin(0).setDisplaySize(240,a.height - a.ground - 35);
+    }
     this.title.setText(duel ? sim.boss.name + "   /   " + sim.phase + " of 3" : (sim.act+1) + "   /   " + location.name);
     this.tally.setText(duel ? "Cards" : route.crew + "  × " + sim.stats.cleared);
     for (const l of sim.ledges) {
-      this.cel("lift",0,l.x+l.w/2,l.y+l.w*.11,l.w).setDisplaySize(l.w,l.w*.27);
+      const lx = lerp(l.px ?? l.x, l.x), ly = lerp(l.py ?? l.y, l.y);
+      this.cel("lift",0,lx+l.w/2,ly+10,l.w).setDisplaySize(l.w,21);
+      this.cel("decks",route.frame,lx,ly,l.w).setOrigin(0).setDisplaySize(l.w,11);
     }
     if (duel) {
       this.drawWarning(g);
@@ -278,22 +289,27 @@ export class FightScene extends Phaser.Scene {
       // Ready, crouch, wind up, release, follow through, recover. The throw
       // starts on the very tick the projectile leaves the rival's hand.
       const braced = sim.attack.state === "telegraph";
+      const walking = sim.phase === 1 && sim.walking && !braced;
       const pose = down || sim.staggerMs > 0 || (sim.line && sim.phase > 1 && sim.line.ms > 1300) ? 2
         : sim.throwMs > 210 ? 1 : sim.throwMs > 80 ? 5 : sim.throwMs > 0 ? 3
         : braced ? (sim.attack.ms < 390 ? 4 : 3)
         : sim.attack.state === "attack" && sim.attack.nextMs < 230 ? 4
-        : sim.phase === 1 ? 6 + Math.floor(sim.t / 133) % 4
-        : [0, 7, 3, 7][Math.floor(sim.t / 180) % 4];
+        : walking ? 6 + Math.floor(sim.footwork / 12) % 4 : 0;
       const bx = b.x + 42 - [0, 12, 0, 4, -3, 9, 0, 0, 0, 0][pose];
       const foot = b.y + b.h;
       const wide = a.width > 400;
-      const rigSize = (sim.phase === 3 ? 210 : 188) * (wide ? 1 : .82);
+      const rigSize = (sim.phase === 3 ? 199 : 181) * (wide ? 1 : .81);
       g.fillStyle(INK,.55).fillEllipse(bx,a.ground-1,sim.phase === 1 ? 84 : 136,10);
       if (sim.phase > 1) {
-        const rig = this.cel("rig",0,b.x+48,foot+rigSize*.185,rigSize);
-        rig.setDisplaySize(rigSize,rigSize * rig.height / rig.width);
-        // A running board connects the rider's feet to the curved hull.
-        this.cel("lift",0,b.x+43,foot+4,124).setDisplaySize(124,15);
+        // The chassis enters sideways while the rider vaults up. Keep the
+        // native aspect ratio and the bottom of the hull above the deck.
+        const approach = Math.max(0, 1 - (a.ground-foot)/99);
+        const center = b.x + 48 + 230 * approach**2;
+        const rig = this.cel("rig",0,center,0,rigSize);
+        const height = rigSize * rig.height / rig.width;
+        rig.setDisplaySize(rigSize,height);
+        rig.y = Math.min(a.ground-height/2+1,foot+rigSize*.135);
+        this.cel("lift",0,center-5,rig.y-rigSize*.135+4,124).setDisplaySize(124,15);
         if (sim.phase === 3) {
           const trail = (sim.t % 540)/540;
           this.cel("effects",8,b.x+97+12*trail,foot+13-42*trail,16+23*trail).setAlpha(1-trail);
@@ -301,22 +317,42 @@ export class FightScene extends Phaser.Scene {
       }
       // Keep each drawing's planted foot at the same height. The widest
       // poses need more space, and the upper lane has less headroom.
-      const scale = wide ? (sim.phase === 1 ? 1.46 : 1.22) : 1.06;
+      const scale = wide ? (sim.phase === 1 ? 1.46 : 1.08) : 1.06;
       const size = [126, 155, 125, 124, 131, 139, 135, 118, 131, 131][pose] * scale;
-      const sole = [0,0,0,10,1,17,9,4,4,2][pose] * scale;
-      this.actor("rival",pose,bx,foot+1-size/2+sole,size);
+      const sole = size * SOLE[route.frame][pose] / 288;
+      const fall = down ? Math.min(1, this.overMs / 650) : 0;
+      const recoil = sim.staggerMs > 0 ? 12 * Math.sin(sim.staggerMs * Math.PI / 650) : 0;
+      this.actor("rival",pose,bx+recoil+fall*24,foot+1-size/2+sole-35*Math.sin(Math.PI*fall)+fall*12,size);
+      if (sim.staggerMs > 0 || down) {
+        for (let i = 0; i < 3; i++) {
+          const t = (sim.t+this.overMs)/165 + i*2.094;
+          this.cel("effects",5,bx+36*Math.cos(t),foot-size*.93+8*Math.sin(t),16).setRotation(t);
+        }
+      }
       if (down) this.cel("effects",8,bx,foot-16,64).setAlpha(Math.max(0,1-this.overMs/650));
-      else if (sim.bossFlashMs > 0) this.cel("effects",7,b.x+20,b.y+28,27);
+      else if (sim.bossFlashMs > 0) this.cel("stunts",7,b.x+13,b.y+28,27+(60-sim.bossFlashMs)*.38)
+        .setRotation(sim.stats.shotsHit * .7).setAlpha(Math.min(1,sim.bossFlashMs/35));
       if (sim.attack.state === "telegraph") this.cel("effects",route.frame,b.x-4,b.y+18,32);
     } else {
       for (const r of sim.runners) {
-        const sprite = this.actor("crew", route.frame*2 + (Math.floor(r.age/105)%2), r.x, r.y - 4, a.width > 400 ? 70 : 57);
+        const pose = r.flash ? 2 : r.castMs ? 1 : !r.fired && r.age > 540 ? 0 : -1;
+        const size = a.width > 400 ? 69 : 59;
+        const dx = r.flash > 0 ? 6*r.flash/90 : r.castMs > 0 ? -5*r.castMs/155 : 0;
+        const cycle = Math.floor(r.age/105)%4;
+        const alt = pose >= 0 ? pose : cycle === 1 ? 0 : cycle === 3 ? 1 : -1;
+        const sprite = this.actor(alt < 0 ? "crew" : "follies",
+          alt < 0 ? route.frame*2 + cycle/2 : route.frame*4 + alt,
+          lerp(r.px,r.x)+dx, lerp(r.py,r.y) + 25 - size*.46, size);
         if (r.flash > 0) sprite.setTint(0xe86429).setTintMode(Phaser.TintModes.SCREEN);
         if (!r.fired) this.cel("effects",9,r.x-10,r.y-27,18);
       }
       for (const b of sim.bursts) {
-        const age = 1 - b.ms / 300;
-        this.cel("effects", b.ms > 180 ? 7 : 8, b.x, b.y - 18*age, 46 + 34*age).setAlpha(Math.min(1,b.ms/140));
+        const age = 1 - b.ms / 440;
+        if (age < .77) {
+          this.cel("follies",route.frame*4+3,b.x+43*age,b.y-140*age+190*age*age,67)
+            .setRotation(age*4).setAlpha(Math.min(1, (.77-age)*4));
+        }
+        this.cel("effects", b.ms > 340 ? 7 : 8, b.x, b.y - 18*age, 34 + 39*age).setAlpha(Math.min(1,b.ms/140));
         for (let n=0; n<5; n++) {
           const angle = 1.257*n + b.y;
           const distance = 16 + 36*age;
@@ -329,24 +365,15 @@ export class FightScene extends Phaser.Scene {
     // The hunter's shots
     for (const shot of sim.shots) {
       const x = lerp(shot.px, shot.x);
+      const y = lerp(shot.py, shot.y);
       if (shot.big) {
-        // A card, thrown
-        g.fillStyle(GOLD, 1);
-        g.lineStyle(2, INK, 1);
-        const pts = [
-          new Phaser.Math.Vector2(x + 9, shot.y),
-          new Phaser.Math.Vector2(x, shot.y - 8),
-          new Phaser.Math.Vector2(x - 9, shot.y),
-          new Phaser.Math.Vector2(x, shot.y + 8),
-        ];
-        g.fillPoints(pts, true);
-        g.strokePoints(pts, true);
+        this.cel("stunts",5,x,y,39).setFlipX(true).setRotation(sim.t/97);
       } else {
-        const rise = Math.max(-9, Math.min(9, shot.vy / ARCADE_HERO.shotSpeed * 15));
-        g.fillStyle(0x46fff3,.62).fillTriangle(x-22,shot.y-rise,x,shot.y-3,x,shot.y+3);
-        g.fillStyle(0x83fff8).fillEllipse(x, shot.y, 13, 6);
-        g.lineStyle(1.25, 0x0a4749).strokeEllipse(x, shot.y, 13, 6);
-        g.fillStyle(0xffffff).fillEllipse(x+1,shot.y-1,8,2);
+        const dx = shot.vx / ARCADE_HERO.shotSpeed, dy = shot.vy / ARCADE_HERO.shotSpeed;
+        g.fillStyle(0x46fff3,.8).fillTriangle(x-26*dx,y-26*dy,x+4*dy,y-4*dx,x-4*dy,y+4*dx);
+        g.fillStyle(0x83fff8).fillCircle(x,y,4.5);
+        g.lineStyle(1.25, 0x0a4749).strokeCircle(x,y,4.5);
+        g.fillStyle(0xffffff).fillCircle(x+1,y-1,2.5);
       }
     }
 
@@ -355,9 +382,46 @@ export class FightScene extends Phaser.Scene {
       const y = lerp(p.py, p.y);
       if (y > a.ground + 4 || y < 34) continue;
       if ((p.age ?? 0) < 0) {
-        g.fillStyle(GOLD,.23).fillRect(x-11,50,22,a.ground-50);
+        const radius = p.motion === "chute" ? 22 : p.motion === "blowhole" ? 16 : 11;
+        g.fillStyle(GOLD,.26).fillRect(x-radius,50,radius*2,a.ground-50);
+        g.lineStyle(2,PAPER,.94).lineBetween(x-radius,a.ground-2,x+radius,a.ground-2);
+        if (p.motion === "chute" || p.motion === "blowhole") {
+          this.cel("stunts",route.frame,x,y,33).setAlpha(.75);
+          continue;
+        }
         g.lineStyle(2,GOLD,.9).strokeCircle(x,y,12);
         this.cel("effects",p.pink ? 9 : route.frame,x,y,21);
+        continue;
+      }
+      if (p.motion === "blowhole") {
+        const h = Math.max(1, a.ground-y);
+        for (let j=0; j<h; j+=4) {
+          const ripple = Math.sin(sim.t*.021 + j*.12);
+          const w = 14 + ripple*2 + 6*(1-j/h)**6;
+          const cx = x+15 + ripple;
+          g.fillStyle(0x0d596d).fillRect(cx-w-1,y+j,w*2+2,5);
+          g.fillStyle(0x25bdc9).fillRect(cx-w,y+j,w*2,5);
+          g.fillStyle(0x91f8eb).fillRect(cx-w+2,y+j,w*.43,5);
+          g.fillStyle(0xe5ffed).fillRect(cx+w-4,y+j,2,5);
+        }
+        for (let j=0;j<7;j++) {
+          const u = (sim.t/310 + j*.417) % 1;
+          g.fillStyle(0xfafff2,.9).fillEllipse(x+15+(j%2 ? 1 : -1)*(20+10*u),y+u*h,3,6);
+        }
+        this.cel("stunts",4,x+15,y+9,58);
+        this.cel("stunts",4,x+15,a.ground-9,43).setAlpha(.78);
+        continue;
+      }
+      if (p.motion === "pendulum") {
+        g.lineStyle(5,INK).lineBetween(p.center!,a.ground-87,x,y);
+        g.lineStyle(2,GOLD).lineBetween(p.center!,a.ground-87,x,y);
+        this.cel("stunts",3,x,y,44).setRotation(-sim.t / 125);
+        continue;
+      }
+      if (p.motion === "return" || p.motion === "griddle" || p.motion === "chute") {
+        const parcel = p.motion === "chute";
+        this.cel("stunts",route.frame,x,y-(parcel ? 12 : 0),parcel ? 72 : 55)
+          .setFlipX(p.vx > 0).setRotation(p.motion === "griddle" ? -sim.t/105 : 0);
         continue;
       }
       if (p.w && p.h) {
@@ -377,28 +441,38 @@ export class FightScene extends Phaser.Scene {
     const h = sim.hero;
     const x = lerp(h.px,h.x) + ARCADE_HERO.width/2;
     const feet = lerp(h.py,h.y) + ARCADE_HERO.height;
-    const running = !duel || h.px !== h.x;
-    const pose = sim.over === "lost" || h.hurtMs > 800 ? 5 : h.dashMs > 0 ? 4 :
-      !h.grounded ? 3 : 0;
-    g.fillStyle(INK,.5).fillEllipse(x,a.ground-1,35,6);
-    if (running && h.grounded && pose === 0) {
-      const gait = (sim.t % 290) / 290;
-      this.cel("effects",8,x-12-22*gait,feet-5-12*gait,10+15*gait).setAlpha(.82*(1-gait));
-    }
-    if (pose === 4) this.cel("effects",6,x-h.dashDir*25,feet-18,52).setFlipX(h.dashDir<0);
-    const size = [68,54,65,68,75,68][pose];
-    const stride = pose < 3 && running;
-    const aiming = pose === 0 && !stride && h.fireCooldown > 0;
+    const running = (!duel && feet > a.ground-2) || Math.abs(h.vx) > 10;
+    const hurt = sim.over === "lost" || h.hurtMs > 820;
+    const dash = h.dashMs > 0;
+    const takeoff = h.vy < -355 ? 0 : h.vy < -140 ? 1 : h.vy < 115 ? 2 : h.vy < 345 ? 6 : 3;
+    const flight = sim.over === "won" ? 7 : dash ? 5 : !h.grounded ? takeoff : h.landMs > 0 ? 4 : -1;
+    const stride = running && !hurt && flight === -1;
     const frame = Math.floor(sim.t / 100) % 8;
-    const hero = stride
-      ? this.actor("stride", Math.floor(sim.t/76)%8, x, feet-35, 75)
-      : aiming ? this.actor("aim", frame, x, feet-35, 72)
-      : this.actor("hunter", pose, x, feet+1-size/2, size, pose===4 && h.dashDir<0);
+    const radius = Math.max(12,38-(a.ground-feet)*.12);
+    g.fillStyle(INK,.49).fillEllipse(x,a.ground-1,radius,5);
+    if (stride || h.landMs > 0) {
+      const gait = h.landMs > 0 ? 1-h.landMs/95 : (h.stride%43)/43;
+      this.cel("stunts",6,x-12-18*gait,feet-7,41+16*gait).setAlpha(.88*(1-gait));
+    }
+    if (dash) {
+      const sign = h.dashDir;
+      for (let i=3;i>0;i--) this.cel("flight",5,x-sign*14*i,feet-22,83).setFlipX(sign<0).setAlpha(.24/i);
+      this.cel("stunts",8,x-sign*44,feet-20,48).setFlipX(sign<0);
+    }
+    const boot = Math.floor(h.stride/11)%8;
+    const contact = [157,155,158,148,152,156,157,158][boot] / 168 - .5;
+    const hero = hurt ? this.actor("hunter",5,x,feet-33,68)
+      : flight >= 0 ? this.actor("flight",flight,x,feet-[33,32,30,34,24,21,29,35][flight],
+          [70,69,64,71,66,86,75,73][flight],dash && h.dashDir<0)
+      : stride ? this.actor("stride",boot,x,feet-75*contact,75)
+      : h.fireCooldown ? this.actor("aim",frame,x,feet-35,72)
+      : this.actor("hunter",0,x,feet-33,68);
     if (this.opts.suit.color !== "#b9bec4") hero.setTint(color(this.opts.suit.color)).setTintMode(Phaser.TintModes.OVERLAY);
     if (h.hurtMs>0 && Math.floor(h.hurtMs/90)%2) hero.setAlpha(.5);
-    if (h.fireCooldown > 92 && pose !== 5) {
-      const tip = stride ? [30, 46] : pose === 0 ? [29, [56,50,56,48,46,45,52,54][frame]] : pose === 3 ? [29, 37] : [33, 34];
-      this.cel("effects",5,x+tip[0],feet-tip[1],14);
+    if (h.fireCooldown > 92 && !hurt && !dash && !sim.over) {
+      const tip = stride ? [30,46] : flight >= 0 ? [29,[51,46,28,43,38,28,45][flight]]
+        : [29,[56,50,56,48,46,45,52,54][frame]];
+      this.cel("effects",5,x+tip[0],feet-tip[1],16);
     }
     this.hideSpare();
     this.drawHud(a);
@@ -443,12 +517,18 @@ export class FightScene extends Phaser.Scene {
     if (!attack) return;
     const blink = Math.floor(sim.t / 120) % 2 === 0;
     g.fillStyle(GOLD, blink ? 0.95 : 0.45);
-    if (attack.kind === "wave") {
+    if (attack.kind === "wave" || attack.kind === "griddle") {
       // Arrows along the ground: jump this one
       for (let x = a.boss.x - 24; x > 8; x -= 26) g.fillTriangle(x, a.ground - 6, x + 9, a.ground - 11, x + 9, a.ground - 1);
-    } else if (attack.kind === "rain") {
+    } else if (attack.kind === "rain" || attack.kind === "chute") {
       // Marks along the sky
       for (let x = 22; x < a.boss.x - 20; x += 34) g.fillTriangle(x - 5, 40, x + 5, 40, x, 48);
+    } else if (attack.kind === "pendulum" || attack.kind === "return") {
+      this.cel("stunts",routeFor(sim.boss.bounty).frame,a.boss.x-8,a.boss.y+106,49)
+        .setRotation(sim.t/240).setAlpha(blink ? .96 : .74);
+    } else if (attack.kind === "blowhole") {
+      const x = sim.hero.x + 11;
+      g.fillTriangle(x-12,a.ground-4,x,a.ground-15,x+12,a.ground-4);
     } else if (attack.kind === "aimed") {
       // Sights on the hunter
       const hx = sim.hero.x + ARCADE_HERO.width / 2;

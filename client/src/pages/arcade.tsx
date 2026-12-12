@@ -57,7 +57,7 @@ export default function Arcade() {
   const transition = useRef(0);
   const [view, setView] = useState<View>({ kind: "card" });
   const [act, setAct] = useState(0);
-  useMusic(view.kind === "fight" && act === 2 ? "serial-draw" : view.kind === "card" ? "serial-malt" : SERIAL_THEMES[routeFor(view.boss.bounty).frame]);
+  useMusic(view.kind === "fight" && act === 2 ? "encore-draw" : view.kind === "card" ? "encore-preview" : SERIAL_THEMES[routeFor(view.boss.bounty).frame]);
   const [mode, setModeState] = useState<ArcadeMode>(readMode);
   const [board, setBoard] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -315,9 +315,9 @@ function Intro({
 function HowToFight({ touch }: { touch: boolean }) {
   return (
     <ul className="how-to-fight">
-      <li>{touch ? "Slide your thumb on the left of the pad to run." : "Arrows or A and D to run."}</li>
+      <li>{touch ? "Slide left or right to run. Slide down to drop through a lift." : "Arrows or A and D to run. Down or S drops through a lift."}</li>
       <li>{touch ? "Jump and Dash on the right. A dash passes through anything." : "Z or Space to jump, X or Shift to dash. A dash passes through anything."}</li>
-      <li>Auto-fire is on. Jump to hit high targets or land on lifts. Jump again next to a pink star to parry it.</li>
+      <li>Hold Jump to go higher. Tap again near a pink star to parry. You fire automatically. Get level with the target for a clear shot.</li>
       <li>{touch ? "Save cards for the duel. Tap Card during a warning to stop an attack." : "V throws a card. Hit during a warning to stop the attack. C switches firing off and on, P pauses."}</li>
     </ul>
   );
@@ -423,7 +423,7 @@ function Fight({
         <Pad controls={controls} cards={act === 2 ? cards : 0} autoFire={autoFire} onAutoFire={setAutoFire} />
       ) : (
         <p className="arcade-keys">
-          <kbd>←</kbd> <kbd>→</kbd> run, <kbd>Z</kbd> jump, <kbd>X</kbd> dash, <kbd>V</kbd> card ({cards}), <kbd>C</kbd> fire{" "}
+          <kbd>←</kbd> <kbd>→</kbd> run, <kbd>↓</kbd> drop, <kbd>Z</kbd> jump, <kbd>X</kbd> dash, <kbd>V</kbd> card ({cards}), <kbd>C</kbd> fire{" "}
           {autoFire ? "on" : "off"}, <kbd>P</kbd> pause
         </p>
       )}
@@ -455,13 +455,14 @@ function Pad({
   autoFire: boolean;
   onAutoFire: (on: boolean) => void;
 }) {
-  const [stick, setStick] = useState<{ x: number; y: number; dx: number } | null>(null);
+  const [stick, setStick] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const zone = useRef<HTMLDivElement>(null);
   const pointer = useRef<number | null>(null);
   const DEAD = 10;
   const REACH = 34;
 
-  const steer = (dx: number) => {
+  const steer = (dx: number, dy = 0) => {
+    controls.drop = dy > 21;
     controls.left = dx < -DEAD;
     controls.right = dx > DEAD;
   };
@@ -471,15 +472,16 @@ function Pad({
     pointer.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
     const r = e.currentTarget.getBoundingClientRect();
-    setStick({ x: e.clientX - r.left, y: e.clientY - r.top, dx: 0 });
+    setStick({ x: e.clientX - r.left, y: e.clientY - r.top, dx: 0, dy: 0 });
     steer(0);
   };
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (pointer.current !== e.pointerId || !stick) return;
     const r = e.currentTarget.getBoundingClientRect();
     const dx = Math.max(-REACH, Math.min(REACH, e.clientX - r.left - stick.x));
-    setStick({ ...stick, dx });
-    steer(dx);
+    const dy = Math.max(0, Math.min(REACH, e.clientY - r.top - stick.y));
+    setStick({ ...stick, dx, dy });
+    steer(dx, dy);
   };
   const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (pointer.current !== e.pointerId) return;
@@ -489,6 +491,10 @@ function Pad({
   };
   const press = (key: "jump" | "dash" | "special") => (e: React.PointerEvent) => {
     e.preventDefault();
+    if (key === "jump") {
+      controls.jumpHeld = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
     controls[key] = true;
   };
 
@@ -501,19 +507,19 @@ function Pad({
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        aria-label="Run: slide left or right"
+        aria-label="Slide sideways to run or down to drop"
         data-testid="pad-stick"
       >
         {stick ? (
           <span className="pad-stick" style={{ left: stick.x, top: stick.y }}>
-            <span className="pad-knob" style={{ transform: `translate(${stick.dx}px, 0)` }} />
+            <span className="pad-knob" style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} />
           </span>
         ) : (
-          <span className="pad-hint marker-text">Slide to run</span>
+          <span className="pad-hint marker-text">Run ↔ · Drop ↓</span>
         )}
       </div>
       <div className="pad-buttons">
-        <button className="pad-btn is-jump pulp-title" onPointerDown={press("jump")} data-testid="pad-jump">
+        <button className="pad-btn is-jump pulp-title" onPointerDown={press("jump")} onLostPointerCapture={() => { controls.jumpHeld = false; }} data-testid="pad-jump">
           Jump
         </button>
         <button className="pad-btn is-dash pulp-title" onPointerDown={press("dash")} data-testid="pad-dash">

@@ -48,7 +48,7 @@ export default function Title() {
   const [codeSheet, setCodeSheet] = useState(false);
   const [, navigate] = useLocation();
   // The theme starts with the radio: the "Turn on the radio" tap is what lets phones play it
-  useMusic(stage === "gate" ? null : reel === "office" ? "office" : reel === "party" ? "investigate" : reel ? "serial-malt" : "hub");
+  useMusic(stage === "gate" ? null : reel === "office" ? "office" : reel === "party" ? "investigate" : reel ? "encore-preview" : "hub");
 
   useEffect(() => {
     const onBack = () => { setReel(null); setStage((s) => (s === "gate" || s === "intro" ? s : "menu")); };

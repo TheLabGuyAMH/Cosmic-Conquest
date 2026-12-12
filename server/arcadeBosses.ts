@@ -38,6 +38,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "You're cutting into my lunch rush!",
         attacks: [
           { kind: "skip", cue: "Cherry bounce!", telegraphMs: 900, count: 3, intervalMs: 770, speed: 168, pink: 3 },
+          { kind: "griddle", cue: "Hot wheels!", telegraphMs: 980, count: 2, intervalMs: 980, speed: 212 },
           { kind: "spread", cue: "Order up!", telegraphMs: 600, count: 5, arc: 40, speed: 205, pink: 5 },
           { kind: "rain", cue: "Cherry shower!", telegraphMs: 700, count: 6, intervalMs: 260, speed: 210 },
           { kind: "wave", cue: "Grease fire!", telegraphMs: 650, count: 2, intervalMs: 900, height: 26, speed: 230 },
@@ -47,6 +48,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.33,
         line: "Twenty years! Twenty years I fed this colony!",
         attacks: [
+          { kind: "griddle", cue: "Hot wheels!", telegraphMs: 845, count: 3, intervalMs: 980, speed: 237 },
           { kind: "skip", cue: "Cherry bounce!", telegraphMs: 800, count: 4, intervalMs: 720, speed: 180, pink: 3 },
           { kind: "aimed", cue: "Malt cherries!", telegraphMs: 500, count: 5, intervalMs: 330, speed: 250, pink: 2 },
           { kind: "rain", cue: "Cherry shower!", telegraphMs: 600, count: 9, intervalMs: 200, speed: 235, pink: 4 },
@@ -85,6 +87,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "In triplicate, hunter! In triplicate!",
         attacks: [
           { kind: "stamp", cue: "Express mail!", telegraphMs: 900, count: 3, intervalMs: 610, speed: 292, pink: 3 },
+          { kind: "chute", cue: "Mind the gap!", telegraphMs: 980, count: 1, intervalMs: 1280, speed: 315 },
           { kind: "spread", cue: "Rubber stamps!", telegraphMs: 600, count: 5, arc: 44, speed: 215, pink: 5 },
           { kind: "wave", cue: "Freight dolly!", telegraphMs: 650, count: 2, intervalMs: 800, height: 30, speed: 250 },
           { kind: "aimed", cue: "Stamped!", telegraphMs: 550, count: 5, intervalMs: 320, speed: 250, pink: 3 },
@@ -94,6 +97,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.33,
         line: "The system is never wrong!",
         attacks: [
+          { kind: "chute", cue: "Mind the gap!", telegraphMs: 845, count: 2, intervalMs: 1280, speed: 353 },
           { kind: "stamp", cue: "Express mail!", telegraphMs: 800, count: 4, intervalMs: 560, speed: 304, pink: 3 },
           { kind: "rain", cue: "Paperwork!", telegraphMs: 550, count: 10, intervalMs: 180, speed: 240, pink: 5 },
           { kind: "spread", cue: "Rubber stamps!", telegraphMs: 550, count: 7, arc: 64, speed: 225, pink: 4 },
@@ -131,6 +135,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "The fog rolls in, sweetheart.",
         attacks: [
           { kind: "gust", cue: "Crosswind!", telegraphMs: 900, count: 3, intervalMs: 690, speed: 189, pink: 3 },
+          { kind: "return", cue: "Back it comes!", telegraphMs: 980, count: 1, intervalMs: 1160, speed: 222 },
           { kind: "rain", cue: "Fog bank!", telegraphMs: 600, count: 10, intervalMs: 200, speed: 195, pink: 5 },
           { kind: "spread", cue: "Cape flourish!", telegraphMs: 600, count: 5, arc: 46, speed: 225, pink: 5 },
           { kind: "wave", cue: "Gondola swoop!", telegraphMs: 650, count: 2, intervalMs: 750, height: 30, speed: 265 },
@@ -140,6 +145,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.33,
         line: "Nobody catches the Fog Phantom!",
         attacks: [
+          { kind: "return", cue: "Back it comes!", telegraphMs: 845, count: 2, intervalMs: 1160, speed: 249 },
           { kind: "gust", cue: "Crosswind!", telegraphMs: 800, count: 4, intervalMs: 640, speed: 201, pink: 3 },
           { kind: "aimed", cue: "Flashbulbs!", telegraphMs: 500, count: 6, intervalMs: 300, speed: 265, pink: 3 },
           { kind: "spread", cue: "Cape flourish!", telegraphMs: 550, count: 7, arc: 70, speed: 230, pink: 7 },
@@ -178,6 +184,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "Thirty years I tended Aurora's machines!",
         attacks: [
           { kind: "orbit", cue: "Turn back time!", telegraphMs: 900, count: 3, intervalMs: 850, speed: 159, pink: 3 },
+          { kind: "pendulum", cue: "Pendulum!", telegraphMs: 980, count: 1, intervalMs: 1620, speed: 136 },
           { kind: "rain", cue: "Meteor shower!", telegraphMs: 600, count: 10, intervalMs: 200, speed: 215, pink: 5 },
           { kind: "spread", cue: "Ring storm!", telegraphMs: 600, count: 7, arc: 70, speed: 220, pink: 7 },
           { kind: "wave", cue: "Gear wheel!", telegraphMs: 600, count: 2, intervalMs: 700, height: 32, speed: 265 },
@@ -187,6 +194,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.33,
         line: "Class dismissed!",
         attacks: [
+          { kind: "pendulum", cue: "Pendulum!", telegraphMs: 845, count: 2, intervalMs: 1620, speed: 152 },
           { kind: "orbit", cue: "Turn back time!", telegraphMs: 800, count: 4, intervalMs: 800, speed: 171, pink: 3 },
           { kind: "aimed", cue: "Little planets!", telegraphMs: 500, count: 7, intervalMs: 280, speed: 270, pink: 3 },
           { kind: "rain", cue: "Meteor shower!", telegraphMs: 550, count: 13, intervalMs: 160, speed: 235, pink: 4 },
@@ -225,6 +233,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "Twice nightly, I hold my breath for four minutes!",
         attacks: [
           { kind: "tide", cue: "High tide!", telegraphMs: 900, count: 3, intervalMs: 560, speed: 214, pink: 3 },
+          { kind: "blowhole", cue: "Clear the vents!", telegraphMs: 980, count: 2, intervalMs: 850, speed: 395 },
           { kind: "spread", cue: "Pearl spray!", telegraphMs: 600, count: 7, arc: 60, speed: 225, pink: 7 },
           { kind: "wave", cue: "Riptide!", telegraphMs: 600, count: 2, intervalMs: 700, height: 34, speed: 270 },
           { kind: "aimed", cue: "Pearl dive!", telegraphMs: 550, count: 5, intervalMs: 320, speed: 290, pink: 2 },
@@ -234,6 +243,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.33,
         line: "Aurora's fortune belongs to whoever dives deepest!",
         attacks: [
+          { kind: "blowhole", cue: "Clear the vents!", telegraphMs: 845, count: 3, intervalMs: 850, speed: 442 },
           { kind: "tide", cue: "High tide!", telegraphMs: 800, count: 4, intervalMs: 510, speed: 226, pink: 3 },
           { kind: "rain", cue: "Bubbles!", telegraphMs: 500, count: 14, intervalMs: 150, speed: 230, pink: 3 },
           { kind: "spread", cue: "Pearl spray!", telegraphMs: 550, count: 9, arc: 90, speed: 235, pink: 9 },

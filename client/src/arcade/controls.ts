@@ -7,7 +7,9 @@ export interface Controls {
   left: boolean;
   right: boolean;
   // Held keys (the pad's stick sets left/right directly)
-  keys: { left: boolean; right: boolean };
+  keys: { left: boolean; right: boolean; drop: boolean };
+  drop: boolean;
+  jumpHeld: boolean;
   autoFire: boolean;
   jump: boolean;
   dash: boolean;
@@ -19,7 +21,9 @@ export function createControls(): Controls {
   return {
     left: false,
     right: false,
-    keys: { left: false, right: false },
+    keys: { left: false, right: false, drop: false },
+    drop: false,
+    jumpHeld: false,
     autoFire: true,
     jump: false,
     dash: false,
@@ -35,6 +39,8 @@ export function takeInput(c: Controls): ArcadeInput {
     right: c.right || c.keys.right,
     fire: c.autoFire,
     jump: c.jump,
+    jumpHeld: c.jumpHeld,
+    drop: c.drop || c.keys.drop,
     dash: c.dash,
     special: c.special,
   };
@@ -43,6 +49,7 @@ export function takeInput(c: Controls): ArcadeInput {
 }
 
 export function releaseAll(c: Controls) {
+  c.drop = c.keys.drop = c.jumpHeld = false;
   c.left = c.right = c.keys.left = c.keys.right = false;
   c.jump = c.dash = c.special = false;
 }
@@ -53,6 +60,10 @@ export function releaseAll(c: Controls) {
 export function listenToKeyboard(c: Controls, on: { pause: () => void; fireToggled: (on: boolean) => void }): () => void {
   const held = (e: KeyboardEvent, down: boolean): boolean => {
     switch (e.code) {
+      case "ArrowDown":
+      case "KeyS":
+        c.keys.drop = down;
+        return true;
       case "ArrowLeft":
       case "KeyA":
         c.keys.left = down;
@@ -79,7 +90,7 @@ export function listenToKeyboard(c: Controls, on: { pause: () => void; fireToggl
       case "ArrowUp":
       case "KeyW":
       case "Space":
-        c.jump = true;
+        c.jump = c.jumpHeld = true;
         break;
       case "KeyX":
       case "ShiftLeft":
@@ -103,6 +114,7 @@ export function listenToKeyboard(c: Controls, on: { pause: () => void; fireToggl
     e.preventDefault();
   };
   const onUp = (e: KeyboardEvent) => {
+    if (["KeyZ", "ArrowUp", "KeyW", "Space"].includes(e.code)) c.jumpHeld = false;
     if (held(e, false)) e.preventDefault();
   };
   // A key let go while the window is in the background never reports its release

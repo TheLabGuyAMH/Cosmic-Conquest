@@ -2,6 +2,17 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Movement, timing and the original sound
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues the Arcade objective quoted below.
+
+> You need to make sure to continue working on the game physics and character physics. Unless your screenshots I’m seeing here in the thread are not truly representative of the state of the game, then I feel as though you are taking some lazy liberties thinking the game looks and plays like Cuphead right now. Also the music you used sounds nothing like the music that was already in the game. The sound effects could be better too.
+
+- Proposal, unreviewed by Anthony. Use the original Suno takes as the source for eight Arcade arrangements. Removed the six synthesized tracks. Keep the dialogue and replace repeated tones with 24 rendered sound effects, including distinct throws and machine cues.
+- Proposal, unreviewed by Anthony. A held jump rises farther than a tap. Lifts carry a standing hunter, pressing down leaves the lift and a short window accepts early and late jumps. Ordinary shots can miss. Cards keep homing so a saved card can interrupt a dangerous attack. Added a new machine pattern per rival, 28 character drawings, five decks and nine effects illustrations.
+- Keyboard play with pauses on an isolated local database. On Luna I interrupted Cookie, cleared 16 Skate Shakes and lost in phase one at 2,250. On the updated Saturn build I landed on a moving lift, rode it, dropped and dashed, cleared 22 Tick Hoppers and lost in phase one at 1,892. The Venus phone simulation exercised a tap, hold, dash, down, pause, resume and exit. The first recording exposed the vehicles clipping into the score bar. Adjusted the hull placement and removed a double exhaust.
+- Local type check, 97 tests and production build passed. Scripts with ordinary keyboard inputs won both recorded Normal runs in local Chrome, Luna at 17,260 and Neptune at 18,445. Every episode passed the score and completion test on both difficulties and aspect ratios. The studio trailer makes movement visible but does not prove equivalent control feel or hand animation. The benchmark is still open.
+
 ## 2026-12-12 · Arcade episodes and illustrated reels
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d)

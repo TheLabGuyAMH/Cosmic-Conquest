@@ -35,11 +35,11 @@ export const routeCount = (id: string) => routeFor(id).waves.join("").replaceAll
 export const ARCADE_HERO = {
   hp: 3,
   width: 22,
-  height: 34,
-  speed: 170, // px per second
-  jumpVelocity: 545,
-  gravity: 1400,
-  dashSpeed: 430,
+  height: 46,
+  speed: 202, // px per second
+  jumpVelocity: 605,
+  gravity: 1580,
+  dashSpeed: 475,
   dashMs: 170,
   dashCooldownMs: 450,
   // Blinking and untouchable after a hit
@@ -65,6 +65,8 @@ export const ARCADE_STEP_MS = 1000 / 60;
 // One of a boss's attacks. Every attack is announced (`cue`, a wind-up of `telegraphMs`)
 // before anything flies. `pink`: every nth projectile is pink and can be parried.
 export type ArcadeAttack = { cue: string; telegraphMs: number; speed: number; pink?: number } & (
+  // The second and third rounds borrow the machinery of that case.
+  | { kind: "griddle" | "chute" | "return" | "pendulum" | "blowhole"; count: number; intervalMs: number }
   // The five signature moves use different motion after release.
   | { kind: "skip" | "stamp" | "gust" | "orbit" | "tide"; count: number; intervalMs: number }
   // A fan of shots from the boss toward the hero

@@ -1,3 +1,4 @@
+import slots from "@/generated/foley.json";
 import { useEffect, useSyncExternalStore } from "react";
 import { API_BASE } from "@/lib/queryClient";
 import { dropVoiceOnPlayError, engineNeedsWake, musicOnVisibility, voiceOnVisibility } from "@/lib/votes";
@@ -9,8 +10,8 @@ import { dropVoiceOnPlayError, engineNeedsWake, musicOnVisibility, voiceOnVisibi
 // Music volume goes through a Web Audio gain node: iPhones ignore changes to an audio
 // element's own volume, so fades and ducking would do nothing there otherwise.
 
-export const SERIAL_THEMES = ["serial-malt", "serial-postal", "serial-mist", "serial-clock", "serial-diver"] as const;
-export type Track = typeof SERIAL_THEMES[number] | "serial-draw" | "hub" | "office" | "investigate" | "showdown" | "aurelia" | "venus";
+export const SERIAL_THEMES = ["encore-malt", "encore-postal", "encore-mist", "encore-clock", "encore-diver"] as const;
+export type Track = typeof SERIAL_THEMES[number] | "encore-preview" | "encore-draw" | "hub" | "office" | "investigate" | "showdown" | "aurelia" | "venus";
 
 const ENABLED_KEY = "cc_sound_on";
 const MUSIC_VOLUME = 0.45;
@@ -106,6 +107,7 @@ function sync() {
   current = null;
   if (!target) return;
 
+  if (target.startsWith("encore-")) void loadFoley();
   const el = new Audio(musicUrl(nextTake(target)));
   // A single take loops; with two or more, each plays through and hands over to the next
   el.loop = takesOf(target).length === 1;
@@ -223,58 +225,47 @@ export function useMusic(track: Track | null) {
   }, [track]);
 }
 
-// Arcade Foley: layered pitch sweeps, mallet strikes and a filtered noise brush.
-// Each sound owns a short envelope so rapid hits don't cut each other off.
-type Note = [from: number, to: number, duration: number, level: number, delay?: number];
-const CUES = {
-  shot: [[1270, 410, .063, .026]],
-  throw: [[500, 148, .15, .065], [970, 320, .12, .03]],
-  hit: [[365, 220, .05, .038]],
-  jump: [[255, 810, .23, .07]],
-  dash: [[915, 155, .17, .048]],
-  pop: [[420, 90, .18, .12], [970, 1340, .09, .05]],
-  hurt: [[231, 57, .3, .13], [330, 61, .25, .075, .04]],
-  parry: [[880, 880, .26, .1], [1319, 1319, .33, .08, .06], [1760, 1760, .32, .04, .11]],
-  special: [[230, 1360, .28, .08], [460, 2720, .25, .04]],
-  phase: [[220, 440, .35, .09], [330, 660, .36, .09, .09]],
-  scene: [[587,587,.31,.07], [784,784,.32,.08,.11]],
-  duel: [[932,932,.42,.1], [1397,1397,.55,.065,.06]],
-  won: [392,494,587,784,988,1175].map((f,i) => [f,f,.52,.095,i*.095] as Note),
-  lost: [392,330,294,196].map((f,i) => [f,f*.93,.52,.095,i*.16] as Note),
-} satisfies Record<string, Note[]>;
-let brush: AudioBuffer | undefined;
-export function playBlip(kind: keyof typeof CUES) {
+// Compact, one-second slots share a single download. A late or failed
+// load must never queue old impacts or hold up the game clock.
+const LEVELS = {
+  shot: .069, hit: .086, jump: .21, land: .17, dash: .25, pop: .31,
+  hurt: .45, parry: .24, special: .31, phase: .38, scene: .28,
+  duel: .28, won: .32, lost: .32, throw: .22, machine: .39,
+};
+let bank: AudioBuffer | null = null;
+let loading: Promise<void> | null = null;
+let take = 0;
+function loadFoley() {
+  const ac = audioContext();
+  if (!ac || bank) return;
+  loading ??= fetch("./audio/foley.m4a")
+    .then(r => r.arrayBuffer())
+    .then(bytes => ac.decodeAudioData(bytes))
+    .then(decoded => { bank = decoded; })
+    .catch(() => { /* An unavailable effect leaves the music playable. */ });
+  return loading;
+}
+
+export function playBlip(kind: keyof typeof LEVELS, world = 0) {
   if (!enabled || document.hidden) return;
   const ac = audioContext();
   if (!ac) return;
-  for (const [from, to, duration, vol, delay = 0] of CUES[kind]) {
-    const t = ac.currentTime + delay;
-    const osc = ac.createOscillator();
-    const gain = ac.createGain();
-    osc.type = from === to ? "sine" : "triangle";
-    osc.frequency.setValueAtTime(from, t);
-    osc.frequency.exponentialRampToValueAtTime(to, t + duration);
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(vol, t + .004);
-    gain.gain.exponentialRampToValueAtTime(.0001, t + duration);
-    osc.connect(gain).connect(ac.destination);
-    osc.start(t);
-    osc.stop(t + duration + .01);
+  if (!bank) {
+    void loadFoley();
+    return;
   }
-  if (kind === "dash" || kind === "pop" || kind === "hurt" || kind === "scene") {
-    if (!brush) {
-      brush = ac.createBuffer(1, Math.ceil(ac.sampleRate * .24), ac.sampleRate);
-      const samples = brush.getChannelData(0);
-      for (let i=0; i<samples.length; i++) samples[i] = (Math.random()-.5)*.3*(1-i/samples.length)**3;
-    }
-    const hiss = ac.createBufferSource();
-    const filter = ac.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.value = kind === "dash" ? 3000 : 1100;
-    hiss.buffer = brush;
-    hiss.connect(filter).connect(ac.destination);
-    hiss.start();
+  const name = kind === "throw" ? "toss"+world : kind === "machine" ? "machine"+world : kind;
+  const start = slots[name as keyof typeof slots];
+  if (start === undefined) return;
+  const source = ac.createBufferSource();
+  source.buffer = bank;
+  if (kind === "shot" || kind === "hit" || kind === "pop" || kind === "land") {
+    source.playbackRate.value = [1,.961,1.053,.982,1.021][take++ % 5];
   }
+  const gain = ac.createGain();
+  gain.gain.value = LEVELS[kind];
+  source.connect(gain).connect(ac.destination);
+  source.start(ac.currentTime, start, .98);
 }
 
 // Five original wordless cartoon voices. A pitched pulse goes through three
@@ -303,9 +294,9 @@ export function playCrewVoice(world: number, startled: boolean) {
   throat.frequency.exponentialRampToValueAtTime(end, now + length);
   const volume = ac.createGain();
   volume.gain.setValueAtTime(0, now);
-  volume.gain.linearRampToValueAtTime(.29, now + .022);
+  volume.gain.linearRampToValueAtTime(.18, now + .022);
   volume.gain.exponentialRampToValueAtTime(.09, now + length * .43);
-  volume.gain.linearRampToValueAtTime(.23, now + length * .55);
+  volume.gain.linearRampToValueAtTime(.15, now + length * .55);
   volume.gain.exponentialRampToValueAtTime(.0001, now + length);
   volume.connect(ac.destination);
   for (let i = 0; i < 3; i++) {

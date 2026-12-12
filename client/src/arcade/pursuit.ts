@@ -8,7 +8,9 @@ export interface Runner {
   high: boolean;
   hp: number;
   fired: boolean;
+  castMs: number;
   flash: number;
+  px: number; py: number;
 }
 
 // The wave notation describes beats, not screen coordinates. A gap is a rest,
@@ -30,6 +32,7 @@ export function advanceRoute(sim: Sim, dt: number) {
     h.x = h.px = 40;
     h.y = h.py = ground - ARCADE_HERO.height;
     h.vy = h.dashMs = h.hurtMs = h.dashCooldown = 0;
+    h.vx = h.coyoteMs = h.jumpBufferMs = h.landMs = h.airMs = h.recoilMs = 0;
     h.grounded = true;
     h.facing = 1;
     sim.events.push(sim.act === 2 ? "duel" : "scene");
@@ -42,8 +45,8 @@ export function advanceRoute(sim: Sim, dt: number) {
     if (mark !== " ") {
       const high = mark.toLowerCase() === "h";
       const heavy = mark === mark.toUpperCase();
-      sim.runners.push({ x: width + 20, y: ground, age: 0, high,
-        hp: (heavy ? 4 : 2) - Number(sim.mode === "easy"), fired: !heavy, flash: 0 });
+      sim.runners.push({ x: width + 20, y: ground, px: width + 20, py: ground, age: 0, high,
+        hp: (heavy ? 4 : 2) - Number(sim.mode === "easy"), fired: !heavy, castMs: 0, flash: 0 });
     }
     // One-way moving baggage lifts line up with the elevated enemies.
     if (n % 4 === sim.act || (wave[n + 1]?.toLowerCase() === "h" && n % 3 === 2)) {
@@ -54,10 +57,17 @@ export function advanceRoute(sim: Sim, dt: number) {
   for (const ledge of sim.ledges) ledge.x -= pace * dt * 0.78;
   sim.ledges = sim.ledges.filter(l => l.x > -l.w);
   for (const r of sim.runners) {
+    r.px = r.x;
+    r.py = r.y;
     r.age += dt;
+    r.castMs = Math.max(0, r.castMs - dt);
     r.flash = Math.max(0, r.flash - dt);
     const t = r.age / 1000;
     r.x -= pace * dt * [1 + 0.35 * Math.sin(6 * t), t > 1 ? 1.38 : 0.62, 1, 1.12, 0.94][route.frame];
+    // In the second set, high runners dive through the low lane, then
+    // climb away. The first set teaches the high silhouettes in safety.
+    const dive = sim.act === 1 && sim.mode === "normal" && r.high
+      ? Math.max(0, Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 1.1) / 1.32)))) ** 2 : 0;
     const lane = r.high ? 88 : 0;
     const lift = [
       lane, lane + 9 * Math.abs(Math.sin(7 * t)),
@@ -67,10 +77,13 @@ export function advanceRoute(sim: Sim, dt: number) {
     ][route.frame];
     // Enter on a descending arc. Otherwise automatic fire erases low enemies
     // at the right edge before their first stride is visible.
-    r.y = ground - 21 - lift - 112 * Math.max(0, 1 - (t / .94) ** 2);
+    const descent = Math.min(1, t / .94);
+    r.y = ground - 25 - lift * (1 - dive) - 112 * (1 - descent**2 * (3 - 2 * descent));
+    if (t < .02) r.py = r.y;
     if (!r.fired && t >= 0.82) {
       r.fired = true;
-      const angle = Math.atan2(sim.hero.y + 17 - r.y, sim.hero.x + 11 - r.x);
+      r.castMs = 155;
+      const angle = Math.atan2(sim.hero.y + ARCADE_HERO.height/2 - r.y, sim.hero.x + 11 - r.x);
       const v = sim.mode === "easy" ? 115 : 154;
       sim.projectiles.push({ x: r.x, y: r.y, px: r.x, py: r.y, vx: v * Math.cos(angle), vy: v * Math.sin(angle), pink: true, r: 7 });
       // On Normal a second shot travels above the marked parry. A player
@@ -91,7 +104,7 @@ export function shootCrew(sim: Sim, x: number, y: number) {
   r.flash = 90;
   if (--r.hp <= 0) {
     sim.stats.cleared++;
-    sim.bursts.push({ x: r.x, y: r.y, ms: 300 });
+    sim.bursts.push({ x: r.x, y: r.y, ms: 440 });
     sim.events.push("pop");
   } else sim.events.push("hit");
   return true;

@@ -1,0 +1,117 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ARCADE_HERO as H } from "../shared/arcade.js";
+import { ARCADE_BOSSES } from "./arcadeBosses.js";
+import { beforeMove, moveHunter } from "../client/src/arcade/movement.js";
+import { newSim, step } from "../client/src/arcade/sim.js";
+import { createControls, releaseAll, takeInput } from "../client/src/arcade/controls.js";
+
+const idle = { fire: false, jump: false, dash: false, special: false, left: false, right: false };
+const arena = () => {
+  const sim = newSim(ARCADE_BOSSES["heart-of-luna"], "normal", 17, true);
+  sim.act = 2;
+  sim.reel = 0;
+  return sim;
+};
+
+test("a quick tap, full leap, release and buffered second jump use the same controls", () => {
+  const c = createControls();
+  c.jumpHeld = c.jump = true;
+  assert.ok(takeInput(c).jump);
+  assert.ok(!takeInput(c).jump && takeInput(c).jumpHeld);
+  releaseAll(c);
+  assert.equal(takeInput(c).jumpHeld, false);
+  for (const held of [false, true]) {
+    const sim = arena();
+    const floor = sim.hero.y;
+    let apex = 0, jumps = 0, landings = 0;
+    for (let i=0;i<65 && jumps<2;i++) {
+      const soon = sim.hero.vy > 0 && floor - sim.hero.y < 16 && !sim.hero.grounded;
+      step(sim, { ...idle, jump: i === 0 || soon, jumpHeld: held });
+      if (sim.events.includes("jump")) jumps++;
+      if (sim.events.includes("land")) landings++;
+      apex = Math.max(apex, floor - sim.hero.y);
+    }
+    assert.equal(jumps, 2);
+    assert.equal(landings, 1);
+    assert.ok(held ? apex > 104 && apex < 118 : apex > 30 && apex < 54, String(apex));
+  }
+});
+
+test("both directions of a moving lift carry the hunter, with an intentional drop or a late jump", () => {
+  const sim = arena();
+  const h = sim.hero;
+  const lift = { x: 30, y: sim.arena.ground - 70, w: 86 };
+  sim.ledges.push(lift);
+  h.y = lift.y - H.height;
+  for (const direction of [-1, 1]) {
+    const old = h.x;
+    const ride = beforeMove(sim);
+    lift.x += 3 * direction;
+    lift.y += 2 * direction;
+    moveHunter(sim, idle, ride, false);
+    assert.equal(h.y + H.height, lift.y);
+    assert.equal(h.x - old, 3 * direction);
+    assert.ok(h.grounded);
+  }
+  moveHunter(sim, { ...idle, drop: true }, beforeMove(sim), false);
+  assert.ok(!h.grounded && h.y + H.height > lift.y);
+  moveHunter(sim, { ...idle, jump: true }, beforeMove(sim), false);
+  assert.ok(h.vy > 0, "dropping cannot give a free jump");
+  h.x = lift.x + lift.w + 3;
+  h.y = lift.y - H.height;
+  h.vx = H.speed;
+  h.vy = 0;
+  h.grounded = true;
+  moveHunter(sim, { ...idle, right: true }, beforeMove(sim), false);
+  assert.ok(!h.grounded);
+  moveHunter(sim, { ...idle, jump: true }, beforeMove(sim), false);
+  assert.ok(h.vy < 0);
+});
+
+test("a shot retains its launch vector and can miss a moving rival", () => {
+  const sim = arena();
+  step(sim, { ...idle, fire: true });
+  const { vx, vy } = sim.shots[0];
+  assert.ok(Math.abs(Math.hypot(vx,vy) - H.shotSpeed) < .01);
+  sim.bossHp = sim.bossMaxHp * .6;
+  for (let n=0;n<80;n++) {
+    step(sim, idle);
+    if (sim.shots.length) assert.deepEqual([sim.shots[0].vx,sim.shots[0].vy],[vx,vy]);
+  }
+  assert.equal(sim.stats.shotsHit, 0);
+  assert.equal(sim.shots.length, 0);
+});
+
+test("each machine warns, can be interrupted, and attacks in the last round", () => {
+  const kinds = new Set();
+  for (const boss of Object.values(ARCADE_BOSSES)) {
+    for (const counter of [false,true]) {
+      const sim = newSim(boss,"normal",2,true);
+      sim.act = 2;
+      sim.reel = 0;
+      sim.bossHp = sim.bossMaxHp * .25;
+      sim.hero.x = 167;
+      sim.meter = 1;
+      let warning = false, fired = false;
+      for (let n=0;n<160;n++) {
+        if (sim.attack.state === "telegraph") warning = true;
+        step(sim,{ ...idle, special: counter && warning });
+        if (sim.events.includes("machine")) {
+          fired = true;
+          const shot = sim.projectiles[0];
+          kinds.add(shot.motion);
+          const start = [shot.x,shot.y];
+          for (let j=0;j<62;j++) step(sim,idle);
+          assert.notDeepEqual([shot.x,shot.y],start);
+          break;
+        }
+        if (sim.staggerMs) break;
+      }
+      assert.ok(warning);
+      assert.equal(fired, !counter);
+      assert.equal(sim.staggerMs > 0, counter);
+    }
+  }
+  assert.equal(kinds.size,5);
+});

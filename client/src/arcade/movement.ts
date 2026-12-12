@@ -1,0 +1,107 @@
+import { ARCADE_HERO as H, ARCADE_STEP_MS as tick } from "@shared/arcade";
+import type { ArcadeInput, Sim } from "./sim";
+
+const seconds = tick / 1000;
+
+export type Lift = { x: number; y: number; w: number; px?: number; py?: number };
+
+// The airborne forward boot extends past the narrower damage box.
+const above = (x: number, l: Lift) => x + H.width + 7 > l.x && x - 4 < l.x + l.w;
+
+// Keep the previous surface for swept collisions and transfer its displacement
+// only to feet planted on it. Jumping up through a lift never carries the hunter.
+export function beforeMove(sim: Sim) {
+  const h = sim.hero;
+  h.px = h.x;
+  h.py = h.y;
+  let ride: Lift | undefined;
+  for (const l of sim.ledges) {
+    l.px = l.x;
+    l.py = l.y;
+    if (h.grounded && above(h.x, l) && Math.abs(h.y + H.height - l.y) < .01) ride = l;
+  }
+  return ride;
+}
+
+export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined, parried: boolean) {
+  const { hero: h, arena: a } = sim;
+  const grounded = h.grounded;
+  const dropping = !!ride && input.drop;
+  h.hurtMs = Math.max(0, h.hurtMs - tick);
+  h.recoilMs = Math.max(0, h.recoilMs - tick);
+  h.landMs = Math.max(0, h.landMs - tick);
+  h.dashCooldown = Math.max(0, h.dashCooldown - tick);
+  h.coyoteMs = grounded ? 85 : Math.max(0, h.coyoteMs - tick);
+  h.jumpBufferMs = input.jump ? 110 : Math.max(0, h.jumpBufferMs - tick);
+  if (ride && !dropping) {
+    h.x += ride.x - ride.px!;
+    h.y += ride.y - ride.py!;
+  }
+  if (dropping || parried) {
+    h.jumpBufferMs = h.coyoteMs = 0;
+    h.vy = parried ? -H.jumpVelocity * .87 : 120;
+    h.dashMs = h.airMs = 0;
+    h.variableJump = false;
+  }
+  const dir = Number(input.right) - Number(input.left);
+  if (dir) h.facing = dir > 0 ? 1 : -1;
+  if (input.dash && !h.dashCooldown && !parried && !dropping) {
+    h.dashDir = h.facing;
+    h.dashMs = H.dashMs;
+    h.dashCooldown = H.dashCooldownMs;
+    h.vy = 0;
+    h.variableJump = false;
+    sim.events.push("dash");
+  }
+  if (h.jumpBufferMs > 0 && h.coyoteMs > 0 && !h.dashMs) {
+    h.jumpBufferMs = h.coyoteMs = h.landMs = h.airMs = 0;
+    h.vy = -H.jumpVelocity;
+    h.variableJump = true;
+    sim.events.push("jump");
+  }
+
+  // A short launch impulse survives a one-frame tap. Releasing trims only
+  // the rising part of that jump, never a parry or a knockback.
+  if (h.variableJump && input.jumpHeld === false && h.airMs >= 50) {
+    h.vy = Math.max(h.vy, -218);
+    h.variableJump = false;
+  }
+  if (h.dashMs > 0) {
+    // Fast attack, short coast, no jump in speed at the end.
+    h.vx = h.dashDir * H.dashSpeed * (.44 + 1.04 * h.dashMs / H.dashMs);
+    h.dashMs = Math.max(0, h.dashMs - tick);
+    h.vy += H.gravity * .14 * seconds;
+  } else {
+    const wind = sim.projectiles.some(p => p.motion === "gust" && (p.age ?? 0) >= 0) ? 48 : 0;
+    const target = dir * H.speed - wind;
+    const accel = (grounded ? 4500 : 3250) * seconds;
+    if (h.recoilMs <= 0) h.vx += Math.max(-accel, Math.min(accel, target - h.vx));
+    h.vy = Math.min(715, h.vy + H.gravity * seconds);
+  }
+  h.x += h.vx * seconds;
+  h.y += h.vy * seconds;
+  const right = (sim.act < 2 ? a.width * .76 : a.boss.x - 26) - H.width;
+  if (h.x < 22 || h.x > right) {
+    h.x = Math.max(22, Math.min(right, h.x));
+    h.vx = 0;
+  }
+  let floor = a.ground;
+  for (const l of sim.ledges) {
+    if (!above(h.x, l) || (input.drop && l === ride)) continue;
+    if (h.py + H.height <= (l.py ?? l.y) + .01 && h.y + H.height >= l.y && h.vy >= 0)
+      floor = Math.min(floor, l.y);
+  }
+  h.grounded = h.y + H.height >= floor;
+  if (h.grounded) {
+    if (!grounded && h.airMs > 80 && h.vy > 180) {
+      h.landMs = 95;
+      sim.events.push("land");
+    }
+    h.y = floor - H.height;
+    h.vy = h.airMs = 0;
+    h.variableJump = false;
+  } else h.airMs += tick;
+  // One stride per distance, independent of the render rate or idle time.
+  const running = sim.act < 2 && floor === a.ground ? 150 : 0;
+  if (h.grounded && !h.dashMs) h.stride += Math.abs(running + h.vx) * seconds;
+}

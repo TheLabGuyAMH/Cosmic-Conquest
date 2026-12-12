@@ -1,3 +1,5 @@
+import { releaseMachine, advanceMachine } from "./machinery";
+import { beforeMove, moveHunter, type Lift } from "./movement";
 import { advanceRoute, shootCrew, type Runner } from "./pursuit";
 import { REEL_MS, ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type ArcadeAttack, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 
@@ -11,6 +13,8 @@ export interface ArcadeInput {
   fire: boolean;
   // Presses since the last step (a tap between frames still counts)
   jump: boolean;
+  jumpHeld?: boolean;
+  drop?: boolean;
   dash: boolean;
   special: boolean;
 }
@@ -30,7 +34,7 @@ export function arenaFor(wide: boolean): Arena {
   return { width, height, ground, boss: { x: width - (wide ? 158 : 125), y: ground - 94, w: 82, h: 94 } };
 }
 
-type Projectile = {
+export type Projectile = {
   x: number; y: number; px: number; py: number;
   vx: number; vy: number;
   // A round shot has a radius; a wave along the ground is a box
@@ -40,8 +44,10 @@ type Projectile = {
   motion?: ArcadeAttack["kind"];
   age?: number;
   base?: number;
+  center?: number;
+  startY?: number;
 };
-type Shot = { x: number; y: number; px: number; vy: number; damage: number; big: boolean };
+type Shot = { x: number; y: number; px: number; py: number; vx: number; vy: number; damage: number; big: boolean };
 
 export interface Sim {
   t: number;
@@ -51,8 +57,10 @@ export interface Sim {
   beat: number;
   reel: number;
   runners: Runner[];
-  ledges: { x: number; y: number; w: number }[];
+  ledges: Lift[];
   bursts: { x: number; y: number; ms: number }[];
+  footwork: number;
+  walking: boolean;
   throwMs: number;
   staggerMs: number;
   arena: Arena;
@@ -61,7 +69,9 @@ export interface Sim {
   rng: () => number;
   hero: {
     x: number; y: number; px: number; py: number;
-    vy: number;
+    vx: number; vy: number;
+    coyoteMs: number; jumpBufferMs: number; landMs: number; airMs: number;
+    recoilMs: number; variableJump: boolean; stride: number;
     grounded: boolean;
     facing: 1 | -1;
     dashMs: number; dashCooldown: number; dashDir: 1 | -1;
@@ -88,7 +98,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -109,12 +119,12 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
   const x = 40;
   const y = arena.ground - ARCADE_HERO.height;
   return {
-    t: 0, act: 0, travelMs: 0, beat: 0, reel: REEL_MS[0], runners: [], ledges: [], bursts: [], throwMs: 0, staggerMs: 0,
+    t: 0, act: 0, travelMs: 0, beat: 0, reel: REEL_MS[0], runners: [], ledges: [], bursts: [], footwork: 0, walking: false, throwMs: 0, staggerMs: 0,
     arena,
     mode,
     boss,
     rng: seeded(seed),
-    hero: { x, y, px: x, py: y, vy: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
+    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, recoilMs: 0, variableJump: false, stride: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
     bossHp: hp,
     bossMaxHp: hp,
     bossFlashMs: 0,
@@ -149,6 +159,7 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   const speed = speedOf(sim, attack.speed);
   const pink = attack.pink ? (n + 1) % attack.pink === 0 : false;
   const from = muzzle(a);
+  if (releaseMachine(sim, attack, n, speed)) return;
   sim.throwMs = 380;
   sim.events.push("throw");
   const to = heroCentre(sim);
@@ -190,7 +201,7 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
     sim.projectiles.push({ ...p, motion: attack.kind, age: -560 });
   } else if (attack.kind === "orbit" || attack.kind === "skip" || attack.kind === "gust") {
     const p = shot(from.x, from.y, Math.PI, 10);
-    sim.projectiles.push({ ...p, motion: attack.kind, age: 0, base: n });
+    sim.projectiles.push({ ...p, motion: attack.kind, age: 0, base: n, startY: from.y });
   } else if (attack.kind === "wave") {
     const h = attack.height;
     sim.projectiles.push({ x: a.boss.x - 10, y: a.ground - h, px: a.boss.x - 10, py: a.ground - h, vx: -speed, vy: 0, r: 0, w: 18, h, pink });
@@ -226,6 +237,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
     return;
   }
   if (sim.hitStopMs > 0) {
+    if (input.jump) sim.hero.jumpBufferMs = 110;
     sim.hitStopMs -= dt;
     return;
   }
@@ -240,6 +252,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   sim.throwMs = Math.max(0, sim.throwMs - dt);
   sim.staggerMs = Math.max(0, sim.staggerMs - dt);
   sim.bursts = sim.bursts.filter(b => (b.ms -= dt) > 0);
+  const ride = beforeMove(sim);
   const chase = sim.act < 2;
   if (chase) {
     advanceRoute(sim, dt);
@@ -248,35 +261,32 @@ export function step(sim: Sim, input: ArcadeInput): void {
     // Close the distance as the bout heats up. Telegraphs plant the opponent's feet.
     const b = a.boss;
     const stride = (1 + Math.sin(sim.t / 550)) / 2;
-    if (sim.attack.state === "rest") {
+    if (sim.attack.state === "rest" && !sim.staggerMs && !sim.throwMs) {
       const wide = a.width > 400;
       const target = a.width - (wide ? 158 : 125) - (wide ? 78 : 32) * stride;
-      b.x += Math.max(-2.1, Math.min(2.1, target - b.x));
+      const delta = Math.max(-2.1, Math.min(2.1, target - b.x));
+      b.x += delta;
+      sim.footwork += Math.abs(delta);
+      sim.walking = Math.abs(delta) > .22;
+    } else {
+      sim.walking = false;
     }
     // On the second bell, board the machine. On the third it surges between
     // high and low lines, with the same physical hand and aim point as before.
-    const lift = sim.phase === 1 ? 0 : sim.phase === 2 ? 84 : 64 + 23 * (1 + Math.sin(sim.t / 440));
-    const targetY = a.ground - b.h - lift - (sim.attack.state === "telegraph" ? 6 : 0);
+    const lift = sim.phase === 1 ? 0 : sim.phase === 2 ? 106 : 99 + 14 * (1 + Math.sin(sim.t / 440));
+    const targetY = a.ground - b.h - lift;
     b.y += Math.max(-4, Math.min(4, targetY - b.y));
     if (sim.phase > 1) {
       const span = a.width - 216;
-      sim.ledges = [{ x: 18 + span * (.43 + .37 * Math.sin(sim.t / 970)), y: a.ground-73, w: 72 }];
-      if (sim.phase === 3) sim.ledges.push({ x: 9 + span * (.46 - .43 * Math.sin(sim.t / 970)), y: a.ground - 146, w: 74 });
+      const low = sim.ledges[0] ??= { x: 0, y: 0, w: 83 };
+      low.x = 18 + span * (.43 + .37 * Math.sin(sim.t / 970));
+      low.y = a.ground - 73 + Math.sin(sim.t / 520) * 13;
+      if (sim.phase === 3) {
+        const high = sim.ledges[1] ??= { x: 0, y: 0, w: 78 };
+        high.x = 9 + span * (.46 - .43 * Math.sin(sim.t / 970));
+        high.y = a.ground - 146 + Math.sin(sim.t / 650) * 12;
+      }
     }
-  }
-  h.px = h.x;
-  h.py = h.y;
-
-  // --- The hero: run, jump, dash ---------------------------------------------
-  h.hurtMs = Math.max(0, h.hurtMs - dt);
-  h.dashCooldown = Math.max(0, h.dashCooldown - dt);
-  const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  if (move !== 0) h.facing = move > 0 ? 1 : -1;
-  if (input.dash && h.dashCooldown <= 0 && h.dashMs <= 0) {
-    sim.events.push("dash");
-    h.dashMs = ARCADE_HERO.dashMs;
-    h.dashCooldown = ARCADE_HERO.dashCooldownMs;
-    h.dashDir = move !== 0 ? (move > 0 ? 1 : -1) : h.facing;
   }
   // A jump in the air near a pink shot is a parry: the shot is gone, the hero bounces.
   let parried = false;
@@ -284,67 +294,53 @@ export function step(sim: Sim, input: ArcadeInput): void {
     const pink = sim.projectiles.find((p) => p.pink && (p.age ?? 0) >= 0 && overlapsHero(sim, p, ARCADE_HERO.parryReach));
     if (pink) {
       sim.projectiles.splice(sim.projectiles.indexOf(pink), 1);
-      h.vy = -ARCADE_HERO.jumpVelocity * 0.85;
       sim.stats.parries++;
       addCard(sim);
       sim.events.push("parry");
       parried = true;
     }
   }
-  if (input.jump && h.grounded && !parried) {
-    sim.events.push("jump");
-    h.vy = -ARCADE_HERO.jumpVelocity;
-    h.grounded = false;
-  }
-  if (h.dashMs > 0) {
-    h.dashMs -= dt;
-    h.x += h.dashDir * ARCADE_HERO.dashSpeed * s;
-  } else {
-    const wind = sim.projectiles.some(p => p.motion === "gust") ? 48 : 0;
-    h.x += (move * ARCADE_HERO.speed - wind) * s;
-    h.vy += ARCADE_HERO.gravity * s;
-    h.y += h.vy * s;
-  }
-  h.x = Math.max(22, Math.min((chase ? a.width * 0.76 : a.boss.x - 26) - ARCADE_HERO.width, h.x));
-  const lift = sim.ledges.find(l => h.x + 18 > l.x && h.x + 4 < l.x + l.w &&
-    h.py + ARCADE_HERO.height <= l.y && h.y + ARCADE_HERO.height >= l.y);
-  const floor = lift?.y ?? a.ground;
-  h.grounded = h.y >= floor - ARCADE_HERO.height;
-  if (h.grounded) {
-    h.y = floor - ARCADE_HERO.height;
-    h.vy = 0;
-  }
+  moveHunter(sim, input, ride, parried);
 
-  // --- The hero's shots: straight on the route, angled up in a duel ----------------------------------
+  // Lead with the hand. Ordinary fire has a fixed trajectory, so a sudden
+  // change of height can beat it. A spent card alone follows the opponent.
   h.fireCooldown = Math.max(0, h.fireCooldown - dt);
-  // Shots leave the raised hand, then settle into the low lane on a run.
-  const muzzleY = h.y - (h.grounded ? (chase ? 10 : 15) : 3);
-  const slope = chase ? 0 : (a.boss.y + 28 - muzzleY) / Math.max(35, a.boss.x + 24 - h.x - ARCADE_HERO.width);
-  if (input.fire && h.fireCooldown <= 0) {
-    sim.shots.push({ x: h.x + ARCADE_HERO.width, y: muzzleY, px: h.x + ARCADE_HERO.width, vy: slope * ARCADE_HERO.shotSpeed, damage: ARCADE_HERO.shotDamage, big: false });
+  const origin = h.x + ARCADE_HERO.width + 14;
+  const muzzleY = h.y + ARCADE_HERO.height - (h.dashMs ? 27 : h.grounded ? (chase ? 44 : 48) : 38);
+  const targetX = a.boss.x + 36;
+  const targetY = a.boss.y + 27;
+  function fire(big: boolean) {
+    const speed = big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed;
+    const angle = chase ? (h.grounded ? .035 : 0) : Math.atan2(targetY - muzzleY, targetX - origin);
+    sim.shots.push({ x: origin, px: origin, y: muzzleY, py: muzzleY, vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed, damage: big ? ARCADE_HERO.specialDamage : ARCADE_HERO.shotDamage, big });
+  }
+  if (input.fire && !h.fireCooldown) {
+    fire(false);
     h.fireCooldown = 1000 / ARCADE_HERO.fireRate;
     sim.events.push("shot");
   }
-  if (!chase && input.special && sim.meter >= 1) {
-    sim.meter -= 1;
+  if (!chase && input.special && sim.meter > 0) {
+    sim.meter--;
     sim.stats.specials++;
-    sim.shots.push({ x: h.x + ARCADE_HERO.width, y: muzzleY, px: h.x + ARCADE_HERO.width, vy: slope * ARCADE_HERO.specialSpeed, damage: ARCADE_HERO.specialDamage, big: true });
+    fire(true);
     sim.events.push("special");
   }
   for (const shot of sim.shots) {
     shot.px = shot.x;
+    shot.py = shot.y;
+    if (shot.big) {
+      const angle = Math.atan2(targetY - shot.y, targetX - shot.x);
+      shot.vx = Math.cos(angle) * ARCADE_HERO.specialSpeed;
+      shot.vy = Math.sin(angle) * ARCADE_HERO.specialSpeed;
+    }
+    shot.x += shot.vx * s;
     shot.y += shot.vy * s;
-    if (chase && shot.y > a.ground - 45) shot.y = Math.min(a.ground - 25, shot.y + 2);
-    shot.x += (shot.big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed) * s;
   }
   sim.shots = sim.shots.filter((shot) => {
     if (chase) return shot.x < a.width + 8 && !shootCrew(sim, shot.x, shot.y);
-    if (shot.x < a.boss.x + 20) {
-      // Follow the moving target without changing the shot's horizontal speed.
-      shot.vy = (a.boss.y + 28 - shot.y) * (shot.big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed) /
-        Math.max(10, a.boss.x + 20 - shot.x);
-      return true;
-    }
+    if (Math.abs(shot.x - targetX) > 30 || Math.abs(shot.y - targetY) > 46)
+      return shot.x < a.width && shot.y > -10 && shot.y < a.ground + 10;
     if (shot.big && sim.attack.state === "telegraph") {
       sim.staggerMs = 650;
       sim.attack = { index: sim.attack.index + 1, state: "rest", ms: 1100, fired: 0, nextMs: 0 };
@@ -383,6 +379,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
     if (age < 0) continue;
     p.x += p.vx * s;
     p.y += p.vy * s;
+    advanceMachine(p, a.ground, s, age);
     if (p.motion === "skip") {
       p.y = a.ground - 11 - (77 + 22 * (sim.phase - 1)) * Math.abs(Math.sin(age * 4.6 + 0.65));
     } else if (p.motion === "gust") {
@@ -392,15 +389,23 @@ export function step(sim: Sim, input: ArcadeInput): void {
       p.x += Math.cos(angle) * 128 * s;
       p.y = a.ground - 56 + 43 * Math.sin(angle);
     }
+    if (p.startY !== undefined && age < .36) {
+      const t = age / .36;
+      p.y = p.startY + (p.y - p.startY) * t * t * (3 - 2*t);
+    }
   }
   sim.projectiles = sim.projectiles.filter((p) => p.x > -60 && p.x < a.width + 60 && p.y < a.height + 40 && p.y > -80);
   const untouchable = h.hurtMs > 0 || h.dashMs > 0;
   if (!untouchable) {
     const hit = sim.projectiles.find(p => (p.age ?? 0) >= 0 && overlapsHero(sim, p));
-    const contact = sim.runners.find(r => Math.abs(h.x + 11 - r.x) < 21 && Math.abs(h.y + 17 - r.y) < 28);
+    const contact = sim.runners.find(r => Math.abs(h.x + 11 - r.x) < 21 && Math.abs(h.y + ARCADE_HERO.height/2 - r.y) < 37);
     if (contact || hit) {
       if (contact) sim.runners.splice(sim.runners.indexOf(contact), 1);
       if (hit && hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
+      h.recoilMs = 84;
+      h.vx = (hit?.vx ?? -1) > 0 ? 100 : -100;
+      h.vy = -168;
+      h.variableJump = false;
       h.hp -= 1;
       sim.stats.hitsTaken++;
       h.hurtMs = ARCADE_HERO.hurtMs;
