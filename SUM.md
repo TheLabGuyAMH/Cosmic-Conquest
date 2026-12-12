@@ -11,6 +11,12 @@ Newest first. Owner's words are quoted exactly.
 - Direct keyboard inputs, paused between moves. Lost at the Orchid Conservatory and the Astro Diner with 15 cleared and 1,125 points apiece. In a separate run I used a scripted approach, chose the Luna duel inputs from the introduction, jumped the slide and fired back. The local score record shows 3,713 and the screen shows a loss to Cookie in round two. Simulated upright touch on Mars covered jump, dash, pause, resume and exit.
 - The local type check, build and 117 tests passed. Five separate Normal browser recordings used scripted key presses chosen with a copy of the simulation. All reached knockouts. These results do not measure the feel of a physical controller or establish parity with Cuphead.
 
+### Release review and response
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit b1a0ccfbb8eed10f10a5c222de25f3a5d7b35870 in TheLabGuyAMH/Cosmic-Conquest against dedd0611ff97e148dae57515b38aac7608183854. **In Spec** for this release, **Out Of Spec** for the overall benchmark. It ran 28 tests, checked the diff, logs, slide, dive, cockpit, touch and result stills and found no regression. Its report mentions Hard in error. The tested difficulties are Easy and Normal. It did not evaluate sound.
+- I checked the four Crossing films across their full runtimes using sampled frames and audio. The opening holds six illustrations before the Mars cards and Rigby’s line. The comparison pairs Luna and Neptune with Studio MDHR gameplay. Five Worlds shows all five knockouts. The Neptune run lasts 121 seconds. I checked the four 60 fps copies and six-still keyboard sheet byte for byte in the local OneDrive folder. No cloud sync claim.
+- The rival’s changes of pose in the cockpit still look abrupt beside the reference. The duel scrape and rush are distinct over the band. These observations are from the local recordings. Physical controls and the full benchmark remain open.
+
 ## 2026-12-12 · Somersaults and the last round
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s requests quoted under “Movement, timing and the original sound” and the Arcade brief below.
