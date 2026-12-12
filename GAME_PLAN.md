@@ -252,6 +252,11 @@ the attack. The second phase puts the rival on a machine. In the third, the mach
 between heights and the rival drives from inside the cockpit. A second attack changes
 the safe part of the stage. The hunter can interrupt it during the warning.
 Each episode has its own first attack and cast of repeat enemies.
+In round one the rival braces, then slides or dives across the stage. Luna, Mars
+and Saturn slide first. Venus and Neptune dive first. Jump the low pass or duck
+the high one. A card during the warning stops either attack. The hunter turns
+to fire back after the rival passes. The return vault is safe and leaves the rival
+open to hits. The vehicle waits until the rival lands.
 Each street places striped obstacles below moving lifts. Several have an upper route.
 Tap jump for a hop. Hold it for a somersault that unfolds at the top. A dash, hit
 or early release interrupts the roll. The hunter plants a boot to turn and bends
@@ -278,7 +283,7 @@ or parry accounts for the room left below the score bar.
 The first visit to a mode each session plays its skippable story. The Arcade preview works
 before the first case closes. Intermissions hold a still from the next set with a caption.
 The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
-can supply each unlocked rival’s 28 character drawings, vehicle and three cockpit poses.
+can supply each unlocked rival’s 40 drawings on foot, vehicle and seven cockpit poses.
 
 ## Sound (owner's call, 2026-09-26)
 
@@ -286,7 +291,7 @@ Arcade reuses the voice cast and makes eight arrangements from existing Suno tak
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also packs 36 effects, including the five final attack cues and the crew whistle,
+That script also packs 38 effects, including the slide, dive, five final attack cues and crew whistle,
 into one bank and regenerates its index. Web Audio plays them and the five crews' wordless
 calls. All respect the sound toggle.
 

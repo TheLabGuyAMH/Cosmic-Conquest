@@ -16,7 +16,7 @@ export function registerArtRoutes(app: Express) {
   app.get("/api/art/boss/:bounty/:file", async (req, res) => {
     const bounty = liveBounty(req.params.bounty);
     const file = req.params.file;
-    if (!bounty || !["duel.webp","rig.webp","pilot.webp"].includes(file) ||
+    if (!bounty || !["duel.webp","rig.webp","pilot.webp","stunt.webp"].includes(file) ||
         !(await getProfile(req.visitorId!)).completedBounties.includes(bounty.id)) return res.status(404).end();
     const root = path.join(ART_DIR, "boss", bounty.id);
     if (!fs.existsSync(path.join(root, file))) return res.status(404).end();

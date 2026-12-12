@@ -1,3 +1,4 @@
+import { homeMark } from "./crossing";
 import { streetSpeed } from "./course";
 import { ARCADE_HERO as H, ARCADE_STEP_MS as tick } from "@shared/arcade";
 import type { ArcadeInput, Sim } from "./sim";
@@ -95,7 +96,9 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   }
   h.x += h.vx * seconds;
   h.y += h.vy * seconds;
-  const right = (sim.act < 2 ? a.width * .76 : a.boss.x - 26) - H.width;
+  // During a pass, the rival can cross the hunter without pushing them.
+  const wing = sim.crossing ? homeMark(a.width) : a.boss.x;
+  const right = (sim.act < 2 ? a.width * .76 : wing - 26) - H.width;
   // Leave room for the trailing boot and scarf during a reversal.
   const left = a.width > 400 ? 36 : 33;
   if (h.x < left || h.x > right) {

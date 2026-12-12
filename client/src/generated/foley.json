@@ -34,5 +34,7 @@
   "finale3": 32,
   "finale4": 33,
   "whistle": 34,
-  "crash": 35
+  "crash": 35,
+  "slide": 36,
+  "swoop": 37
 }

@@ -1,5 +1,6 @@
 import { streetSpeed } from "./course";
-import { signature, curtain } from "./rivals";
+import { crossingPose, aimSide, leadingEdge } from "./crossing";
+import { signature, curtain, driverPose } from "./rivals";
 import { hunterFrame, finishMotion } from "./hunter";
 import Phaser from "phaser";
 import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
@@ -94,6 +95,7 @@ export class FightScene extends Phaser.Scene {
       this.load.spritesheet(name, "./game/serial/" + name + ".webp", { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
+    this.load.spritesheet("stunt", API_BASE + "/api/art/boss/" + boss.bounty + "/stunt.webp", { frameWidth: 288, frameHeight: 288 });
     this.load.spritesheet("pilot", API_BASE + "/api/art/boss/" + boss.bounty + "/pilot.webp", { frameWidth: 384, frameHeight: 384 });
     this.load.image("rig", API_BASE + "/api/art/boss/" + boss.bounty + "/rig.webp");
     this.load.image("lift", "./game/serial/lift.webp");
@@ -380,6 +382,7 @@ export class FightScene extends Phaser.Scene {
       // Ready, crouch, wind up, release, follow through, recover. The throw
       // starts on the very tick the projectile leaves the rival's hand.
       const move = signature(sim);
+      const pass = !down && crossingPose(sim);
       const braced = !down && sim.attack.state === "telegraph";
       const walking = sim.phase === 1 && sim.walking && !braced;
       const fall = down ? curtain(this.overMs,b.y+b.h,a.ground) : null;
@@ -426,7 +429,23 @@ export class FightScene extends Phaser.Scene {
         : 2.4 * Math.sin(Math.PI * sim.bossFlashMs / 60);
       const ax = fall ? Math.max(size/2+8,bx + fall.dx*(wide ? 1 : .60)) : bx + recoil;
       if (cockpit) this.drawCockpit(lerp(b.px,b.x)+42+recoil,foot,route.frame,!!signal);
-      else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
+      else if (pass) {
+        const c = sim.crossing;
+        const body = Math.min(wide ? 214 : 159,(feet-46)*1.40);
+        const cx = lerp(b.px,b.x)+42;
+        const edge = leadingEdge(sim);
+        if (edge && c) {
+          // A streak behind the boot, sparks at the leading edge.
+          const y = edge.y;
+          for (let j=0;j<3;j++) {
+            const u = ((sim.t/270) + j/3)%1;
+            this.cel("stunts",c.high ? 8 : 6,cx+body*.25+u*51,y-8*j,43+u*32)
+              .setAlpha(.84*(1-u)).setFlipX(true);
+          }
+        }
+        this.actor("stunt",pass.frame,cx,feet-body*140/288,body,pass.flip);
+        if (edge) this.cel("effects",5,edge.x,edge.y,15+6*Math.sin(sim.t/32)).setRotation(sim.t/70);
+      } else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
       if (change < 1 || (down && this.overMs < 420)) {
         const u = down ? this.overMs/420 : change;
         const ring = 125*u;
@@ -451,7 +470,7 @@ export class FightScene extends Phaser.Scene {
       }
       else if (sim.bossFlashMs > 0) this.cel("stunts",7,sim.impact.x,sim.impact.y,27+(60-sim.bossFlashMs)*.38)
         .setRotation(sim.stats.shotsHit * .7).setAlpha(Math.min(1,sim.bossFlashMs/35));
-      if (!cockpit && braced && !move) this.cel("effects",route.frame,b.x-4,b.y+18,32);
+      if (!cockpit && !pass && braced && !move) this.cel("effects",route.frame,b.x-4,b.y+18,32);
       if (!cockpit && move && move.t >= 0 && move.t < 175) {
         const u = move.t / 175;
         const x = bx - size * .33;
@@ -629,7 +648,8 @@ export class FightScene extends Phaser.Scene {
       for (let i=3;i>0;i--) this.cel("flight",5,x-sign*14*i,feet-art.sole,art.size).setFlipX(sign<0).setAlpha(.24/i);
       this.cel("stunts",8,x-sign*44,feet-20,48).setFlipX(sign<0);
     }
-    const hero = this.actor(art.key,art.frame,x,feet-art.sole,art.size,dash && h.dashDir<0);
+    const facing = dash ? h.dashDir : aimSide(sim);
+    const hero = this.actor(art.key,art.frame,x,feet-art.sole,art.size,facing<0);
     if (this.opts.suit.color === "#b9bec4") {
       // Cool the suit against the sepia streets. Overlay preserves ink
       // blacks, the bright metal and the red scarf at the same time.
@@ -637,7 +657,7 @@ export class FightScene extends Phaser.Scene {
     } else hero.setTint(color(this.opts.suit.color)).setTintMode(Phaser.TintModes.OVERLAY);
     if (!finish && h.hurtMs>0 && Math.floor(h.hurtMs/90)%2) hero.setAlpha(.5);
     if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && !h.parryMs && !dash && !sim.over) {
-      this.cel("effects",5,x+art.handX,feet-art.handY,17);
+      this.cel("effects",5,x+facing*art.handX,feet-art.handY,17);
     }
     this.hideSpare();
     this.drawHud(a);
@@ -649,10 +669,7 @@ export class FightScene extends Phaser.Scene {
     const sim = this.sim;
     const a = sim.arena;
     const waiting = sim.attack.state === "telegraph";
-    const release = sim.throwMs > 95 || calling;
-    const windup = (waiting && sim.attack.ms < 620) ||
-      (sim.attack.state === "attack" && sim.attack.nextMs < 180);
-    const frame = release ? 2 : windup || sim.staggerMs ? 1 : 0;
+    const frame = driverPose(sim, calling);
     const wide = a.width > 400;
     const width = wide ? 235 : 171;
     const size = width * (frame === 2 ? [1.09,1.10,1.15,1.16,1.04][world] : 1);
@@ -672,7 +689,8 @@ export class FightScene extends Phaser.Scene {
         this.cel("effects",8,tailX,base-12-19*u,29+32*u).setAlpha((1-u)*.8);
       }
     }
-    this.actor("pilot",frame,cx,cy,size);
+    if (frame < 3) this.actor("pilot",frame,cx,cy,size);
+    else this.actor("stunt",frame-3,cx,cy,size);
     if (world === 3) {
       const hand = cx+size*(frame === 2 ? .11 : .06);
       const face = base-size*.23;
@@ -820,7 +838,14 @@ export class FightScene extends Phaser.Scene {
     if (!attack) return;
     const blink = Math.floor(sim.t / 120) % 2 === 0;
     g.fillStyle(GOLD, blink ? 0.95 : 0.45);
-    if (attack.kind === "wave" || attack.kind === "griddle") {
+    if (attack.kind === "slide" || attack.kind === "swoop") {
+      const y = a.ground - (attack.kind === "slide" ? 18 : 62);
+      const shift = (sim.t/9)%44;
+      for (let x = a.boss.x-40-shift; x>8; x-=44) {
+        g.fillStyle(INK,.94).fillTriangle(x-4,y,x+13,y-9,x+13,y+9);
+        g.fillStyle(GOLD,.98).fillTriangle(x,y,x+11,y-6,x+11,y+6);
+      }
+    } else if (attack.kind === "wave" || attack.kind === "griddle") {
       // Arrows along the ground: jump this one
       for (let x = a.boss.x - 24; x > 8; x -= 26) g.fillTriangle(x, a.ground - 6, x + 9, a.ground - 11, x + 9, a.ground - 1);
     } else if (attack.kind === "rain" || attack.kind === "chute") {

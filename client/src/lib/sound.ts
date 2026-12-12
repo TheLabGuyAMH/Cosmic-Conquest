@@ -286,7 +286,7 @@ export function useMusic(track: Track | null) {
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
   // Keep the repeated high calls below the band, especially in long duels.
-  finale: .24, whistle: .085, crash: .161,
+  slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
   shot: .030, hit: .043, jump: .15, land: .11, dash: .16, pop: .17,
   hurt: .32, parry: .162, special: .147, phase: .30, scene: .15,
   duel: .28, won: .32, lost: .32, throw: .13, machine: .29, accent: .235,

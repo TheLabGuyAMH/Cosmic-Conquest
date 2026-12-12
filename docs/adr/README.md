@@ -12,3 +12,4 @@
 - 2026-12-12 · Shake the actors and floor together, leaving the score and health stationary. Preserve short presses through the impact pause because a tap can begin and end before the next moving frame.
 - 2026-12-12 · Tie the somersault to upward velocity so the hunter can meet a high lift feet first. Trigger the landing drawings on soft contact and reserve the sound for a hard landing.
 - 2026-12-12 · Use the same path for each final attack’s warning and collision. A negative age marks the harmless lead time, so a moving spotlight can lock to a spot before the bell drops.
+- 2026-12-12 · Let the rival pass behind the hunter without pushing them. Only the approaching attack can hurt, so turning to fire on the return feels fair. Wait for the landing before bringing in the vehicle to prevent a midair jump between phases.

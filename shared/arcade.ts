@@ -65,6 +65,8 @@ export const ARCADE_STEP_MS = 1000 / 60;
 // One of a boss's attacks. Every attack is announced (`cue`, a wind-up of `telegraphMs`)
 // before anything flies. `pink`: every nth projectile is pink and can be parried.
 export type ArcadeAttack = { cue: string; telegraphMs: number; speed: number; pink?: number } & (
+  // The unmounted rival crosses in person. Speed is for the wide stage.
+  | { kind: "slide" | "swoop" }
   // The cockpit changes the arena for a few seconds in the final round.
   | { kind: "broil" | "express" | "searchlight" | "rewind" | "flood"; count: number; intervalMs: number }
   // The second and third rounds borrow the machinery of that case.

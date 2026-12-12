@@ -2,6 +2,15 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Across the diner
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s words under “Movement, timing and the original sound” and the Arcade brief below.
+
+- Proposal, unreviewed by Anthony. Let rivals get behind the hunter in the first round. Keep the return vault harmless to reward the turn and shot. Each opponent gets 12 new drawings on foot and four more inside the vehicle. The slide scrapes along the floor and the dive rushes overhead. Keep the original cast and the eight arrangements from the game's own Suno takes.
+- The first recording showed the crew in the rival’s way. A jump could also pass through a diving rival’s torso. Separated the entrances, checked the shoulders and shortened contact as a slide brakes. The phone test covers two different jump timings on each difficulty.
+- Direct keyboard inputs, paused between moves. Lost at the Orchid Conservatory and the Astro Diner with 15 cleared and 1,125 points apiece. In a separate run I used a scripted approach, chose the Luna duel inputs from the introduction, jumped the slide and fired back. The local score record shows 3,713 and the screen shows a loss to Cookie in round two. Simulated upright touch on Mars covered jump, dash, pause, resume and exit.
+- The local type check, build and 117 tests passed. Five separate Normal browser recordings used scripted key presses chosen with a copy of the simulation. All reached knockouts. These results do not measure the feel of a physical controller or establish parity with Cuphead.
+
 ## 2026-12-12 · Somersaults and the last round
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s requests quoted under “Movement, timing and the original sound” and the Arcade brief below.

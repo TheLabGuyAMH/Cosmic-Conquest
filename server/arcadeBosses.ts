@@ -28,9 +28,11 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "Order up, hunter!",
         attacks: [
           { kind: "skip", cue: "Cherry bounce!", telegraphMs: 1000, count: 2, intervalMs: 820, speed: 156, pink: 3 },
+          { kind: "slide", cue: "Counter slide! Jump!", telegraphMs: 1150, speed: 523 },
           { kind: "spread", cue: "Order up!", telegraphMs: 650, count: 3, arc: 24, speed: 190 },
           { kind: "wave", cue: "Grease fire!", telegraphMs: 750, count: 1, intervalMs: 0, height: 24, speed: 210 },
           { kind: "aimed", cue: "Malt cherries!", telegraphMs: 550, count: 3, intervalMs: 450, speed: 220, pink: 3 },
+          { kind: "swoop", cue: "Flying cook! Duck!", telegraphMs: 1150, speed: 523 },
         ],
       },
       {
@@ -78,9 +80,11 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "Everything was properly filed!",
         attacks: [
           { kind: "stamp", cue: "Express mail!", telegraphMs: 1000, count: 2, intervalMs: 660, speed: 280, pink: 3 },
+          { kind: "slide", cue: "Special delivery! Jump!", telegraphMs: 1150, speed: 580 },
           { kind: "aimed", cue: "Stamped!", telegraphMs: 600, count: 4, intervalMs: 380, speed: 230, pink: 4 },
           { kind: "rain", cue: "Paperwork!", telegraphMs: 700, count: 6, intervalMs: 280, speed: 200 },
           { kind: "wave", cue: "Freight dolly!", telegraphMs: 750, count: 1, intervalMs: 0, height: 30, speed: 230 },
+          { kind: "swoop", cue: "Air mail! Duck!", telegraphMs: 1150, speed: 580 },
         ],
       },
       {
@@ -127,9 +131,11 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "Smile for the society pages!",
         attacks: [
           { kind: "gust", cue: "Crosswind!", telegraphMs: 1000, count: 2, intervalMs: 740, speed: 177, pink: 3 },
+          { kind: "swoop", cue: "Low flight! Duck!", telegraphMs: 1150, speed: 610 },
           { kind: "aimed", cue: "Flashbulbs!", telegraphMs: 600, count: 4, intervalMs: 360, speed: 240, pink: 4 },
           { kind: "rain", cue: "Fog bank!", telegraphMs: 700, count: 7, intervalMs: 260, speed: 180 },
           { kind: "wave", cue: "Gondola swoop!", telegraphMs: 700, count: 1, intervalMs: 0, height: 28, speed: 250 },
+          { kind: "slide", cue: "Runway slide! Jump!", telegraphMs: 1150, speed: 610 },
         ],
       },
       {
@@ -177,9 +183,11 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "Observe, hunter. Observe!",
         attacks: [
           { kind: "orbit", cue: "Turn back time!", telegraphMs: 1000, count: 2, intervalMs: 900, speed: 147, pink: 3 },
+          { kind: "slide", cue: "Slide! Jump the clock!", telegraphMs: 1150, speed: 562 },
           { kind: "spread", cue: "Ring storm!", telegraphMs: 650, count: 5, arc: 50, speed: 205, pink: 5 },
           { kind: "aimed", cue: "Little planets!", telegraphMs: 600, count: 4, intervalMs: 380, speed: 240, pink: 2 },
           { kind: "wave", cue: "Gear wheel!", telegraphMs: 700, count: 1, intervalMs: 0, height: 30, speed: 240 },
+          { kind: "swoop", cue: "Time flies! Duck!", telegraphMs: 1150, speed: 562 },
         ],
       },
       {
@@ -227,9 +235,11 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         line: "The audience is watching, darling.",
         attacks: [
           { kind: "tide", cue: "High tide!", telegraphMs: 1000, count: 2, intervalMs: 610, speed: 202, pink: 3 },
+          { kind: "swoop", cue: "Skim dive! Duck!", telegraphMs: 1150, speed: 640 },
           { kind: "aimed", cue: "Pearl dive!", telegraphMs: 600, count: 3, intervalMs: 420, speed: 280, pink: 3 },
           { kind: "rain", cue: "Bubbles!", telegraphMs: 650, count: 8, intervalMs: 240, speed: 190, pink: 4 },
           { kind: "wave", cue: "Riptide!", telegraphMs: 700, count: 1, intervalMs: 0, height: 32, speed: 250 },
+          { kind: "slide", cue: "Undertow! Jump!", telegraphMs: 1150, speed: 640 },
         ],
       },
       {

@@ -153,6 +153,11 @@ def foley():
                     + .9*strike(1760,.12,.136,-290)+brush(1700,6400,.108,0,.017)),
         "crash": (wood(113)+.84*strike(64,.159,0,105)+brush(124,1600,.128)
                   + .8*wood(281,.075)+.70*wood(372,.114)+.36*bell(723,.12,.157)),
+        # A sole scrapes along the boards or a cape cuts through the air.
+        "slide": (wood(165,.12)+.7*wood(219,.166)+brush(230,4600,.24,.17,.082)
+                  +.65*brush(470,2100,.22,.435,.06)+.21*strike(337,.22,.16,125)),
+        "swoop": (brush(330,3500,.15,.06,.06)+.75*brush(850,6010,.21,.21,.093)
+                  +.3*strike(395,.17,.09,-237)+.27*strike(278,.22,.29,295)),
     }
     room = rng.normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0

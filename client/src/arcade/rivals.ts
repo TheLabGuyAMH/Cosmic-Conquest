@@ -1,3 +1,4 @@
+import { advanceCrossing, bracing, homeMark } from "./crossing";
 import { ARCADE_HERO, routeFor } from "@shared/arcade";
 import type { Sim } from "./sim";
 
@@ -82,20 +83,22 @@ export function moveRival(sim: Sim) {
   const b = arena.boss;
   b.px = b.x;
   b.py = b.y;
+  if (sim.crossing) return advanceCrossing(sim, sim.crossing);
+  const ready = bracing(sim);
   const style = routeFor(sim.boss.bounty).frame;
   const wide = arena.width > 400;
-  const home = arena.width - (wide ? 158 : 125);
+  const home = homeMark(arena.width);
   const move = signature(sim);
   const rhythm = t / [465, 360, 750, 270, 595][style];
   let stride = (1 + Math.sin(rhythm)) / 2;
   if (style === 1) stride = ease((stride - .26) * 2);
   if (style === 3) stride = Math.round(stride * 3) / 3;
-  const reach = move?.reach ?? [68, 78, 84, 93, 75][style] * stride;
+  const reach = ready ? 0 : move?.reach ?? [68, 78, 84, 93, 75][style] * stride;
   // On phones there is less ground to give up. No opponent can push a
   // stationary hunter into a hazard by walking through them.
   const advance = Math.max(hero.x + ARCADE_HERO.width + 26, home - reach * (wide ? 1 : .44));
   const limit = move ? [5, 4, 3, 12, 6][style] : [2, 3.5, 1.85, 4.5, 2.3][style];
-  const active = move || (sim.attack.state === "rest" && !sim.staggerMs && !sim.throwMs);
+  const active = ready || move || (sim.attack.state === "rest" && !sim.staggerMs && !sim.throwMs);
   // Take up speed over several ticks and brake before reversing. The
   // last few pixels stop at the hunter even during a full-speed rush.
   const acceleration = move ? limit * .48 : .62;
@@ -119,4 +122,21 @@ export function moveRival(sim: Sim) {
     : mounted * (1 - (1 - boarding)**3) + 10 * arc(boarding);
   const y = arena.ground - b.h - lift;
   b.y += Math.max(-9, Math.min(9, y - b.y));
+}
+
+// A raised fist holds until the warning expires. Scheduled releases punch
+// through, a card makes the driver recoil instead, then return to the wheel.
+export function driverPose(sim: Sim, calling: boolean) {
+  const a = sim.attack;
+  if (sim.staggerMs > 0) return sim.staggerMs > 186 ? 6 : 3;
+  if (sim.throwMs > 0) {
+    const elapsed = 380 - sim.throwMs;
+    return elapsed < 63 ? 5 : elapsed < 199 ? 2 : elapsed < 261 ? 5 : elapsed < 332 ? 4 : 3;
+  }
+  if (calling) return 4;
+  if (a.state === "telegraph" || a.state === "attack") {
+    const ms = a.state === "attack" ? a.nextMs : a.ms;
+    return ms < 265 ? 1 : ms < 453 ? 4 : ms < 641 ? 3 : 0;
+  }
+  return 0;
 }

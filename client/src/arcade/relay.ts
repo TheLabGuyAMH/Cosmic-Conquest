@@ -1,8 +1,8 @@
 import { routeFor } from "@shared/arcade";
 import type { Projectile, Sim } from "./sim";
 
-// Call on the last throw. The warning continues across the rest beat, so
-// the crew's pass overlaps the NEXT attack instead of adding another pause.
+// In the opening round the crew passes before the rival charges.
+// Once mounted the rider calls late to overlap the next volley.
 export function callCrew(sim: Sim) {
   if (sim.mode !== "normal" || sim.projectiles.some(p => p.crew)) return;
   const x = sim.arena.width + 36, y = sim.arena.ground - 74;
@@ -14,7 +14,7 @@ export function advanceCrew(sim: Sim, p: Projectile, dt: number) {
   const { width,ground } = sim.arena;
   const age = p.age!;
   if (age >= -650 && age-dt < -650) sim.events.push("whistle");
-  const u = Math.max(0,age) / (3150 - 190 * sim.phase);
+  const u = Math.max(0,age) / (sim.phase === 1 ? 2410 : 3150 - 190 * sim.phase);
   const row = routeFor(sim.boss.bounty).frame;
   // Different lane changes, not faster actors on larger displays.
   const glide = u + Math.sin(u * Math.PI * 4) * .048;
