@@ -1,10 +1,34 @@
-// The arcade: a run-and-gun boss rush against the case villains, separate from the
+// The arcade: a run-and-gun tour against the case villains, separate from the
 // mystery game. Only what both the browser's fight and the server's score check need is
 // here. Who each boss is (a case's culprit), and how it fights, is server-only
 // (server/arcadeBosses.ts), sent to a hunter only once they have closed that case.
 
 export type ArcadeMode = "easy" | "normal";
 export const ARCADE_MODES: readonly ArcadeMode[] = ["normal", "easy"];
+
+// Route times exclude the short illustrated interludes. One pass through both
+// locations precedes the duel. Route hits never count as damage to the boss.
+export const ROUTES = {
+  "heart-of-luna": { title: "Midnight Malt", crew: "Skate Shakes", frame: 0, ms: 10000,
+    beats: ["The Expo gates flew open. Out rolled the first wave of runaway malts.", "The trail of spilled malt led straight to the diner. The grill was still hot."],
+    waves: ["g gg gG hg gg", "gg H ggh ggGg"] },
+  "red-sands": { title: "Return to Sender", crew: "Parcel Punks", frame: 1, ms: 11000,
+    beats: ["Special delivery for Ares Valley.", "Every box on the platform is ticking."],
+    waves: ["g gH ggg gghg", "gg gG hhgg Ggh"] },
+  "venus-fog": { title: "Room Disservice", crew: "Hell's Bells", frame: 2, ms: 11500,
+    beats: ["A bell rings in an empty lounge.", "Trouble's in bloom under the glass."],
+    waves: ["h ghg hG hghg", "hhg gH ghg Hgh"] },
+  "saturn-orrery": { title: "The 12:01 to Titan", crew: "Tick Hoppers", frame: 3, ms: 12000,
+    beats: ["Something's loose in the clockwork.", "Last call in the dining car!"],
+    waves: ["gH hgg Ggg hgg", "hgg Hggg hG ghg"] },
+  "neptune-deep": { title: "Deep Trouble", crew: "Puff Patrol", frame: 4, ms: 13000,
+    beats: ["A shoal of mines swims out of dry dock.", "The glass won't hold another minute!"],
+    waves: ["hgg Gh ghH hggg", "hGg hhG ggg Hghg"] },
+} as const;
+
+export const REEL_MS = [4750, 5200, 5200] as const;
+export const routeFor = (id: string) => ROUTES[id as keyof typeof ROUTES];
+export const routeCount = (id: string) => routeFor(id).waves.join("").replaceAll(" ", "").length;
 
 // The hero. Every hunter fights with the same numbers, so the board is fair: only the
 // suit's colour comes from the Outfitters.
@@ -13,7 +37,7 @@ export const ARCADE_HERO = {
   width: 22,
   height: 34,
   speed: 170, // px per second
-  jumpVelocity: 470,
+  jumpVelocity: 545,
   gravity: 1400,
   dashSpeed: 430,
   dashMs: 170,
@@ -41,6 +65,8 @@ export const ARCADE_STEP_MS = 1000 / 60;
 // One of a boss's attacks. Every attack is announced (`cue`, a wind-up of `telegraphMs`)
 // before anything flies. `pink`: every nth projectile is pink and can be parried.
 export type ArcadeAttack = { cue: string; telegraphMs: number; speed: number; pink?: number } & (
+  // The five signature moves use different motion after release.
+  | { kind: "skip" | "stamp" | "gust" | "orbit" | "tide"; count: number; intervalMs: number }
   // A fan of shots from the boss toward the hero
   | { kind: "spread"; count: number; arc: number }
   // Shots one after another, each aimed where the hero is
@@ -65,7 +91,10 @@ export interface ArcadeBoss {
   taunt: string;
   // The arena's backdrop: the case's showdown street
   scene: string;
-  // Ink for the stand-in shapes until the drawn art arrives
+  challenge: string;
+  call: string;
+  wrap: string;
+  // Ink on the stage and its marquee
   color: string;
   trim: string;
   hp: number; // on normal
@@ -77,6 +106,8 @@ export interface ArcadeBoss {
 // and works out the score.
 export interface ArcadeReport {
   defeated: boolean;
+  cleared: number;
+  act: number;
   hitsTaken: number;
   parries: number;
   shotsHit: number;

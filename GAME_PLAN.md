@@ -94,7 +94,7 @@ missing lines like the others.
 | 6. Deeper gear | Suits (**live**: red/teal/gold, worn in the office and in showdowns), weapons that change showdowns, gadgets, ship paint | **Started** — the Red Bandana (2,050 CR) forgives one jumpy draw and does not widen the window. The full Outfitters now costs the 6,100 CR the five contracts pay. Ray-gun and holster add draw time in every showdown; in a Standoff (phase 8) the ray-gun also deals a fifth card, the holster plays first, and the bandana forgives one costly card. |
 | 7. Co-op | Team up with friends on a bounty (shared clues, split reward) | **Built as the mole bounty** (2026-12-10, phase 8 step 3): "Play with friends" on the start menu, played in turns, not live |
 | 8. The Standoff | A card duel between naming the culprit and the quick-draw: the hunter's deck is their notebook (see "The Standoff" below) | **Steps 1 and 2 built** (2026-11-15, 2026-12-10): replays of every case, villain decks dealt from pools, one twist per case, Bluffs, the bandana take-back. Step 3's first part (the mole bounty, phase 7's co-op played in turns) is built; its team Standoff, where the mole slips a bad card into the hand, waits for the first play-test. |
-| 9. Arcade | A separate run-and-gun boss mode with its own start-menu button: each case's villain becomes a boss once that case is closed. Score only, with its own top-scores board; credits still come only from cases | **Playable, drawn in shapes** (2026-12-10): all five bosses with three phases each, a touch pad for upright phones and keys on a computer, server-scored runs and a board per boss. The drawn hero, bosses and effects (art batches A to C) and the sound effects wait for the owner's go-ahead on spending. Phaser 4, loaded only when a fight starts |
+| 9. Arcade | Each closed case opens a two-stop chase and a three-phase duel on the Arcade chart. Scores stay separate from case credits. | **Playable** (2026-12-12). Five episodes, one for each live solo case, with story pages, moving platforms, matching enemies, illustrated rivals, original music and cast audio. Phone controls and keyboard use the same simulation. |
 
 ## The Standoff (owner's direction, 2026-11-13 to 2026-11-15)
 
@@ -243,7 +243,33 @@ arrives only in Act II and III.
   hotspots away from the outer ~3% of the art (the printed paper border is
   cropped off) and remember only about half the width is on screen at once.
 
+## Arcade serials (2026-12-12)
+
+The public chart follows the case prerequisites. Two chase locations come from each contract.
+The scoreboard counts the crew cleared, the duel and the time taken. Rivals warn through poses,
+text and sounds. Parry a pink star for a card, then land the card during a warning to cancel
+the attack. The second phase puts the rival on a machine. In the third, the machine surges
+between heights. Each episode has its own first attack and cast of repeat enemies.
+
+| World | Episode | Crew | First attack |
+| --- | --- | --- | --- |
+| Luna | Midnight Malt | Skate Shakes | Bouncing cherries |
+| Mars | Return to Sender | Parcel Punks | Stamps over the last position |
+| Venus | Room Disservice | Hell's Bells | A gust across the floor |
+| Saturn | The 12:01 to Titan | Tick Hoppers | Orbiting gears |
+| Neptune | Deep Trouble | Puff Patrol | Rising bubbles |
+
+The first visit to a mode each session plays its skippable story. The Arcade preview works
+before the first case closes. Intermissions hold a still from the next set with a caption.
+The hunter, crew, map and effects are in `client/public/game/serial/`. Only the server
+can supply the six drawings and the vehicle for each unlocked rival.
+
 ## Sound (owner's call, 2026-09-26)
+
+Arcade uses the original cast taunts and narration with a radio mix, plus a theme for each
+world and one for duels. Rebuild the audio with `python3 script/audio/serial.py`. Web Audio
+plays the short action cues in `client/src/lib/sound.ts`. All respect the sound toggle.
+
 
 - **Music (Suno Pro):** only sounds the late 1950s had (owner's call, 2026-10-07).
   The "future" comes from the era's own science fiction: theremin, vibraphone,

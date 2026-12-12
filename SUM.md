@@ -2,6 +2,29 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Arcade episodes and illustrated reels
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d)
+
+### Owner's words
+
+> I’d like for you to take over and continue the work that’s being done on the Cosmic Conquest repo/game. In particular the mapping layout and character design of the Arcade mode. As mentioned I’m trying to benchmark it against Cuphead so I want you to use your image model generation to create the characters to look like they should as they do in the rest of the game design. Make it to where there’s essentially an arcade level for every normal level there is with a similar aesthetic and boss set up. Then you may need to think of some creative and fun ways/designs to make characters that can act as the repetitive ones that get mowed down leading into the boss fight like they do on Cuphead. Same goes for the boss fights, get creative in trying to figure out a way to make essentially a human vs human duel be interesting and challenging and fit within the same arcade shooter type game. I want you to also create the necessary sound effects, music, and voices for the characters as well to correspond with arcade mode. Most of it you should be able to make in ElevenLabs and Suno but you’re welcome to find other tools that will get the job done and maintain the same quality already in the game (the future quality of it as it gets better). And if it all possible try to come up with completing the game to have trailers and cut scenes in between start-ups of game modes and level changes.
+
+> Make sure you play the game yourself when you’re done to cross-reference the gameplay with Cuphead gameplay. The standard should be that the game renders and actually plays to the quality and capability of Cuphead, if the standard is not yet met, continue iterating until it is. Record a video of the side-by-side comparison for me to see when it meets the standard. Along with another video of one start up scene and cut scene which should also get reviewed and watched before handing back to me) I didn’t say so before but make the start up and cut scenes look like the ones from Cuphead in the way that they show mostly static images if the game art and show text to explain the scene. The scenes don’t need to be fully animated unless you can do it in a way that doesn’t look bad.
+
+> You should be able to find public gameplay videos of Cuphead somewhere. I know for sure they’re on places like Youtube.
+
+### Decisions and evidence
+
+- Kept the owner's separate menu entry and score-only economy. Each completed case opens its own episode. The suspect reveal still belongs to the original investigation.
+- Proposal, unreviewed by Anthony. Use two stops on each case trail to teach dodging before the original culprit takes the stage. Each human rival commandeers a different machine in the second phase. The third phase adds a climbing route and a moving target. The case art, original hunter and villain designs, and the cast recordings tie the modes together.
+- Proposal, unreviewed by Anthony. Use the existing cast in a radio mix, six original instrumental arrangements and synthesized effects to preserve voices and avoid new charges. Play short skippable illustrated stories on first entry per session. Keep the Arcade film available on the title screen before anyone has solved a case.
+- Reference for comparison only [Studio MDHR's Steam trailer](https://store.steampowered.com/app/268910/Cuphead/). The game contains no footage or assets from the reference.
+- The first keyboard playthrough on Luna reached the duel with 15 Skate Shakes cleared and ended at 2,588 points. The edge crop, short caption time and limited throwing poses prompted a wider margin, longer pages and three extra drawings per opponent.
+- The recording comparison caught a projectile covering the health strip, faint shots and an unanchored rider. The new drawing pass separates the health display from the action, adds a running board, brightens the set, gives the player's shots a contrasting trail and adds moving set details. A second input pass added more crew in both locations.
+- Local checks on the updated build passed TypeScript, 93 tests and the production build. One test plays all 20 combinations of contract, display shape and difficulty using only movement and action inputs. I drove Mars with keyboard presses and pauses and reached the first phase of the duel with 19 Parcel Punks cleared. It ended in a loss at 2,293 points. Scripted keyboard runs in isolated desktop Chrome won Luna (17,598) and Neptune (18,478). Seeded profiles only supplied closed cases in a disposable local database. No scores went to production. A simulated upright phone exercised the preview, map, touch controls, pause, resume and leave.
+- Comparison scope. The two recordings use normal speed. The public trailer shows varied clips, so visual comparisons of silhouette, attack cues and timing are possible. It cannot establish equivalent responsiveness on a physical device or equivalent animation quality across a whole game.
+
 ## 2026-12-12: handoff to Codex
 
 Session: https://claude.ai/code/session_01GF8wU55SbeGv6SRpHgCVZu

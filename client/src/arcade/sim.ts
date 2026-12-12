@@ -1,4 +1,5 @@
-import { ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type ArcadeAttack, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
+import { advanceRoute, shootCrew, type Runner } from "./pursuit";
+import { REEL_MS, ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type ArcadeAttack, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 
 // The fight itself, with no drawing and no browser: one fixed step at a time, so the same
 // inputs always play out the same way and the screen's frame rate never changes the
@@ -25,8 +26,8 @@ export interface Arena {
 export function arenaFor(wide: boolean): Arena {
   const width = wide ? 640 : 360;
   const height = wide ? 360 : 420;
-  const ground = height - 40;
-  return { width, height, ground, boss: { x: width - 112, y: 70, w: 92, h: ground - 70 } };
+  const ground = height - (wide ? 55 : 76);
+  return { width, height, ground, boss: { x: width - 92, y: ground - 94, w: 82, h: 94 } };
 }
 
 type Projectile = {
@@ -36,11 +37,24 @@ type Projectile = {
   r: number;
   w?: number; h?: number;
   pink: boolean;
+  motion?: ArcadeAttack["kind"];
+  age?: number;
+  base?: number;
 };
-type Shot = { x: number; y: number; px: number; damage: number; big: boolean };
+type Shot = { x: number; y: number; px: number; vy: number; damage: number; big: boolean };
 
 export interface Sim {
   t: number;
+  // Two pursuit locations, then the human duel. Reels freeze the action clock.
+  act: number;
+  travelMs: number;
+  beat: number;
+  reel: number;
+  runners: Runner[];
+  ledges: { x: number; y: number; w: number }[];
+  bursts: { x: number; y: number; ms: number }[];
+  throwMs: number;
+  staggerMs: number;
   arena: Arena;
   mode: ArcadeMode;
   boss: ArcadeBoss;
@@ -68,13 +82,13 @@ export interface Sim {
   shots: Shot[];
   meter: number;
   hitsTowardCard: number;
-  stats: { hitsTaken: number; parries: number; shotsHit: number; specials: number };
+  stats: { cleared: number; hitsTaken: number; parries: number; shotsHit: number; specials: number };
   // A short freeze and a shake when the hero is hit
   hitStopMs: number;
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -95,7 +109,7 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
   const x = 40;
   const y = arena.ground - ARCADE_HERO.height;
   return {
-    t: 0,
+    t: 0, act: 0, travelMs: 0, beat: 0, reel: REEL_MS[0], runners: [], ledges: [], bursts: [], throwMs: 0, staggerMs: 0,
     arena,
     mode,
     boss,
@@ -107,12 +121,12 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
     phase: 1,
     attack: { index: 0, state: "rest", ms: 1400, fired: 0, nextMs: 0 },
     cue: null,
-    line: { text: boss.phases[0].line, ms: 1800 },
+    line: null,
     projectiles: [],
     shots: [],
     meter: 0,
     hitsTowardCard: 0,
-    stats: { hitsTaken: 0, parries: 0, shotsHit: 0, specials: 0 },
+    stats: { cleared: 0, hitsTaken: 0, parries: 0, shotsHit: 0, specials: 0 },
     hitStopMs: 0,
     shakeMs: 0,
     over: null,
@@ -121,13 +135,13 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
 }
 
 export function reportOf(sim: Sim): ArcadeReport {
-  return { defeated: sim.over === "won", ...sim.stats, phase: sim.phase };
+  return { act: sim.act, defeated: sim.over === "won", ...sim.stats, phase: sim.phase };
 }
 
 const speedOf = (sim: Sim, speed: number) => (sim.mode === "easy" ? speed * ARCADE_EASY.bulletSpeed : speed);
 
-// Where the boss's shots come from: its mouth, low on its left side.
-const muzzle = (a: Arena) => ({ x: a.boss.x - 6, y: a.ground - 150 });
+// Where the boss's shots come from: the outstretched hand.
+const muzzle = (a: Arena) => ({ x: a.boss.x, y: a.boss.y + 38 });
 const heroCentre = (sim: Sim) => ({ x: sim.hero.x + ARCADE_HERO.width / 2, y: sim.hero.y + ARCADE_HERO.height / 2 });
 
 function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
@@ -135,6 +149,8 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   const speed = speedOf(sim, attack.speed);
   const pink = attack.pink ? (n + 1) % attack.pink === 0 : false;
   const from = muzzle(a);
+  sim.throwMs = 380;
+  sim.events.push("throw");
   const to = heroCentre(sim);
   const toward = Math.atan2(to.y - from.y, to.x - from.x);
   const shot = (x: number, y: number, angle: number, r = 7): Projectile =>
@@ -152,7 +168,15 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   } else if (attack.kind === "rain") {
     const x = 16 + sim.rng() * (a.boss.x - 40);
     sim.projectiles.push({ ...shot(x, -10, Math.PI / 2, 8), vx: 0, vy: speed });
-  } else {
+  } else if (attack.kind === "stamp" || attack.kind === "tide") {
+    // Lock the column at release. The warning hangs at its edge for half a second.
+    const rising = attack.kind === "tide";
+    const p = shot(to.x, rising ? a.ground - 2 : 74, rising ? -Math.PI/2 : Math.PI/2, 10);
+    sim.projectiles.push({ ...p, motion: attack.kind, age: -560 });
+  } else if (attack.kind === "orbit" || attack.kind === "skip" || attack.kind === "gust") {
+    const p = shot(from.x, from.y, Math.PI, 10);
+    sim.projectiles.push({ ...p, motion: attack.kind, age: 0, base: n });
+  } else if (attack.kind === "wave") {
     const h = attack.height;
     sim.projectiles.push({ x: a.boss.x - 10, y: a.ground - h, px: a.boss.x - 10, py: a.ground - h, vx: -speed, vy: 0, r: 0, w: 18, h, pink });
   }
@@ -181,6 +205,11 @@ export function step(sim: Sim, input: ArcadeInput): void {
   const dt = ARCADE_STEP_MS;
   const s = dt / 1000;
   sim.t += dt;
+  if (sim.reel > 0) {
+    sim.reel = Math.max(0, sim.reel - dt);
+    if (!sim.reel && sim.act === 2) sim.line = { text: sim.boss.phases[0].line, ms: 1700 };
+    return;
+  }
   if (sim.hitStopMs > 0) {
     sim.hitStopMs -= dt;
     return;
@@ -193,6 +222,32 @@ export function step(sim: Sim, input: ArcadeInput): void {
   }
   const a = sim.arena;
   const h = sim.hero;
+  sim.throwMs = Math.max(0, sim.throwMs - dt);
+  sim.staggerMs = Math.max(0, sim.staggerMs - dt);
+  sim.bursts = sim.bursts.filter(b => (b.ms -= dt) > 0);
+  const chase = sim.act < 2;
+  if (chase) {
+    advanceRoute(sim, dt);
+    if (sim.reel) return;
+  } else {
+    // Close the distance as the bout heats up. Telegraphs plant the opponent's feet.
+    const b = a.boss;
+    const stride = (1 + Math.sin(sim.t / 550)) / 2;
+    if (sim.attack.state === "rest") {
+      const target = a.width - (sim.phase === 1 ? 119 : 138) - (16 + 10 * sim.phase) * stride;
+      b.x += Math.max(-1.5, Math.min(1.5, target - b.x));
+    }
+    // On the second bell, board the machine. On the third it surges between
+    // high and low lines, with the same physical hand and aim point as before.
+    const lift = sim.phase === 1 ? 0 : sim.phase === 2 ? 84 : 67 + 30 * (1 + Math.sin(sim.t / 440));
+    const targetY = a.ground - b.h - lift - (sim.attack.state === "telegraph" ? 6 : 0);
+    b.y += Math.max(-4, Math.min(4, targetY - b.y));
+    if (sim.phase > 1) {
+      const span = a.width - 216;
+      sim.ledges = [{ x: 18 + span * (.43 + .37 * Math.sin(sim.t / 970)), y: a.ground-73, w: 72 }];
+      if (sim.phase === 3) sim.ledges.push({ x: 9 + span * (.46 - .43 * Math.sin(sim.t / 970)), y: a.ground - 146, w: 74 });
+    }
+  }
   h.px = h.x;
   h.py = h.y;
 
@@ -202,6 +257,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   if (move !== 0) h.facing = move > 0 ? 1 : -1;
   if (input.dash && h.dashCooldown <= 0 && h.dashMs <= 0) {
+    sim.events.push("dash");
     h.dashMs = ARCADE_HERO.dashMs;
     h.dashCooldown = ARCADE_HERO.dashCooldownMs;
     h.dashDir = move !== 0 ? (move > 0 ? 1 : -1) : h.facing;
@@ -209,7 +265,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   // A jump in the air near a pink shot is a parry: the shot is gone, the hero bounces.
   let parried = false;
   if (input.jump && !h.grounded) {
-    const pink = sim.projectiles.find((p) => p.pink && overlapsHero(sim, p, ARCADE_HERO.parryReach));
+    const pink = sim.projectiles.find((p) => p.pink && (p.age ?? 0) >= 0 && overlapsHero(sim, p, ARCADE_HERO.parryReach));
     if (pink) {
       sim.projectiles.splice(sim.projectiles.indexOf(pink), 1);
       h.vy = -ARCADE_HERO.jumpVelocity * 0.85;
@@ -220,6 +276,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
     }
   }
   if (input.jump && h.grounded && !parried) {
+    sim.events.push("jump");
     h.vy = -ARCADE_HERO.jumpVelocity;
     h.grounded = false;
   }
@@ -227,37 +284,57 @@ export function step(sim: Sim, input: ArcadeInput): void {
     h.dashMs -= dt;
     h.x += h.dashDir * ARCADE_HERO.dashSpeed * s;
   } else {
-    h.x += move * ARCADE_HERO.speed * s;
+    const wind = sim.projectiles.some(p => p.motion === "gust") ? 48 : 0;
+    h.x += (move * ARCADE_HERO.speed - wind) * s;
     h.vy += ARCADE_HERO.gravity * s;
     h.y += h.vy * s;
   }
-  h.x = Math.max(4, Math.min(a.boss.x - ARCADE_HERO.width - 6, h.x));
-  if (h.y >= a.ground - ARCADE_HERO.height) {
-    h.y = a.ground - ARCADE_HERO.height;
+  h.x = Math.max(22, Math.min((chase ? a.width * 0.76 : a.boss.x - 26) - ARCADE_HERO.width, h.x));
+  const lift = sim.ledges.find(l => h.x + 18 > l.x && h.x + 4 < l.x + l.w &&
+    h.py + ARCADE_HERO.height <= l.y && h.y + ARCADE_HERO.height >= l.y);
+  const floor = lift?.y ?? a.ground;
+  h.grounded = h.y >= floor - ARCADE_HERO.height;
+  if (h.grounded) {
+    h.y = floor - ARCADE_HERO.height;
     h.vy = 0;
-    h.grounded = true;
   }
 
-  // --- The hero's shots: always toward the boss ----------------------------------
+  // --- The hero's shots: straight on the route, angled up in a duel ----------------------------------
   h.fireCooldown = Math.max(0, h.fireCooldown - dt);
-  const muzzleY = h.y + ARCADE_HERO.height * 0.4;
+  // Shots leave the raised hand, then settle into the low lane on a run.
+  const muzzleY = h.y - (h.grounded ? 6 : 0);
+  const slope = chase ? 0 : (a.boss.y + 52 - muzzleY) / Math.max(35, a.boss.x + 24 - h.x - ARCADE_HERO.width);
   if (input.fire && h.fireCooldown <= 0) {
-    sim.shots.push({ x: h.x + ARCADE_HERO.width, y: muzzleY, px: h.x + ARCADE_HERO.width, damage: ARCADE_HERO.shotDamage, big: false });
+    sim.shots.push({ x: h.x + ARCADE_HERO.width, y: muzzleY, px: h.x + ARCADE_HERO.width, vy: slope * ARCADE_HERO.shotSpeed, damage: ARCADE_HERO.shotDamage, big: false });
     h.fireCooldown = 1000 / ARCADE_HERO.fireRate;
     sim.events.push("shot");
   }
-  if (input.special && sim.meter >= 1) {
+  if (!chase && input.special && sim.meter >= 1) {
     sim.meter -= 1;
     sim.stats.specials++;
-    sim.shots.push({ x: h.x + ARCADE_HERO.width, y: muzzleY, px: h.x + ARCADE_HERO.width, damage: ARCADE_HERO.specialDamage, big: true });
+    sim.shots.push({ x: h.x + ARCADE_HERO.width, y: muzzleY, px: h.x + ARCADE_HERO.width, vy: slope * ARCADE_HERO.specialSpeed, damage: ARCADE_HERO.specialDamage, big: true });
     sim.events.push("special");
   }
   for (const shot of sim.shots) {
     shot.px = shot.x;
+    shot.y += shot.vy * s;
+    if (chase && shot.y > a.ground - 41) shot.y = Math.min(a.ground - 25, shot.y + 2);
     shot.x += (shot.big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed) * s;
   }
   sim.shots = sim.shots.filter((shot) => {
-    if (shot.x < a.boss.x + 10) return true;
+    if (chase) return shot.x < a.width + 8 && !shootCrew(sim, shot.x, shot.y);
+    if (shot.x < a.boss.x + 20) {
+      // Follow the moving target without changing the shot's horizontal speed.
+      shot.vy = (a.boss.y + 52 - shot.y) * (shot.big ? ARCADE_HERO.specialSpeed : ARCADE_HERO.shotSpeed) /
+        Math.max(10, a.boss.x + 20 - shot.x);
+      return true;
+    }
+    if (shot.big && sim.attack.state === "telegraph") {
+      sim.staggerMs = 650;
+      sim.attack = { index: sim.attack.index + 1, state: "rest", ms: 1100, fired: 0, nextMs: 0 };
+      sim.cue = null;
+      sim.events.push("parry");
+    }
     sim.bossHp = Math.max(0, sim.bossHp - shot.damage);
     sim.bossFlashMs = 60;
     sim.events.push("hit");
@@ -270,6 +347,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
     }
     return false;
   });
+  sim.runners = sim.runners.filter(r => r.hp > 0);
   if (sim.bossHp <= 0) {
     sim.over = "won";
     sim.cue = null;
@@ -278,10 +356,57 @@ export function step(sim: Sim, input: ArcadeInput): void {
   }
 
   // --- The boss: phases, then rest, wind-up, attack -----------------------------
+  if (!chase) duel(sim, dt);
+
+  // --- The boss's shots ---------------------------------------------------------
+  for (const p of sim.projectiles) {
+    p.px = p.x;
+    p.py = p.y;
+    if (p.age !== undefined) p.age += dt;
+    const age = (p.age ?? 0) / 1000;
+    if (age < 0) continue;
+    p.x += p.vx * s;
+    p.y += p.vy * s;
+    if (p.motion === "skip") {
+      p.y = a.ground - 11 - (77 + 22 * (sim.phase - 1)) * Math.abs(Math.sin(age * 4.6 + 0.65));
+    } else if (p.motion === "gust") {
+      p.y = a.ground - 30 - 18 * Math.cos(age * 6 + (p.base ?? 0));
+    } else if (p.motion === "orbit") {
+      const angle = age * 5 + (p.base ?? 0) * Math.PI;
+      p.x += Math.cos(angle) * 128 * s;
+      p.y = a.ground - 56 + 43 * Math.sin(angle);
+    }
+  }
+  sim.projectiles = sim.projectiles.filter((p) => p.x > -60 && p.x < a.width + 60 && p.y < a.height + 40 && p.y > -80);
+  const untouchable = h.hurtMs > 0 || h.dashMs > 0;
+  if (!untouchable) {
+    const hit = sim.projectiles.find(p => (p.age ?? 0) >= 0 && overlapsHero(sim, p));
+    const contact = sim.runners.find(r => Math.abs(h.x + 11 - r.x) < 21 && Math.abs(h.y + 17 - r.y) < 28);
+    if (contact || hit) {
+      if (contact) sim.runners.splice(sim.runners.indexOf(contact), 1);
+      if (hit && hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
+      h.hp -= 1;
+      sim.stats.hitsTaken++;
+      h.hurtMs = ARCADE_HERO.hurtMs;
+      sim.hitStopMs = 70;
+      sim.shakeMs = 220;
+      sim.events.push("hurt");
+      if (h.hp <= 0) {
+        sim.over = "lost";
+        sim.cue = null;
+        sim.events.push("lost");
+      }
+    }
+  }
+}
+
+function duel(sim: Sim, dt: number) {
   const fraction = sim.bossHp / sim.bossMaxHp;
   const reached = sim.boss.phases.filter((p) => fraction <= p.at).length;
   if (reached > sim.phase) {
     sim.phase = reached;
+    sim.projectiles = [];
+    sim.throwMs = 0;
     sim.attack = { index: 0, state: "rest", ms: 900, fired: 0, nextMs: 0 };
     sim.cue = null;
     sim.line = { text: sim.boss.phases[reached - 1].line, ms: 1800 };
@@ -318,33 +443,6 @@ export function step(sim: Sim, input: ArcadeInput): void {
       at.ms = sim.boss.restMs;
       at.index++;
       sim.cue = null;
-    }
-  }
-
-  // --- The boss's shots ---------------------------------------------------------
-  for (const p of sim.projectiles) {
-    p.px = p.x;
-    p.py = p.y;
-    p.x += p.vx * s;
-    p.y += p.vy * s;
-  }
-  sim.projectiles = sim.projectiles.filter((p) => p.x > -60 && p.x < a.width + 60 && p.y < a.height + 40 && p.y > -80);
-  const untouchable = h.hurtMs > 0 || h.dashMs > 0;
-  if (!untouchable) {
-    const hit = sim.projectiles.find((p) => overlapsHero(sim, p));
-    if (hit) {
-      if (hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
-      h.hp -= 1;
-      sim.stats.hitsTaken++;
-      h.hurtMs = ARCADE_HERO.hurtMs;
-      sim.hitStopMs = 70;
-      sim.shakeMs = 220;
-      sim.events.push("hurt");
-      if (h.hp <= 0) {
-        sim.over = "lost";
-        sim.cue = null;
-        sim.events.push("lost");
-      }
     }
   }
 }

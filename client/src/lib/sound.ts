@@ -9,7 +9,8 @@ import { dropVoiceOnPlayError, engineNeedsWake, musicOnVisibility, voiceOnVisibi
 // Music volume goes through a Web Audio gain node: iPhones ignore changes to an audio
 // element's own volume, so fades and ducking would do nothing there otherwise.
 
-export type Track = "hub" | "office" | "investigate" | "showdown" | "aurelia" | "venus";
+export const SERIAL_THEMES = ["serial-malt", "serial-postal", "serial-mist", "serial-clock", "serial-diver"] as const;
+export type Track = typeof SERIAL_THEMES[number] | "serial-draw" | "hub" | "office" | "investigate" | "showdown" | "aurelia" | "venus";
 
 const ENABLED_KEY = "cc_sound_on";
 const MUSIC_VOLUME = 0.45;
@@ -222,34 +223,58 @@ export function useMusic(track: Track | null) {
   }, [track]);
 }
 
-// Little sound effects made on the spot (the arcade's hits, parries and knockouts), so
-// they need no files. Quiet, and only while sound is on.
-export type Blip = "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost";
-const BLIPS: Record<Blip, { wave: OscillatorType; from: number; to: number; s: number; vol: number }> = {
-  hit: { wave: "square", from: 220, to: 160, s: 0.04, vol: 0.025 },
-  hurt: { wave: "sawtooth", from: 180, to: 60, s: 0.25, vol: 0.09 },
-  parry: { wave: "triangle", from: 880, to: 1320, s: 0.18, vol: 0.12 },
-  special: { wave: "square", from: 300, to: 900, s: 0.22, vol: 0.06 },
-  phase: { wave: "triangle", from: 200, to: 600, s: 0.5, vol: 0.09 },
-  won: { wave: "triangle", from: 520, to: 1040, s: 0.7, vol: 0.12 },
-  lost: { wave: "sawtooth", from: 300, to: 70, s: 0.8, vol: 0.08 },
-};
-export function playBlip(kind: Blip) {
-  if (!enabled) return;
+// Arcade Foley: layered pitch sweeps, mallet strikes and a filtered noise brush.
+// Each sound owns a short envelope so rapid hits don't cut each other off.
+type Note = [from: number, to: number, duration: number, level: number, delay?: number];
+const CUES = {
+  shot: [[1270, 410, .063, .026]],
+  throw: [[500, 148, .15, .065], [970, 320, .12, .03]],
+  hit: [[365, 220, .05, .038]],
+  jump: [[255, 810, .23, .07]],
+  dash: [[915, 155, .17, .048]],
+  pop: [[420, 90, .18, .12], [970, 1340, .09, .05]],
+  hurt: [[231, 57, .3, .13], [330, 61, .25, .075, .04]],
+  parry: [[880, 880, .26, .1], [1319, 1319, .33, .08, .06], [1760, 1760, .32, .04, .11]],
+  special: [[230, 1360, .28, .08], [460, 2720, .25, .04]],
+  phase: [[220, 440, .35, .09], [330, 660, .36, .09, .09]],
+  scene: [[587,587,.31,.07], [784,784,.32,.08,.11]],
+  duel: [[932,932,.42,.1], [1397,1397,.55,.065,.06]],
+  won: [392,494,587,784,988,1175].map((f,i) => [f,f,.52,.095,i*.095] as Note),
+  lost: [392,330,294,196].map((f,i) => [f,f*.93,.52,.095,i*.16] as Note),
+} satisfies Record<string, Note[]>;
+let brush: AudioBuffer | undefined;
+export function playBlip(kind: keyof typeof CUES) {
+  if (!enabled || document.hidden) return;
   const ac = audioContext();
   if (!ac) return;
-  const b = BLIPS[kind];
-  const t = ac.currentTime;
-  const osc = ac.createOscillator();
-  const gain = ac.createGain();
-  osc.type = b.wave;
-  osc.frequency.setValueAtTime(b.from, t);
-  osc.frequency.exponentialRampToValueAtTime(b.to, t + b.s);
-  gain.gain.setValueAtTime(b.vol, t);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + b.s);
-  osc.connect(gain).connect(ac.destination);
-  osc.start(t);
-  osc.stop(t + b.s + 0.02);
+  for (const [from, to, duration, vol, delay = 0] of CUES[kind]) {
+    const t = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = from === to ? "sine" : "triangle";
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(to, t + duration);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(vol, t + .004);
+    gain.gain.exponentialRampToValueAtTime(.0001, t + duration);
+    osc.connect(gain).connect(ac.destination);
+    osc.start(t);
+    osc.stop(t + duration + .01);
+  }
+  if (kind === "dash" || kind === "pop" || kind === "hurt" || kind === "scene") {
+    if (!brush) {
+      brush = ac.createBuffer(1, Math.ceil(ac.sampleRate * .24), ac.sampleRate);
+      const samples = brush.getChannelData(0);
+      for (let i=0; i<samples.length; i++) samples[i] = (Math.random()-.5)*.3*(1-i/samples.length)**3;
+    }
+    const hiss = ac.createBufferSource();
+    const filter = ac.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = kind === "dash" ? 3000 : 1100;
+    hiss.buffer = brush;
+    hiss.connect(filter).connect(ac.destination);
+    hiss.start();
+  }
 }
 
 // A moment of silence, played during the tap that turns sound on

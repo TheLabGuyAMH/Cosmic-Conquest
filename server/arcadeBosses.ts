@@ -1,3 +1,4 @@
+import { BOUNTY_SOLUTIONS } from "./bounties.js";
 import type { ArcadeBoss } from "../shared/arcade.js";
 
 // The arcade's bosses: each contract's culprit, as first played. Server-only, like the
@@ -12,6 +13,9 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
     bounty: "heart-of-luna",
     scene: "./game/showdown-street.webp",
     name: "\"Cookie\" Carmichael",
+    wrap: BOUNTY_SOLUTIONS["heart-of-luna"].outro,
+    call: BOUNTY_SOLUTIONS["heart-of-luna"].showdown.taunt.split('"')[1],
+    challenge: "Dash through the bouncing cherries or run underneath at the top of the bounce.",
     taunt: "Cookie slaps his spatula blaster on the counter. \"Kitchen's open, hunter. You want it well done?\"",
     color: "#f2ede0",
     trim: "#c8372d",
@@ -23,6 +27,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 1,
         line: "Order up, hunter!",
         attacks: [
+          { kind: "skip", cue: "Cherry bounce!", telegraphMs: 1000, count: 2, intervalMs: 820, speed: 156, pink: 3 },
           { kind: "spread", cue: "Order up!", telegraphMs: 650, count: 3, arc: 24, speed: 190 },
           { kind: "wave", cue: "Grease fire!", telegraphMs: 750, count: 1, intervalMs: 0, height: 24, speed: 210 },
           { kind: "aimed", cue: "Malt cherries!", telegraphMs: 550, count: 3, intervalMs: 450, speed: 220, pink: 3 },
@@ -32,8 +37,9 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.66,
         line: "You're cutting into my lunch rush!",
         attacks: [
+          { kind: "skip", cue: "Cherry bounce!", telegraphMs: 900, count: 3, intervalMs: 770, speed: 168, pink: 3 },
           { kind: "spread", cue: "Order up!", telegraphMs: 600, count: 5, arc: 40, speed: 205, pink: 5 },
-          { kind: "rain", cue: "Burger rain!", telegraphMs: 700, count: 6, intervalMs: 260, speed: 210 },
+          { kind: "rain", cue: "Cherry shower!", telegraphMs: 700, count: 6, intervalMs: 260, speed: 210 },
           { kind: "wave", cue: "Grease fire!", telegraphMs: 650, count: 2, intervalMs: 900, height: 26, speed: 230 },
         ],
       },
@@ -41,8 +47,9 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.33,
         line: "Twenty years! Twenty years I fed this colony!",
         attacks: [
+          { kind: "skip", cue: "Cherry bounce!", telegraphMs: 800, count: 4, intervalMs: 720, speed: 180, pink: 3 },
           { kind: "aimed", cue: "Malt cherries!", telegraphMs: 500, count: 5, intervalMs: 330, speed: 250, pink: 2 },
-          { kind: "rain", cue: "Burger rain!", telegraphMs: 600, count: 9, intervalMs: 200, speed: 235, pink: 4 },
+          { kind: "rain", cue: "Cherry shower!", telegraphMs: 600, count: 9, intervalMs: 200, speed: 235, pink: 4 },
           { kind: "spread", cue: "Order up!", telegraphMs: 550, count: 7, arc: 60, speed: 215, pink: 7 },
           { kind: "wave", cue: "Grease fire!", telegraphMs: 550, count: 3, intervalMs: 700, height: 28, speed: 250 },
         ],
@@ -53,6 +60,9 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
     bounty: "red-sands",
     scene: "./game/showdown-street-mars.webp",
     name: "Rigby Quill",
+    wrap: BOUNTY_SOLUTIONS["red-sands"].outro,
+    call: BOUNTY_SOLUTIONS["red-sands"].showdown.taunt.split('"')[1],
+    challenge: "The stamps hang above your last position. Move when they stop.",
     taunt: "Quill cracks his knuckles over his stamp-blaster. \"Your complaint has been received, hunter. And denied.\"",
     color: "#d9c9a3",
     trim: "#7a4a2a",
@@ -64,6 +74,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 1,
         line: "Everything was properly filed!",
         attacks: [
+          { kind: "stamp", cue: "Express mail!", telegraphMs: 1000, count: 2, intervalMs: 660, speed: 280, pink: 3 },
           { kind: "aimed", cue: "Stamped!", telegraphMs: 600, count: 4, intervalMs: 380, speed: 230, pink: 4 },
           { kind: "rain", cue: "Paperwork!", telegraphMs: 700, count: 6, intervalMs: 280, speed: 200 },
           { kind: "wave", cue: "Freight dolly!", telegraphMs: 750, count: 1, intervalMs: 0, height: 30, speed: 230 },
@@ -73,6 +84,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.66,
         line: "In triplicate, hunter! In triplicate!",
         attacks: [
+          { kind: "stamp", cue: "Express mail!", telegraphMs: 900, count: 3, intervalMs: 610, speed: 292, pink: 3 },
           { kind: "spread", cue: "Rubber stamps!", telegraphMs: 600, count: 5, arc: 44, speed: 215, pink: 5 },
           { kind: "wave", cue: "Freight dolly!", telegraphMs: 650, count: 2, intervalMs: 800, height: 30, speed: 250 },
           { kind: "aimed", cue: "Stamped!", telegraphMs: 550, count: 5, intervalMs: 320, speed: 250, pink: 3 },
@@ -82,6 +94,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.33,
         line: "The system is never wrong!",
         attacks: [
+          { kind: "stamp", cue: "Express mail!", telegraphMs: 800, count: 4, intervalMs: 560, speed: 304, pink: 3 },
           { kind: "rain", cue: "Paperwork!", telegraphMs: 550, count: 10, intervalMs: 180, speed: 240, pink: 5 },
           { kind: "spread", cue: "Rubber stamps!", telegraphMs: 550, count: 7, arc: 64, speed: 225, pink: 4 },
           { kind: "wave", cue: "Freight dolly!", telegraphMs: 550, count: 3, intervalMs: 650, height: 32, speed: 270 },
@@ -93,6 +106,9 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
     bounty: "venus-fog",
     scene: "./game/showdown-deck-venus.webp",
     name: "Captain Teddy Vance",
+    wrap: BOUNTY_SOLUTIONS["venus-fog"].outro,
+    call: BOUNTY_SOLUTIONS["venus-fog"].showdown.taunt.split('"')[1],
+    challenge: "The wind pushes you away. Run against it and dash through the low curls.",
     taunt: "Vance swirls his fog-grey cape. \"Nobody catches the Fog Phantom, hunter. Not even in an arcade.\"",
     color: "#e7e2d4",
     trim: "#3f5a7a",
@@ -104,6 +120,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 1,
         line: "Smile for the society pages!",
         attacks: [
+          { kind: "gust", cue: "Crosswind!", telegraphMs: 1000, count: 2, intervalMs: 740, speed: 177, pink: 3 },
           { kind: "aimed", cue: "Flashbulbs!", telegraphMs: 600, count: 4, intervalMs: 360, speed: 240, pink: 4 },
           { kind: "rain", cue: "Fog bank!", telegraphMs: 700, count: 7, intervalMs: 260, speed: 180 },
           { kind: "wave", cue: "Gondola swoop!", telegraphMs: 700, count: 1, intervalMs: 0, height: 28, speed: 250 },
@@ -113,6 +130,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.66,
         line: "The fog rolls in, sweetheart.",
         attacks: [
+          { kind: "gust", cue: "Crosswind!", telegraphMs: 900, count: 3, intervalMs: 690, speed: 189, pink: 3 },
           { kind: "rain", cue: "Fog bank!", telegraphMs: 600, count: 10, intervalMs: 200, speed: 195, pink: 5 },
           { kind: "spread", cue: "Cape flourish!", telegraphMs: 600, count: 5, arc: 46, speed: 225, pink: 5 },
           { kind: "wave", cue: "Gondola swoop!", telegraphMs: 650, count: 2, intervalMs: 750, height: 30, speed: 265 },
@@ -122,6 +140,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.33,
         line: "Nobody catches the Fog Phantom!",
         attacks: [
+          { kind: "gust", cue: "Crosswind!", telegraphMs: 800, count: 4, intervalMs: 640, speed: 201, pink: 3 },
           { kind: "aimed", cue: "Flashbulbs!", telegraphMs: 500, count: 6, intervalMs: 300, speed: 265, pink: 3 },
           { kind: "spread", cue: "Cape flourish!", telegraphMs: 550, count: 7, arc: 70, speed: 230, pink: 7 },
           { kind: "rain", cue: "Fog bank!", telegraphMs: 550, count: 12, intervalMs: 170, speed: 215, pink: 4 },
@@ -134,6 +153,9 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
     bounty: "saturn-orrery",
     scene: "./game/showdown-platform-saturn.webp",
     name: "Professor Orson Tuttle",
+    wrap: BOUNTY_SOLUTIONS["saturn-orrery"].outro,
+    call: BOUNTY_SOLUTIONS["saturn-orrery"].showdown.taunt.split('"')[1],
+    challenge: "Gears wind up around a moving center. Watch the gap between them.",
     taunt: "Tuttle levels his brass spyglass-pistol. \"A lecture, hunter. On orbital mechanics. Take notes.\"",
     color: "#e9dcc0",
     trim: "#8a6a2a",
@@ -145,6 +167,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 1,
         line: "Observe, hunter. Observe!",
         attacks: [
+          { kind: "orbit", cue: "Turn back time!", telegraphMs: 1000, count: 2, intervalMs: 900, speed: 147, pink: 3 },
           { kind: "spread", cue: "Ring storm!", telegraphMs: 650, count: 5, arc: 50, speed: 205, pink: 5 },
           { kind: "aimed", cue: "Little planets!", telegraphMs: 600, count: 4, intervalMs: 380, speed: 240, pink: 2 },
           { kind: "wave", cue: "Gear wheel!", telegraphMs: 700, count: 1, intervalMs: 0, height: 30, speed: 240 },
@@ -154,6 +177,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.66,
         line: "Thirty years I tended Aurora's machines!",
         attacks: [
+          { kind: "orbit", cue: "Turn back time!", telegraphMs: 900, count: 3, intervalMs: 850, speed: 159, pink: 3 },
           { kind: "rain", cue: "Meteor shower!", telegraphMs: 600, count: 10, intervalMs: 200, speed: 215, pink: 5 },
           { kind: "spread", cue: "Ring storm!", telegraphMs: 600, count: 7, arc: 70, speed: 220, pink: 7 },
           { kind: "wave", cue: "Gear wheel!", telegraphMs: 600, count: 2, intervalMs: 700, height: 32, speed: 265 },
@@ -163,6 +187,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.33,
         line: "Class dismissed!",
         attacks: [
+          { kind: "orbit", cue: "Turn back time!", telegraphMs: 800, count: 4, intervalMs: 800, speed: 171, pink: 3 },
           { kind: "aimed", cue: "Little planets!", telegraphMs: 500, count: 7, intervalMs: 280, speed: 270, pink: 3 },
           { kind: "rain", cue: "Meteor shower!", telegraphMs: 550, count: 13, intervalMs: 160, speed: 235, pink: 4 },
           { kind: "spread", cue: "Ring storm!", telegraphMs: 550, count: 9, arc: 84, speed: 230, pink: 9 },
@@ -175,6 +200,9 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
     bounty: "neptune-deep",
     scene: "./game/showdown-promenade-neptune.webp",
     name: "Coralie Finn",
+    wrap: BOUNTY_SOLUTIONS["neptune-deep"].outro,
+    call: BOUNTY_SOLUTIONS["neptune-deep"].showdown.taunt.split('"')[1],
+    challenge: "Pearls bubble up from the deck. Leave the marked spots before they surface.",
     taunt: "Coralie peels off her swim cap and levels a pearl-handled harpoon pistol. \"Hold your breath, darling.\"",
     color: "#cfe6df",
     trim: "#1f7a6a",
@@ -186,7 +214,8 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 1,
         line: "The audience is watching, darling.",
         attacks: [
-          { kind: "aimed", cue: "Harpoon!", telegraphMs: 600, count: 3, intervalMs: 420, speed: 280, pink: 3 },
+          { kind: "tide", cue: "High tide!", telegraphMs: 1000, count: 2, intervalMs: 610, speed: 202, pink: 3 },
+          { kind: "aimed", cue: "Pearl dive!", telegraphMs: 600, count: 3, intervalMs: 420, speed: 280, pink: 3 },
           { kind: "rain", cue: "Bubbles!", telegraphMs: 650, count: 8, intervalMs: 240, speed: 190, pink: 4 },
           { kind: "wave", cue: "Riptide!", telegraphMs: 700, count: 1, intervalMs: 0, height: 32, speed: 250 },
         ],
@@ -195,18 +224,20 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
         at: 0.66,
         line: "Twice nightly, I hold my breath for four minutes!",
         attacks: [
+          { kind: "tide", cue: "High tide!", telegraphMs: 900, count: 3, intervalMs: 560, speed: 214, pink: 3 },
           { kind: "spread", cue: "Pearl spray!", telegraphMs: 600, count: 7, arc: 60, speed: 225, pink: 7 },
           { kind: "wave", cue: "Riptide!", telegraphMs: 600, count: 2, intervalMs: 700, height: 34, speed: 270 },
-          { kind: "aimed", cue: "Harpoon!", telegraphMs: 550, count: 5, intervalMs: 320, speed: 290, pink: 2 },
+          { kind: "aimed", cue: "Pearl dive!", telegraphMs: 550, count: 5, intervalMs: 320, speed: 290, pink: 2 },
         ],
       },
       {
         at: 0.33,
         line: "Aurora's fortune belongs to whoever dives deepest!",
         attacks: [
+          { kind: "tide", cue: "High tide!", telegraphMs: 800, count: 4, intervalMs: 510, speed: 226, pink: 3 },
           { kind: "rain", cue: "Bubbles!", telegraphMs: 500, count: 14, intervalMs: 150, speed: 230, pink: 3 },
           { kind: "spread", cue: "Pearl spray!", telegraphMs: 550, count: 9, arc: 90, speed: 235, pink: 9 },
-          { kind: "aimed", cue: "Harpoon!", telegraphMs: 500, count: 6, intervalMs: 280, speed: 300, pink: 3 },
+          { kind: "aimed", cue: "Pearl dive!", telegraphMs: 500, count: 6, intervalMs: 280, speed: 300, pink: 3 },
           { kind: "wave", cue: "Riptide!", telegraphMs: 500, count: 3, intervalMs: 580, height: 36, speed: 290 },
         ],
       },
@@ -217,7 +248,7 @@ export const ARCADE_BOSSES: Record<string, ArcadeBoss & { parMs: number }> = {
 // The boss as the browser may have it (the par time stays here).
 export function arcadeBossFor(bountyId: string): ArcadeBoss | undefined {
   const boss = ARCADE_BOSSES[bountyId];
-  if (!boss) return undefined;
+  if (!Object.hasOwn(ARCADE_BOSSES, bountyId)) return undefined;
   const { parMs: _parMs, ...rest } = boss;
   return rest;
 }

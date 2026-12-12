@@ -9,13 +9,15 @@ import { arcadeBests, arcadeBoard, arcadeRunOf, finishArcadeRun, startArcadeRun 
 import { getProfile } from "./gameStorage.js";
 import { arcadeLimiter } from "./middleware.js";
 
-// The arcade: a boss rush against the case villains. A boss opens only to a hunter who
+// The arcade: a chase and duel for each case. A boss opens only to a hunter who
 // has closed its case (collected the bounty), because the boss is that case's culprit.
 // Scores are the server's: it keeps the clock and checks the browser's report.
 
 const startSchema = z.object({ bounty: z.string().min(1).max(60), mode: z.enum(ARCADE_MODES as [ArcadeMode, ...ArcadeMode[]]) });
 const reportSchema = z.object({
   defeated: z.boolean(),
+  act: z.number().int().min(0).max(2).default(2),
+  cleared: z.number().int().nonnegative().default(0),
   hitsTaken: z.number().int().min(0).max(20),
   parries: z.number().int().min(0).max(10_000),
   shotsHit: z.number().int().min(0).max(100_000),

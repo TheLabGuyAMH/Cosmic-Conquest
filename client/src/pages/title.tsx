@@ -1,3 +1,4 @@
+import { Newsreel, type Feature } from "@/components/Newsreel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -37,18 +38,20 @@ type Stage = "gate" | "intro" | "menu" | "license" | "story" | "howto" | "guide"
 
 // Screens opened from the menu share one extra history entry, so the phone's back
 // button (or back gesture) returns to the menu instead of leaving the game.
+const shown = new Set<Feature>();
 const OPENED = "ccTitleOpened";
 const openedEntry = () => (history.state as Record<string, unknown> | null)?.[OPENED] === true;
 
 export default function Title() {
   const [stage, setStage] = useState<Stage>(() => (introSeen() ? "menu" : "gate"));
+  const [reel, setReel] = useState<Feature | "preview" | null>(null);
   const [codeSheet, setCodeSheet] = useState(false);
   const [, navigate] = useLocation();
   // The theme starts with the radio: the "Turn on the radio" tap is what lets phones play it
-  useMusic(stage === "gate" ? null : "hub");
+  useMusic(stage === "gate" ? null : reel === "office" ? "office" : reel === "party" ? "investigate" : reel ? "serial-malt" : "hub");
 
   useEffect(() => {
-    const onBack = () => setStage((s) => (s === "gate" || s === "intro" ? s : "menu"));
+    const onBack = () => { setReel(null); setStage((s) => (s === "gate" || s === "intro" ? s : "menu")); };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
   }, []);
@@ -62,10 +65,22 @@ export default function Title() {
     markIntroSeen();
     setStage("menu");
   }, []);
+  const launch = (feature: Feature) => {
+    navigate(feature === "office" ? "/bounties" : "/" + feature, { replace: openedEntry() });
+  };
+  const roll = (feature: Feature) => {
+    if (shown.has(feature)) launch(feature);
+    else {
+      shown.add(feature);
+      setReel(feature);
+    }
+  };
+  if (reel) return <Newsreel feature={reel === "preview" ? "arcade" : reel}
+    onDone={() => reel === "preview" ? setReel(null) : launch(reel)} />;
   const toOffice = () => {
     markOnboarded();
     // In place of the opening's history entry, so back from the office lands on the menu
-    navigate("/bounties", { replace: openedEntry() });
+    roll("office");
   };
 
   switch (stage) {
@@ -107,7 +122,7 @@ export default function Title() {
       return (
         <StartMenu
           onStart={() => open("license")}
-          onContinue={() => navigate("/bounties", { replace: openedEntry() })}
+          onContinue={() => roll("office")} onMode={roll} onPreview={() => setReel("preview")}
           onGuide={() => open("guide")}
         />
       );
@@ -263,7 +278,7 @@ function RadioIntro({ onDone }: { onDone: () => void }) {
 
 // --- Start menu -------------------------------------------------------------------
 
-function StartMenu({ onStart, onContinue, onGuide }: { onStart: () => void; onContinue: () => void; onGuide: () => void }) {
+function StartMenu({ onStart, onContinue, onGuide, onMode, onPreview }: { onMode: (feature: Feature) => void; onPreview: () => void; onStart: () => void; onContinue: () => void; onGuide: () => void }) {
   const { data: player, isLoading, isError, refetch, isFetching } = usePlayer();
   const [sheet, setSheet] = useState<"board" | "code" | null>(null);
   const returning = hasHunter(player);
@@ -329,14 +344,15 @@ function StartMenu({ onStart, onContinue, onGuide }: { onStart: () => void; onCo
           <button className="retro-btn teal" onClick={() => setSheet("board")} data-testid="button-top-hunters">
             Top hunters
           </button>
-          <ArcadeButton closed={player?.completedBounties.length ?? 0} />
-          <PartyButton canPlay={!!player?.completedBounties.includes(PARTY_REQUIRES)} />
+          <ArcadeButton play={() => onMode("arcade")} closed={player?.completedBounties.length ?? 0} />
+          <PartyButton play={() => onMode("party")} canPlay={!!player?.completedBounties.includes(PARTY_REQUIRES)} />
         </div>
         {player && !returning && (
           <button className="menu-code-link" onClick={() => setSheet("code")} data-testid="button-have-code">
             Played on another device? Bring your hunter here
           </button>
         )}
+        <button className="menu-code-link" data-testid="arcade-trailer" onClick={onPreview}>▶ Watch the Arcade trailer</button>
         <p className="menu-tagline marker-text">The future isn't what it used to be</p>
       </nav>
       {sheet === "board" && (
@@ -350,8 +366,7 @@ function StartMenu({ onStart, onContinue, onGuide }: { onStart: () => void; onCo
 }
 
 // The arcade, opened by closing a first case (its villain is the first boss).
-function ArcadeButton({ closed }: { closed: number }) {
-  const [, navigate] = useLocation();
+function ArcadeButton({ closed, play }: { play: () => void; closed: number }) {
   if (closed === 0) {
     return (
       <button className="retro-btn teal menu-arcade is-locked" disabled aria-describedby="arcade-locked" data-testid="button-arcade">
@@ -361,7 +376,7 @@ function ArcadeButton({ closed }: { closed: number }) {
     );
   }
   return (
-    <button className="retro-btn menu-arcade" onClick={() => navigate("/arcade")} data-testid="button-arcade">
+    <button className="retro-btn menu-arcade" onClick={play} data-testid="button-arcade">
       Arcade
     </button>
   );
@@ -369,8 +384,7 @@ function ArcadeButton({ closed }: { closed: number }) {
 
 // Play with friends, opened by closing the first case. Says so when a party is
 // waiting on this hunter.
-function PartyButton({ canPlay }: { canPlay: boolean }) {
-  const [, navigate] = useLocation();
+function PartyButton({ canPlay, play }: { play: () => void; canPlay: boolean }) {
   const { data } = useMyParties(canPlay);
   const waiting = data?.parties.filter((p) => p.yourTurn).length ?? 0;
   if (!canPlay) {
@@ -382,7 +396,7 @@ function PartyButton({ canPlay }: { canPlay: boolean }) {
     );
   }
   return (
-    <button className="retro-btn teal menu-arcade" onClick={() => navigate("/party")} data-testid="button-party">
+    <button className="retro-btn teal menu-arcade" onClick={play} data-testid="button-party">
       Play with friends
       {waiting > 0 && (
         <span className="menu-party-turn" data-testid="text-party-waiting">

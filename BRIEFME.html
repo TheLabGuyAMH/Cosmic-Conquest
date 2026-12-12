@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cosmic Conquest · Field notes</title>
+<style>
+:root{color-scheme:light dark;--sky:#132e36;--ink:#352219;--paper:#f8eace;--red:#a13222;--gold:#f6bf51}
+*{box-sizing:border-box}
+body{background:var(--sky);color:var(--ink);margin:0;font:1.08rem/1.54 system-ui,sans-serif}
+main{margin:0 auto;max-width:60rem;padding:clamp(.75rem,3vw,2rem)}
+header{color:var(--gold);padding:.75rem 0 1.25rem}
+h1{margin:.3rem 0;font:italic 900 clamp(2.45rem,8vw,5.6rem)/1 Georgia,serif;letter-spacing:-.05em}
+h2{font:700 1.65rem/1.1 Georgia,serif;margin:0 0 .75rem;color:var(--red)}
+section{padding:clamp(1rem,3vw,1.85rem);border-top:.3rem solid var(--gold);margin-bottom:.9rem;background:var(--paper)}
+p{margin:0 0 .65rem}p:last-child{margin:0}
+a{color:inherit;text-underline-offset:.14em}
+small{letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.flow{display:flex;gap:.5rem;flex-wrap:wrap;align-items:baseline;margin-top:1rem}
+.flow b{border:1px solid;padding:.4rem .65rem;border-radius:1.3em;font-size:.94rem}
+.flow i{font-style:normal;color:var(--red)}
+blockquote{font:italic 1.4rem/1.4 Georgia,serif;border-left:4px solid var(--gold);padding-left:1rem;margin:0}
+dl{margin:0}dt{font-weight:750}dd{margin:0 0 .9rem}
+@media(prefers-color-scheme:dark){:root{--sky:#0c1b20;--paper:#1e363c;--ink:#f8ead6;--red:#ffad88}}
+</style>
+</head>
+<body><main>
+<header><small>Field notes · Act I</small><h1>Cosmic Conquest</h1>Last updated December 12, 2026</header>
+<section><h2>What changed since last time</h2>
+<p>First brief. Each of the five solo cases now opens a matching Arcade episode. A new chart links the worlds. Illustrated pages set up the chase and lead into a duel with the culprit.</p></section>
+<section><h2>What this project is</h2>
+<p>A space cowboy follows clues through a 1950s vision of the solar system and brings the culprits to justice.</p>
+<div class="flow"><b>Bounty Office</b> → <b>Investigate</b> → <b>Close the case</b></div>
+<div class="flow"><i>Each closed case →</i> <b>Arcade episode</b> → <b>High scores</b></div>
+<div class="flow"><i>First case closed →</i> <b>Play with friends</b> → <b>Find the mole</b></div>
+</section>
+<section><h2>The goal</h2><blockquote>“The standard should be that the game renders and actually plays to the quality and capability of Cuphead, if the standard is not yet met, continue iterating until it is.”</blockquote></section>
+<section><h2>Where it stands</h2>
+<dl>
+<dt>Solo and group cases · Playable</dt><dd>The <a href="GAME_PLAN.md">game plan</a> lists five live solo cases and the separate Gala Purse mystery for friends.</dd>
+<dt>Arcade · Playable</dt><dd>The <a href="server/pursuit.test.ts">playthrough test</a> checks wins and scores on wide and upright screens on Easy and Normal. The last keyboard run on Mars cleared 19 enemies. Recorded browser runs with scripted controls beat Luna and Neptune.</dd>
+<dt>Art and sound · In the game</dt><dd><a href="client/src/components/Newsreel.tsx">Illustrated stories</a> introduce the three modes. The <a href="script/audio/serial.py">Arcade score</a> pairs six instrumental pieces with the original cast.</dd>
+<dt>Comparison with Cuphead · Open</dt><dd>The <a href="https://store.steampowered.com/app/268910/Cuphead/">studio trailer</a> sets the bar for timing and clarity. The comparison shows the difference in the number of distinct character poses and the variety of moving scenery.</dd>
+</dl>
+<div class="flow"><b>5 of 5 cases mapped</b> → <b>20 playthroughs tested</b> → <i>Art and play comparison</i></div>
+</section>
+<section><h2>Next steps</h2><p>Codex compared both stages of play with recorded gameplay. Match the reference more closely in the variety of movements between attacks and the response to player input. A trailer alone cannot verify how the controls feel.</p></section>
+<section><h2>Waiting on you</h2><p>Nothing is waiting on you.</p></section>
+</main></body></html>

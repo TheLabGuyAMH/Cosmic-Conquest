@@ -1,18 +1,20 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { ArtImage } from "@/components/ArtImage";
+import "@/arcade/chart.css";
 import { BackButton } from "@/components/BackButton";
 import { Sheet } from "@/components/Sheet";
 import { SceneBackdrop } from "@/components/SceneBackdrop";
 import { HunterHonors } from "@/components/HunterHonors";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { API_BASE, apiRequest, queryClient } from "@/lib/queryClient";
 import { errorMessage, usePlayer } from "@/lib/game";
-import { setSoundOn, useMusic, useSound } from "@/lib/sound";
+import { playVoice, stopVoice, SERIAL_THEMES, setSoundOn, useMusic, useSound, useVoice } from "@/lib/sound";
 import { createControls, listenToKeyboard, releaseAll, type Controls } from "@/arcade/controls";
 import type { FightOptions } from "@/arcade/FightScene";
 import { BOUNTIES, DEFAULT_SUIT, SUITS } from "@shared/game";
 import {
-  ARCADE_EASY,
+  ARCADE_EASY, routeFor,
   type ArcadeBoardEntry,
   type ArcadeBoss,
   type ArcadeBossSummary,
@@ -22,7 +24,7 @@ import {
   type ArcadeRunStart,
 } from "@shared/arcade";
 
-// The arcade: a boss rush against the villains of closed cases, for a place on each
+// The arcade: a chase and duel for each closed case, for a place on each
 // boss's board. Phaser (the fight's engine) loads only when a fight is about to start.
 const loadArena = () => import("@/arcade/PhaserGame");
 const PhaserGame = lazy(() => loadArena().then((m) => ({ default: m.PhaserGame })));
@@ -52,8 +54,10 @@ function readMode(): ArcadeMode {
 }
 
 export default function Arcade() {
-  useMusic("showdown");
+  const transition = useRef(0);
   const [view, setView] = useState<View>({ kind: "card" });
+  const [act, setAct] = useState(0);
+  useMusic(view.kind === "fight" && act === 2 ? "serial-draw" : view.kind === "card" ? "serial-malt" : SERIAL_THEMES[routeFor(view.boss.bounty).frame]);
   const [mode, setModeState] = useState<ArcadeMode>(readMode);
   const [board, setBoard] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -69,7 +73,13 @@ export default function Arcade() {
   };
 
   useEffect(() => {
-    const onBack = () => setView({ kind: "card" });
+    const onBack = () => {
+      transition.current++;
+      setView({ kind: "card" });
+      setBoard(null);
+      setBusy(null);
+      setProblem(null);
+    };
     window.addEventListener("popstate", onBack);
     return () => window.removeEventListener("popstate", onBack);
   }, []);
@@ -78,53 +88,59 @@ export default function Arcade() {
   // Pick a boss: read how it fights (only a hunter who closed its case may), and start
   // fetching the arena's engine meanwhile.
   const pick = async (bounty: string) => {
+    const token = ++transition.current;
     setBusy(bounty);
     setProblem(null);
     loadArena();
     try {
       const boss: ArcadeBoss = await (await apiRequest("GET", `/api/arcade/boss/${bounty}`)).json();
+      if (token !== transition.current) return;
       if (!inFightEntry()) history.pushState({ [FIGHT_ENTRY]: true }, "");
       setView({ kind: "intro", boss });
     } catch (err) {
-      setProblem(errorMessage(err));
+      if (token === transition.current) setProblem(errorMessage(err));
     } finally {
-      setBusy(null);
+      if (token === transition.current) setBusy(null);
     }
   };
 
   // Step into the ring: the server starts its clock and deals the fight's seed.
   const start = async (boss: ArcadeBoss) => {
+    const token = ++transition.current;
     setBusy(boss.bounty);
     setProblem(null);
     try {
       const run: ArcadeRunStart = await (await apiRequest("POST", "/api/arcade/runs", { bounty: boss.bounty, mode })).json();
+      if (token !== transition.current) return;
+      setAct(0);
       setView({ kind: "fight", boss, run, mode, wide: window.innerWidth > window.innerHeight * 1.1 });
     } catch (err) {
-      setProblem(errorMessage(err));
+      if (token === transition.current) setProblem(errorMessage(err));
     } finally {
-      setBusy(null);
+      if (token === transition.current) setBusy(null);
     }
   };
 
   const finish = useCallback(async (boss: ArcadeBoss, run: ArcadeRunStart, fightMode: ArcadeMode, report: ArcadeReport) => {
+    const token = ++transition.current;
     setView({ kind: "result", boss, mode: fightMode, report });
     try {
       const result: ArcadeResult = await (await apiRequest("POST", `/api/arcade/runs/${run.id}/finish`, report)).json();
-      setView({ kind: "result", boss, mode: fightMode, report, result });
+      if (token === transition.current) setView({ kind: "result", boss, mode: fightMode, report, result });
       queryClient.invalidateQueries({ queryKey: BOSSES_KEY });
       queryClient.invalidateQueries({ queryKey: ["/api/arcade/scores", boss.bounty] });
     } catch (err) {
-      setView({ kind: "result", boss, mode: fightMode, report, error: errorMessage(err) });
+      if (token === transition.current) setView({ kind: "result", boss, mode: fightMode, report, error: errorMessage(err) });
     }
   }, []);
 
   if (view.kind === "fight") {
-    return <Fight key={view.run.id} view={view} onOver={(r) => finish(view.boss, view.run, view.mode, r)} onLeave={toCard} />;
+    return <Fight act={act} onAct={setAct} key={view.run.id} view={view} onOver={(r) => finish(view.boss, view.run, view.mode, r)} onLeave={toCard} />;
   }
 
   return (
     <div className="arcade-page">
-      <SceneBackdrop src="./game/showdown-street.webp" />
+      <SceneBackdrop src={view.kind === "card" ? "./scenes/hub-cover.webp" : view.boss.scene} />
       <header className="arcade-top">
         <BackButton />
       </header>
@@ -137,6 +153,7 @@ export default function Arcade() {
       {view.kind === "result" && (
         <Result
           view={view}
+          onNext={pick}
           onAgain={() => start(view.boss)}
           onBoard={() => setBoard(view.boss.bounty)}
           onCard={toCard}
@@ -168,72 +185,66 @@ function FightCard({
 }) {
   const { data, isPending, isError, refetch } = useQuery<{ bosses: ArcadeBossSummary[] }>({ queryKey: BOSSES_KEY });
   const bosses = data?.bosses ?? [];
-  const anyOpen = bosses.some((b) => b.unlocked);
+  const [selected, select] = useState<string>();
+  const current = bosses.find(b => b.bounty === selected) ?? bosses.find(b => b.unlocked) ?? bosses[0];
+  const route = current && routeFor(current.bounty);
+  const points = [[19,67], [23,28], [50,49], [73,22], [79,69]];
   return (
-    <main className="fight-card rise-in" data-testid="screen-arcade">
-      <h1 className="fight-card-title pulp-title">Arcade</h1>
-      <p className="fight-card-sub">Every villain you've put away, back for a rematch. Beat them for a place on the board.</p>
-      <ModeSwitch mode={mode} onMode={onMode} />
-      {isError && bosses.length === 0 ? (
-        <p className="fight-card-note" role="alert">
-          Couldn't load the bouts.{" "}
-          <button className="underline min-h-11" onClick={() => refetch()}>
-            Try again
+    <main className="serial-map rise-in" data-testid="screen-arcade">
+      <div className="star-chart">
+        <h1 className="pulp-title">Arcade</h1>
+        <svg viewBox="0 0 100 100" aria-hidden>
+          <path d="M19 67 Q4 44 23 28 Q41 20 73 22 Q96 40 79 69 M19 67 Q38 78 50 49 Q53 31 73 22" />
+        </svg>
+        {bosses.map((b,i) => (
+          <button key={b.bounty} className="star-port" data-testid={"bout-"+b.bounty}
+            style={{ left: points[i][0]+"%", top: points[i][1]+"%" }}
+            aria-pressed={current === b} onClick={() => select(b.bounty)}>
+            <span className="port-art">
+              <span style={{backgroundPositionX: routeFor(b.bounty).frame*2/9*100+"%"}} />
+            </span>
+            <span className="port-name pulp-title">{i+1} · {i ? BOUNTIES[i].planet : "Luna"}</span>
+            {!b.unlocked && <span className="port-lock">Locked</span>}
           </button>
-        </p>
-      ) : isPending ? (
-        <p className="fight-card-note marker-text">Setting up the ring…</p>
-      ) : (
-        <ol className="bouts">
-          {bosses.map((b, i) => (
-            <li key={b.bounty} className={`bout ${b.unlocked ? "is-open" : "is-locked"}`} data-testid={`bout-${b.bounty}`}>
-              <span className="bout-number pulp-title">Bout {i + 1}</span>
-              {b.unlocked ? (
-                <>
-                  <span className="bout-name pulp-title">{b.name}</span>
-                  <span className="bout-case">{titleOf(b.bounty)}</span>
-                  <span className="bout-best">{b.best !== undefined ? `Your best: ${b.best.toLocaleString()}` : "Not fought yet"}</span>
-                  <span className="bout-actions">
-                    <button
-                      className="retro-btn"
-                      onClick={() => onPick(b.bounty)}
-                      disabled={busy !== null}
-                      data-testid={`button-fight-${b.bounty}`}
-                    >
-                      {busy === b.bounty ? "Stepping in…" : "Fight"}
-                    </button>
-                    <button className="retro-btn teal" onClick={() => onBoard(b.bounty)} data-testid={`button-board-${b.bounty}`}>
-                      Board
-                    </button>
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="bout-name pulp-title" aria-label="Unknown villain">
-                    ? ? ?
-                  </span>
-                  <span className="bout-case">Close {titleOf(b.bounty)} to face its villain</span>
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-      {!isPending && !anyOpen && !isError && (
-        <p className="fight-card-note">
-          Close a case to face its villain.{" "}
-          <Link href="/bounties" className="underline">
-            Open the Bounty Office
-          </Link>
-        </p>
-      )}
-      {problem && (
-        <p className="fight-card-note" role="alert">
-          {problem}
-        </p>
-      )}
+        ))}
+      </div>
+      <section className="route-bill" aria-live="polite">
+        {isError && !current ? <button className="retro-btn" onClick={() => refetch()}>Reload the map</button>
+          : isPending || !current ? <p>Charting the course…</p> : <>
+          <div className="bill-art">
+            <ArtImage src={BOUNTIES[route.frame].locations![0].image} alt="" eager />
+            <span className="bill-crew" style={{backgroundPositionX: (route.frame*2+1)/9*100+"%"}} />
+          </div>
+          <p className="marker-text">Episode {route.frame + 1} of {bosses.length}</p>
+          <h2 className="pulp-title">{route.title}</h2>
+          {current.unlocked ? <>
+            <p>Get past the {route.crew} to face <strong>{current.name}</strong>.</p>
+            <p className="route-best">{current.best !== undefined ? "Best score · "+current.best.toLocaleString() : "Two stops & a showdown"}</p>
+            <ModeSwitch mode={mode} onMode={onMode} />
+            <div className="arcade-row">
+              <button className="retro-btn gold" onClick={() => onPick(current.bounty)} disabled={busy !== null}
+                data-testid={"button-fight-"+current.bounty}>{busy ? "Loading…" : "Play episode"}</button>
+              <button className="retro-btn teal" onClick={() => onBoard(current.bounty)} data-testid={"button-board-"+current.bounty}>Board</button>
+            </div>
+          </> : <>
+            <p>Close <strong>{titleOf(current.bounty)}</strong> to unlock this episode.</p>
+            <Link href="/bounties" className="retro-btn teal">Bounty Office</Link>
+          </>}
+        </>}
+        {problem && <p role="alert">{problem}</p>}
+      </section>
     </main>
   );
+}
+
+function FaceOff({ boss, result }: { boss: ArcadeBoss; result?: boolean }) {
+  return <div className="serial-duo" aria-hidden>
+    <ArtImage src={boss.scene} alt="" eager />
+    {result === undefined
+      ? <span className="bill-crew" style={{backgroundPositionX: routeFor(boss.bounty).frame*2/9*100+"%"}} />
+      : <span className="bill-hunter" style={{backgroundPositionX: result ? "0%" : "100%"}} />}
+    <span className="bill-duelist" style={{backgroundPositionX: result ? "40%" : "0%", backgroundImage: "url("+API_BASE+"/api/art/boss/"+boss.bounty+"/duel.webp)"}} />
+  </div>;
 }
 
 function ModeSwitch({ mode, onMode }: { mode: ArcadeMode; onMode: (m: ArcadeMode) => void }) {
@@ -277,17 +288,19 @@ function Intro({
   const touch = useCoarsePointer();
   return (
     <main className="fight-card rise-in" data-testid="screen-arcade-intro">
-      <p className="bout-number pulp-title">{titleOf(boss.bounty)}</p>
+      <FaceOff boss={boss} />
+      <p className="bout-number pulp-title">{BOUNTIES.find(b => b.id === boss.bounty)!.locations!.map(l => l.name).join(" → ")} → Duel</p>
       <h1 className="fight-card-title pulp-title">{boss.name}</h1>
       <p className="arcade-taunt marker-text">{boss.taunt}</p>
       <ModeSwitch mode={mode} onMode={onMode} />
+      <p className="duel-tip">{boss.challenge}</p>
       <HowToFight touch={touch} />
       <div className="arcade-row">
         <button className="retro-btn gold arcade-go" onClick={onStart} disabled={busy} autoFocus data-testid="button-arcade-start">
           {busy ? "Stepping in…" : "Fight!"}
         </button>
         <button className="retro-btn teal" onClick={onBack}>
-          Back to the card
+          Back to the map
         </button>
       </div>
       {problem && (
@@ -304,8 +317,8 @@ function HowToFight({ touch }: { touch: boolean }) {
     <ul className="how-to-fight">
       <li>{touch ? "Slide your thumb on the left of the pad to run." : "Arrows or A and D to run."}</li>
       <li>{touch ? "Jump and Dash on the right. A dash passes through anything." : "Z or Space to jump, X or Shift to dash. A dash passes through anything."}</li>
-      <li>You fire on your own. Jump again next to a pink shot to parry it and earn a card.</li>
-      <li>{touch ? "Throw a card with Card for a big hit." : "V throws a card for a big hit. C switches firing off and on, P pauses."}</li>
+      <li>Auto-fire is on. Jump to hit high targets or land on lifts. Jump again next to a pink star to parry it.</li>
+      <li>{touch ? "Save cards for the duel. Tap Card during a warning to stop an attack." : "V throws a card. Hit during a warning to stop the attack. C switches firing off and on, P pauses."}</li>
     </ul>
   );
 }
@@ -313,10 +326,13 @@ function HowToFight({ touch }: { touch: boolean }) {
 // --- The fight ----------------------------------------------------------------------
 
 function Fight({
+  act, onAct,
   view,
   onOver,
   onLeave,
 }: {
+  act: number;
+  onAct: (n: number) => void;
   view: Extract<View, { kind: "fight" }>;
   onOver: (report: ArcadeReport) => void;
   onLeave: () => void;
@@ -327,11 +343,14 @@ function Fight({
   const [paused, setPaused] = useState(false);
   const [autoFire, setAutoFire] = useState(true);
   const [cards, setCards] = useState(0);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => () => stopVoice(), []);
   const [lost, setLost] = useState(false);
   const touch = useCoarsePointer();
   const pauseBtn = useRef<HTMLButtonElement>(null);
 
   const pause = useCallback((on: boolean) => {
+    if (on) stopVoice();
     controls.paused = on;
     releaseAll(controls);
     setPaused(on);
@@ -353,6 +372,11 @@ function Fight({
     suit,
     controls,
     onOver,
+    onAct: (part) => {
+      onAct(part);
+      if (part === 2) playVoice("arcade/" + view.boss.bounty + "/call");
+    },
+    onArtError: () => setMissing(true),
     onMeter: setCards,
     onLost: () => {
       setLost(true);
@@ -360,8 +384,13 @@ function Fight({
     },
   };
 
+  if (missing) return <main className="fight-card" role="alert">
+    <p>The film didn’t load. Return to the map to try again.</p>
+    <button className="retro-btn" onClick={onLeave}>Route map</button>
+  </main>;
+
   return (
-    <div className={`arcade-fight${view.wide ? " is-wide" : ""}${touch ? " is-touch" : ""}`} data-testid="screen-arcade-fight">
+    <div data-act={act} className={`arcade-fight${view.wide ? " is-wide" : ""}${touch ? " is-touch" : ""}`} data-testid="screen-arcade-fight">
       <div className="arcade-stage">
         <Suspense fallback={<p className="arcade-loading marker-text">Setting up the ring…</p>}>
           <PhaserGame options={options} className="arcade-arena" />
@@ -391,7 +420,7 @@ function Fight({
         )}
       </div>
       {touch ? (
-        <Pad controls={controls} cards={cards} autoFire={autoFire} onAutoFire={setAutoFire} />
+        <Pad controls={controls} cards={act === 2 ? cards : 0} autoFire={autoFire} onAutoFire={setAutoFire} />
       ) : (
         <p className="arcade-keys">
           <kbd>←</kbd> <kbd>→</kbd> run, <kbd>Z</kbd> jump, <kbd>X</kbd> dash, <kbd>V</kbd> card ({cards}), <kbd>C</kbd> fire{" "}
@@ -512,6 +541,7 @@ function Pad({
 // --- After the bell ------------------------------------------------------------------
 
 function Result({
+  onNext,
   view,
   onAgain,
   onBoard,
@@ -519,6 +549,7 @@ function Result({
   busy,
   problem,
 }: {
+  onNext: (id: string) => void;
   view: Extract<View, { kind: "result" }>;
   onAgain: () => void;
   onBoard: () => void;
@@ -528,12 +559,16 @@ function Result({
 }) {
   const { boss, report, result, error } = view;
   const won = report.defeated;
+  const { data } = useQuery<{ bosses: ArcadeBossSummary[] }>({ queryKey: BOSSES_KEY });
+  const next = data?.bosses.slice(routeFor(boss.bounty).frame + 1).find(b => b.unlocked);
+  useVoice(won ? "arcade/" + boss.bounty + "/wrap" : null);
   return (
     <main className="fight-card rise-in" data-testid="screen-arcade-result">
+      <FaceOff boss={boss} result={won} />
       <p className="bout-number pulp-title">{boss.name}</p>
       <h1 className="fight-card-title pulp-title">{won ? "Knockout!" : "Downed"}</h1>
       <p className="fight-card-sub">
-        {won ? `You put ${boss.name} on the canvas again.` : `${boss.name} wins this round. Phase ${report.phase} of ${boss.phases.length}.`}
+        {won ? boss.wrap : report.act === 2 ? boss.name+" wins in phase "+report.phase+"." : "Down at "+BOUNTIES[routeFor(boss.bounty).frame].locations![report.act].name+". Dash through the crew or jump onto a lift."}
       </p>
       {result ? (
         <div className="arcade-score" data-testid="text-arcade-score">
@@ -548,11 +583,13 @@ function Result({
         <p className="fight-card-note marker-text">Totting up the score…</p>
       )}
       <ul className="arcade-stats">
+        <li>{routeFor(boss.bounty).crew} cleared · {report.cleared}</li>
         <li>Hits taken: {report.hitsTaken}</li>
         <li>Parries: {report.parries}</li>
         <li>Cards thrown: {report.specials}</li>
       </ul>
       <div className="arcade-row">
+        {won && next && <button className="retro-btn gold" disabled={busy || !result} onClick={() => onNext(next.bounty)}>Next · {routeFor(next.bounty).title}</button>}
         <button className="retro-btn gold" onClick={onAgain} disabled={busy} autoFocus data-testid="button-arcade-again">
           {busy ? "Stepping in…" : "Fight again"}
         </button>
@@ -560,7 +597,7 @@ function Result({
           Board
         </button>
         <button className="retro-btn teal" onClick={onCard} data-testid="button-arcade-card">
-          All bouts
+          Route map
         </button>
       </div>
       {problem && (

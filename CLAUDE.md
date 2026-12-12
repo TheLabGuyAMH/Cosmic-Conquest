@@ -61,7 +61,7 @@ npm run build
   (`slot`); by name it is refused. `standoffApplies(bountyId, run)` is the one gate: every
   case's replays (run 1 and later), never a first play. The result changes the draw window
   through `duelWindowMs` (shared), used by the duel screen and by `/shot`.
-- The arcade (`/arcade`, a boss rush separate from the mystery game): each boss is a case's
+- The arcade (`/arcade`, two chases and a duel per case): each boss is a case's
   culprit, so boss data (name, taunt, attacks, HP, par time) is server-only in
   `server/arcadeBosses.ts`, served by `/api/arcade/boss/:bounty` only to a hunter whose
   `completedBounties` has that case (tests check no boss name or line ships in `shared/` or
@@ -71,8 +71,10 @@ npm run build
   `arcade_runs` table: the server starts the clock at `POST /api/arcade/runs`, refuses a
   report that can't add up (`implausible` in `server/arcade.ts`, kept in step with the
   sim by a test) and works out the score itself (`scoreRun`), once per run, behind
-  `arcadeLimiter`. Score only: the arcade never pays credits. Boss art, when it exists,
-  goes in `art/boss/` behind the same gate, never in `client/public`.
+  `arcadeLimiter`. Score only: the arcade never pays credits. Boss art lives in
+  `art/boss/` behind the same gate, never in `client/public`. Keep the per-case routes
+  in `shared/arcade.ts` aligned with the case locations and the art strip order. Rebuild
+  the original music and Arcade cast mixes with `script/audio/serial.py`.
 - Play with friends (the mole bounty, `/party`): party cases live in `shared/party.ts`
   (public shape only) and are kept out of `BOUNTIES`, so the Wanted board, contract order,
   Act I sums and solo routes never see them. Clue text, testimony, the culprit, the mole's
@@ -111,7 +113,7 @@ npm run build
   (`dbReady()`), gated in `registerRoutes`.
 - Vercel: `api/index.ts` exports the Express app (`server/app.ts`); `vercel.json`
   rewrites `/api/*` and `/health` to it, serves `dist/public` statically and bundles
-  `audio/voice/**` into the function. Server files import `../shared/...` (no `@shared`
+  `audio/voice/**`, `art/showdown/**` and `art/boss/**` into the function. Server files import `../shared/...` (no `@shared`
   alias) with explicit `.js` extensions, because the function is compiled as an ES
   module that neither reads `tsconfig` paths nor guesses extensions. Keep new server
   imports in that form.

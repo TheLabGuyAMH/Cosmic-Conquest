@@ -1,0 +1,43 @@
+.serial-map {
+  width:min(96%, 64rem); margin:1rem auto 5rem;
+  display:grid; grid-template-columns:1.5fr 1fr; align-items:center;
+  filter:drop-shadow(5px 10px 8px #140b07a8);
+}
+.star-chart {
+  position:relative; aspect-ratio:1; isolation:isolate; container-type:inline-size;
+  background:#14272c url(/game/serial/chart.webp) center/cover;
+  border:5px solid #eddbb2; outline:3px solid #2b180d;
+}
+.star-chart h1 { position:absolute; top:2%; left:5%; font-size:11cqw; color:#ffca54; transform:rotate(-6deg); line-height:1; text-shadow:3px 3px #a92617,5px 5px #1d140e; }
+.star-chart svg { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:#f8cd70; stroke-width:.6; stroke-dasharray:1.6 1.1; }
+.star-port { position:absolute; width:21%; aspect-ratio:1; transform:translate(-50%,-50%); color:#2a1b11; }
+.port-art { box-sizing:border-box; display:block; position:absolute; inset:4%; border:3px solid #2a1b11; border-radius:50%; background:radial-gradient(circle at 32% 28%,#fff3bf,#dfa456 70%); box-shadow:0 0 0 2px #efe2bc, .4rem .4rem #130c09af; }
+.port-art span, .bill-crew { display:block; position:absolute; inset:-9% 0 6%; background:url(/game/serial/crew.webp) no-repeat 0 center/1000% 100%; }
+.star-port:has(.port-lock) .port-art { filter:sepia(.65) brightness(.76); }
+.port-name,.port-lock { position:absolute; left:50%; translate:-50% 0; white-space:nowrap; }
+.port-name { top:85%; border:2px solid #331811; padding:0 .35em; background:#edddb8; font-size:clamp(.98rem,4.1cqw,1.6rem); line-height:1.15; letter-spacing:.04em; transform:rotate(-4deg); }
+.port-lock { top:116%; font-size:clamp(.68rem,2.5cqw,.95rem); line-height:1.3; font-weight:700; color:#fff4cb; background:#24140bd6; padding:1px 6px; }
+.star-port[aria-pressed=true] .port-art { box-shadow:0 0 0 1cqw #ffcb57,0 0 0 1.6cqw #b53b23; }
+.star-port[aria-pressed=true] .port-name { background:#bf3824; color:#fff6dc; }
+.star-port:focus-visible,.star-port:hover { outline:3px dashed #ffcc45; outline-offset:5px; border-radius:50%; }
+.route-bill { position:relative; padding:1.1rem; background:#f5e8ce; color:#301c10; border:3px solid; text-align:center; }
+.bill-art,.serial-duo { height:clamp(7rem,22svh,13rem); position:relative; overflow:hidden; border:3px solid #301c10; background:#40281d; margin-bottom:.85rem; }
+.bill-art .art-image,.serial-duo .art-image,.bill-art img,.serial-duo img { width:100%; height:100%; object-fit:cover; }
+.bill-art img,.serial-duo img { filter:brightness(.69); }
+.bill-crew,.bill-duelist,.bill-hunter { position:absolute; inset:5% auto auto 50%; transform:translateX(-50%); height:90%; aspect-ratio:1; filter:drop-shadow(4px 5px 0 #200f09a6); }
+.serial-duo .bill-crew,.bill-hunter { left:27%; }
+.bill-hunter { background:url(/game/serial/hunter.webp) no-repeat 0 center/600% 100%; }
+.bill-duelist { left:73%; background-size:600% 100%; }
+.route-bill .marker-text { color:#286068; font-size:1.04rem; }
+.route-bill h2 { font-size:clamp(2.2rem,4vw,3.25rem); line-height:1.06; color:#b32d1b; transform:rotate(-2deg); margin:.15em 0; }
+.route-bill p { line-height:1.35; }
+.route-bill .route-best { font-size:.91rem; font-weight:700; margin:.6rem auto; }
+.route-bill a { margin-top:1rem; display:inline-flex; }
+.duel-tip { background:#ecd29d; padding:.45rem; font-weight:600; margin-bottom:.55rem; }
+@media(max-width:760px) {
+  .serial-map { width:min(94%,28rem); margin-top:0; grid-template-columns:1fr; }
+  .route-bill { padding:.7rem; }
+  .route-bill .bill-art { display:none; }
+  .route-bill .mode-switch { margin-bottom:.65rem; }
+  .serial-duo { height:15svh; }
+}

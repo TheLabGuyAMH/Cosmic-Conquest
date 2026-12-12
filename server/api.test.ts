@@ -13,7 +13,7 @@ import type { StandoffState } from "./standoff.js";
 const dbDir = mkdtempSync(path.join(tmpdir(), "cosmic-conquest-test-"));
 process.env.DATABASE_PATH = path.join(dbDir, "test.db");
 process.env.AUDIO_DIR = path.join(dbDir, "voice");
-for (const f of ["host/intro-tune/line.mp3", "briefing/red-sands/line.mp3", "testimony/saturn-orrery/tuttle--night.mp3", "clue/red-sands/telegram.mp3", "taunt/red-sands/line.mp3", "taunt/heart-of-luna/line.mp3", "outro/heart-of-luna/line.mp3", "aurora/broadcast/line.mp3", "aurelia/tower/lilies.mp3", "testimony/saturn-orrery/ashgrove--money.mp3", "breakthrough/saturn-orrery/breakthrough-1.mp3", "clue/venus-fog/case.mp3", "clue/venus-fog/bandstand.mp3"]) {
+for (const f of ["arcade/heart-of-luna/call.mp3", "arcade/heart-of-luna/wrap.mp3", "host/intro-tune/line.mp3", "briefing/red-sands/line.mp3", "testimony/saturn-orrery/tuttle--night.mp3", "clue/red-sands/telegram.mp3", "taunt/red-sands/line.mp3", "taunt/heart-of-luna/line.mp3", "outro/heart-of-luna/line.mp3", "aurora/broadcast/line.mp3", "aurelia/tower/lilies.mp3", "testimony/saturn-orrery/ashgrove--money.mp3", "breakthrough/saturn-orrery/breakthrough-1.mp3", "clue/venus-fog/case.mp3", "clue/venus-fog/bandstand.mp3"]) {
   mkdirSync(path.dirname(path.join(dbDir, "voice", f)), { recursive: true });
   writeFileSync(path.join(dbDir, "voice", f), "fake mp3");
 }
@@ -2827,6 +2827,9 @@ test("arcade: a boss's name and fighting style stay on the server until its case
     path.join("client", "src", "arcade", "PhaserGame.tsx"),
     path.join("client", "src", "arcade", "controls.ts"),
   ].map((f) => readFileSync(path.join(import.meta.dirname, "..", f), "utf8"));
+  for (const file of ["arcade/pursuit.ts", "components/Newsreel.tsx"]) {
+    shippedFiles.push(readFileSync(path.join(import.meta.dirname, "../client/src", file), "utf8"));
+  }
   const arcadeFiles = shippedFiles.filter((_, i) => i !== 1).join("\n");
   const all = shippedFiles.join("\n");
   assert.equal(all.includes("ARCADE_BOSSES"), false);
@@ -2846,11 +2849,22 @@ test("arcade: a boss's name and fighting style stay on the server until its case
   const lockedText = JSON.stringify(locked);
   for (const boss of Object.values(ARCADE_BOSSES)) assert.equal(lockedText.includes(boss.name), false);
   assert.equal((await fetch(base + "/api/arcade/boss/heart-of-luna", { headers: { Cookie: cookie } })).status, 404);
+  const asset = (url: string) => fetch(base + url, { headers: { Cookie: cookie } });
+  const media = ["/api/art/boss/heart-of-luna/duel.webp", "/api/art/boss/heart-of-luna/rig.webp", "/api/voice/arcade/heart-of-luna/call", "/api/voice/arcade/heart-of-luna/wrap"];
+  for (const url of media) assert.equal((await asset(url)).status, 404, url);
   const refused = await post("/api/arcade/runs", { bounty: "heart-of-luna", mode: "normal" }, cookie);
   assert.equal(refused.status, 404);
   assert.match((await refused.json()).error, /Close that case/);
 
   await closeCase("heart-of-luna", cookie);
+  for (const url of media) {
+    const res = await asset(url);
+    assert.equal(res.status, 200, url);
+    assert.match(res.headers.get("cache-control") ?? "", /private/);
+  }
+  for (const url of ["/api/art/boss/red-sands/duel.webp", "/api/art/boss/heart-of-luna/other.webp", "/api/voice/arcade/heart-of-luna/line", "/api/arcade/boss/constructor"]) {
+    assert.equal((await asset(url)).status, 404, url);
+  }
   const open = await (await fetch(base + "/api/arcade/bosses", { headers: { Cookie: cookie } })).json();
   assert.deepEqual(open.bosses[0], { bounty: "heart-of-luna", unlocked: true, name: ARCADE_BOSSES["heart-of-luna"].name });
   assert.ok(open.bosses.slice(1).every((b: Record<string, unknown>) => b.unlocked === false && !("name" in b)));
@@ -2889,12 +2903,12 @@ test("arcade: the server scores a run once, refuses one that can't add up, and t
 
   // An honest loss after a minute: scored from the damage done
   const loss = await start(ace);
-  await backdateRun(loss, 60_000);
-  const lossRes = await finish(loss, report({ shotsHit: 300, parries: 2, specials: 1, phase: 2 }), ace);
+  await backdateRun(loss, 80_000);
+  const lossRes = await finish(loss, { ...report({ shotsHit: 300, parries: 2, specials: 1, phase: 2 }), cleared: 5 }, ace);
   assert.equal(lossRes.status, 200);
   const lossScore = await lossRes.json();
   assert.equal(lossScore.defeated, false);
-  assert.equal(lossScore.score, Math.round(6000 * (310 / 480) + 200));
+  assert.equal(lossScore.score, Math.round(6000 * (310 / 480) + 200 + 5 * 75));
   assert.equal(lossScore.newBest, true);
   // Scored once, and only by its own hunter
   assert.equal((await finish(loss, report({ shotsHit: 300, phase: 2 }), ace)).status, 409);
@@ -2905,8 +2919,9 @@ test("arcade: the server scores a run once, refuses one that can't add up, and t
 
   // Reports that can't be true
   const liar = await start(ace);
-  await backdateRun(liar, 30_000);
+  await backdateRun(liar, 50_000);
   const lies = [
+    { ...report({}), cleared: 200 },
     report({ shotsHit: 400, phase: 2 }), // more shots than 30 seconds allow
     report({ defeated: true, hitsTaken: 0, shotsHit: 100, phase: 3 }), // too little damage to win
     report({ defeated: true, hitsTaken: 3, shotsHit: 480, phase: 3 }), // downed and won
@@ -2918,26 +2933,26 @@ test("arcade: the server scores a run once, refuses one that can't add up, and t
 
   // A win: far above any loss, with the time under par, the parries and the hits kept
   const win = await start(ace);
-  await backdateRun(win, 80_000);
+  await backdateRun(win, 100_000);
   const winRes = await (await finish(win, report({ defeated: true, hitsTaken: 1, parries: 3, shotsHit: 470, specials: 2, phase: 3 }), ace)).json();
   assert.equal(winRes.score, Math.round(10_000 + (95_000 - 80_000) / 10 + 3 * 300 + 2 * 1000));
   assert.equal(winRes.newBest, true);
   assert.equal(winRes.best, winRes.score);
   // A worse run keeps the best
   const worse = await start(ace);
-  await backdateRun(worse, 20_000);
+  await backdateRun(worse, 45_000);
   const worseRes = await (await finish(worse, report({ shotsHit: 50 }), ace)).json();
   assert.equal(worseRes.newBest, false);
   assert.equal(worseRes.best, winRes.score);
   // Easy mode: a weaker boss, half the score
   const easy = await start(ace, "easy");
-  await backdateRun(easy, 80_000);
+  await backdateRun(easy, 100_000);
   const easyRes = await (await finish(easy, report({ defeated: true, hitsTaken: 1, parries: 3, shotsHit: 330, specials: 2, phase: 3 }), ace)).json();
   assert.equal(easyRes.score, Math.round(winRes.score / 2));
 
   // The rival's loss ranks below the ace's win; one line per hunter, no visitor ids
   const rivalRun = await start(rival);
-  await backdateRun(rivalRun, 40_000);
+  await backdateRun(rivalRun, 60_000);
   assert.equal((await finish(rivalRun, report({ shotsHit: 200, phase: 2 }), rival)).status, 200);
   const board = await (await fetch(base + "/api/arcade/scores/heart-of-luna")).json();
   const ace1 = board.scores.filter((e: { callsign: string }) => e.callsign === "Arcade Ace");
@@ -2978,14 +2993,14 @@ test("arcade: an honest fight in the browser's simulation always passes the serv
       assert.equal(implausible(bounty, mode, best.t, won), null, `${bounty} ${mode} win`);
       // Standing still: the boss wins, and that report is believed too
       const loss = newSim(boss, mode, 11, true);
-      while (!loss.over) step(loss, idle);
+      while (!loss.over && loss.t < 180_000) step(loss, idle);
       assert.equal(loss.over, "lost");
       const lost = reportOf(loss);
       assert.equal(lost.hitsTaken, 3);
       assert.equal(implausible(bounty, mode, loss.t, lost), null, `${bounty} ${mode} loss`);
       // The same seed and inputs always play out the same way
       const again = newSim(boss, mode, 11, true);
-      while (!again.over) step(again, idle);
+      while (!again.over && again.t < 180_000) step(again, idle);
       assert.deepEqual(reportOf(again), lost);
       assert.equal(again.t, loss.t);
     }

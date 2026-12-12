@@ -19,6 +19,10 @@ function gateFor(scope: string, a: string, b?: string): Gate | null {
   // The host's lines say nothing about any case, so anyone may hear them
   if (scope === "host" && !b && Object.hasOwn(HOST_LINES, a)) return async () => true;
   const bounty = liveBounty(a);
+  // The arcade always rematches the original opponent, even during a new mystery replay.
+  if (scope === "arcade" && bounty && (b === "call" || b === "wrap")) {
+    return async (v) => (await getProfile(v)).completedBounties.includes(a);
+  }
   // Contracts open in order: a locked bounty's briefing and testimony stay silent too.
   if (scope === "briefing" && bounty && !b) return (v) => canAccessBounty(v, bounty);
   // The guestbook recording still says the old line. Stay silent until it is re-recorded.

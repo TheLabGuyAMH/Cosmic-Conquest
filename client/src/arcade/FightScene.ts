@@ -1,11 +1,12 @@
 import Phaser from "phaser";
-import { ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
+import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
+import { bountyById } from "@shared/game";
+import { API_BASE } from "@/lib/queryClient";
 import { playBlip } from "@/lib/sound";
 import { newSim, reportOf, step, type Sim } from "./sim";
 import { takeInput, type Controls } from "./controls";
 
-// The arena, drawn with plain shapes over the case's showdown street until the drawn art
-// arrives. The fight itself is the simulation in sim.ts, stepped at a fixed rate; this
+// The simulation owns timing and hit boxes. This
 // scene only draws it, in between steps where the screen is faster than the fight.
 
 export interface FightOptions {
@@ -19,6 +20,8 @@ export interface FightOptions {
   onOver: (report: ArcadeReport) => void;
   // The hunter's cards, for the page's Special button
   onMeter: (cards: number) => void;
+  onAct: (act: number) => void;
+  onArtError: () => void;
   // The WebGL drawing surface was lost (the phone reclaimed it): the page pauses
   onLost: () => void;
 }
@@ -39,6 +42,14 @@ const FONT_MARKER = "'Permanent Marker', cursive";
 export class FightScene extends Phaser.Scene {
   private sim!: Sim;
   private acc = 0;
+  private backgrounds: Phaser.GameObjects.Image[] = [];
+  private cels: Phaser.GameObjects.Image[] = [];
+  private used = 0;
+  private title!: Phaser.GameObjects.Text;
+  private caption!: Phaser.GameObjects.Text;
+  private marquee!: Phaser.GameObjects.Text;
+  private tally!: Phaser.GameObjects.Text;
+  private broken = false;
   private g!: Phaser.GameObjects.Graphics;
   private hud!: Phaser.GameObjects.Graphics;
   private cueText!: Phaser.GameObjects.Text;
@@ -58,10 +69,23 @@ export class FightScene extends Phaser.Scene {
   }
 
   preload() {
-    this.load.image("backdrop", this.opts.boss.scene);
+    const { boss } = this.opts;
+    this.load.on("loaderror", () => { this.broken = true; });
+    const locations = bountyById(boss.bounty)!.locations!;
+    [...locations.map(l => l.image), boss.scene].forEach((src, i) => this.load.image("set" + i, src));
+    for (const [name, frameWidth] of [["hunter", 192], ["crew", 152], ["stride", 168], ["effects", 96]] as const) {
+      this.load.spritesheet(name, "./game/serial/" + name + ".webp", { frameWidth, frameHeight: frameWidth });
+    }
+    this.load.image("rig", API_BASE + "/api/art/boss/" + boss.bounty + "/rig.webp");
+    this.load.image("lift", "./game/serial/lift.webp");
+    this.load.spritesheet("rival", API_BASE + "/api/art/boss/" + boss.bounty + "/duel.webp", { frameWidth: 288, frameHeight: 288 });
   }
 
   create() {
+    if (this.broken) {
+      this.opts.onArtError();
+      return;
+    }
     const { boss, mode, seed, wide } = this.opts;
     this.sim = newSim(boss, mode, seed, wide);
     const a = this.sim.arena;
@@ -69,40 +93,34 @@ export class FightScene extends Phaser.Scene {
     cam.setZoom(RENDER_SCALE);
     cam.centerOn(a.width / 2, a.height / 2);
     cam.setBackgroundColor("#3a2a1c");
-
-    // The street, cropped to fill the arena, dimmed so the fight reads over it
-    if (this.textures.exists("backdrop")) {
-      const img = this.add.image(a.width / 2, a.height / 2, "backdrop");
-      img.setScale(Math.max(a.width / img.width, a.height / img.height));
-    }
+    this.backgrounds = [0,1,2].map(i => {
+      const bg = this.add.image(0, a.ground/2, "set" + i).setOrigin(0, .5);
+      bg.setScale(Math.max(a.width * (i === 2 ? 1.09 : 1.48) / bg.width, a.ground * 1.08 / bg.height));
+      return bg.setTint(0xfff7eb);
+    });
     const shade = this.add.graphics();
-    shade.fillStyle(INK, 0.32);
-    shade.fillRect(0, 0, a.width, a.height);
-    // The ground the hero stands on
-    shade.fillStyle(0x6b4a2e, 1);
-    shade.fillRect(0, a.ground, a.width, a.height - a.ground);
-    shade.fillStyle(0x8a6440, 1);
-    for (let x = 6; x < a.width; x += 22) shade.fillRect(x, a.ground + 14, 10, 3);
-    shade.lineStyle(3, INK, 1);
-    shade.lineBetween(0, a.ground, a.width, a.ground);
-
+    shade.fillStyle(0xf3ddbe, 0.17).fillRect(0, 0, a.width, a.height);
+    shade.fillStyle(0x301b12).fillRect(0, a.ground, a.width, a.height - a.ground);
+    shade.fillStyle(0x593b2a).fillRect(0, a.ground, a.width, a.height - a.ground - 37);
+    shade.fillStyle(GOLD).fillRect(0, a.ground, a.width, 3);
     this.g = this.add.graphics();
-    this.hud = this.add.graphics();
+    this.hud = this.add.graphics().setDepth(5);
 
     const text = (x: number, y: number, size: number, font: string, fill: string, stroke = 4) =>
       this.add
         .text(x, y, "", { fontFamily: font, fontSize: `${size}px`, color: fill, stroke: "#2a1d12", strokeThickness: stroke })
-        .setResolution(RENDER_SCALE);
-    this.add
-      .text(12, 6, boss.name, { fontFamily: FONT_PULP, fontSize: "17px", color: "#f3ead7", stroke: "#2a1d12", strokeThickness: 4 })
-      .setResolution(RENDER_SCALE);
+        .setResolution(RENDER_SCALE).setDepth(6);
+    this.title = text(12, 6, 17, FONT_PULP, "#f3ead7");
+    this.tally = text(165, a.height-26, 15, FONT_PULP, "#f3ead7");
+    this.marquee = text(a.width/2, 35, 26, FONT_PULP, "#f9be43", 5).setOrigin(.5).setAlign("center").setWordWrapWidth(a.width-40);
+    this.caption = text(a.width/2, a.height-74, 16, "Georgia, serif", "#331c10", 0).setOrigin(.5,0).setAlign("center").setWordWrapWidth(a.width-42);
     if (mode === "easy") {
       this.add
-        .text(a.width - 12, a.ground + 10, "Easy", { fontFamily: FONT_PULP, fontSize: "15px", color: "#e0a92a", stroke: "#2a1d12", strokeThickness: 4 })
-        .setOrigin(1, 0)
+        .text(a.width - 12, a.height - 26, "Easy", { fontFamily: FONT_PULP, fontSize: "15px", color: "#e0a92a", stroke: "#2a1d12", strokeThickness: 4 })
+        .setOrigin(1, 0).setDepth(6)
         .setResolution(RENDER_SCALE);
     }
-    this.cueText = text(a.boss.x - 4, a.ground - 214, 22, FONT_PULP, "#e0a92a", 5).setOrigin(1, 0.5);
+    this.cueText = text(a.width/2, 65, 22, FONT_PULP, "#e0a92a", 5).setOrigin(.5, 0.5);
     this.lineText = text(a.width / 2, 64, 15, FONT_MARKER, "#f3ead7", 4)
       .setOrigin(0.5, 0)
       .setAlign("center")
@@ -116,6 +134,7 @@ export class FightScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number) {
+    if (this.broken) return;
     const c = this.opts.controls;
     const sim = this.sim;
     if (!c.paused && !sim.over) {
@@ -131,14 +150,14 @@ export class FightScene extends Phaser.Scene {
         }
       }
     }
-    if (sim.over) {
+    if (sim.over && !c.paused) {
       this.overMs += delta;
       if (!this.reported && this.overMs > 1600) {
         this.reported = true;
         this.opts.onOver(reportOf(sim));
       }
     }
-    if (this.pop.ms > 0) this.pop.ms -= delta;
+    if (!c.paused && this.pop.ms > 0) this.pop.ms -= delta;
     this.draw(sim.over || c.paused ? 1 : this.acc / ARCADE_STEP_MS);
   }
 
@@ -147,6 +166,7 @@ export class FightScene extends Phaser.Scene {
     const sim = this.sim;
     const cam = this.cameras.main;
     for (const e of sim.events) {
+      if (e === "duel" || e === "scene") this.opts.onAct(sim.act);
       if (e === "hit") {
         if (sim.t - this.lastHitBlip > 110) {
           this.lastHitBlip = sim.t;
@@ -156,6 +176,7 @@ export class FightScene extends Phaser.Scene {
         cam.shake(220, 0.012);
         playBlip("hurt");
       } else if (e === "parry") {
+        this.popText.setText(sim.staggerMs ? "Counter!" : "Parry!");
         this.pop = { ms: 650, x: sim.hero.x + ARCADE_HERO.width / 2, y: sim.hero.y - 6 };
         playBlip("parry");
       } else if (e === "phase") {
@@ -166,7 +187,7 @@ export class FightScene extends Phaser.Scene {
       } else if (e === "won" || e === "lost") {
         cam.shake(e === "won" ? 500 : 260, e === "won" ? 0.014 : 0.01);
         playBlip(e);
-      }
+      } else playBlip(e);
     }
     if (sim.meter !== this.lastMeter) {
       this.lastMeter = sim.meter;
@@ -174,15 +195,123 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
+  // Reuse image objects. A frame switch changes the drawing, never its hit box.
+  private cel(key: string, frame: number, x: number, y: number, size: number) {
+    const img = this.cels[this.used] ??= this.add.image(0, 0, key, frame).setDepth(2);
+    this.used++;
+    return img.setVisible(true).setTexture(key, frame).setOrigin(.5)
+      .setPosition(x,y).setDisplaySize(size,size).setRotation(0).setAlpha(1).clearTint().setTintMode(Phaser.TintModes.MULTIPLY).setFlipX(false);
+  }
+
+  // A warm ink keyline keeps the small cast legible over busy location art.
+  private actor(key: string, frame: number, x: number, y: number, size: number, flip = false) {
+    this.cel(key,frame,x+1,y+2,size+3).setFlipX(flip).setTint(0x241207).setTintMode(Phaser.TintModes.FILL);
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      this.cel(key,frame,x+dx*1.65,y+dy*1.65,size).setFlipX(flip).setTint(0xffefbd).setTintMode(Phaser.TintModes.FILL);
+    }
+    return this.cel(key,frame,x,y,size).setFlipX(flip);
+  }
+
   private draw(alpha: number) {
     const sim = this.sim;
     const a = sim.arena;
     const g = this.g;
+    const route = routeFor(sim.boss.bounty);
+    const location = bountyById(sim.boss.bounty)!.locations![sim.act];
+    const progress = sim.travelMs / route.ms;
+    const duel = sim.act === 2;
     const lerp = (from: number, to: number) => from + (to - from) * alpha;
     g.clear();
-
-    this.drawWarning(g);
-    this.drawBoss(g);
+    this.used = 0;
+    this.backgrounds.forEach((bg, i) => {
+      bg.setVisible(i === sim.act);
+      bg.x = -(bg.displayWidth - a.width) * (duel ? .5 : progress);
+    });
+    // Lights in the distance and faster passing platform joints give each
+    // chase two depths of motion without moving the player's landing surface.
+    if (!sim.reel) this.drawAtmosphere(route.frame);
+    // Behind the actors, a darkened apron and moving footlights mark the floor.
+    for (let i=0; i<12; i++) {
+      g.fillStyle(0x150e09, .043 * (i+1)).fillRect(0, a.ground-144+i*12, a.width, 12);
+    }
+    for (let x = duel ? 12 : 12-(sim.travelMs*.167)%36; x < a.width; x+=36) {
+      g.fillStyle(PAPER,.85).fillRect(x,a.ground+1,9,2);
+      g.lineStyle(2,INK,.68).lineBetween(x,a.ground+4,x-15,a.height-37);
+    }
+    const reel = sim.reel > 0;
+    this.marquee.setVisible(reel);
+    this.caption.setVisible(reel);
+    this.title.setVisible(!reel);
+    this.tally.setVisible(!reel);
+    this.hud.setVisible(!reel);
+    if (reel) {
+      g.fillStyle(INK, .56).fillRect(0,0,a.width,a.height);
+      g.fillStyle(GOLD).fillRect(0, 12, a.width, 3).fillRect(0,a.ground-3,a.width,3);
+      this.marquee.setText(duel ? sim.boss.name : location.name);
+      g.fillStyle(PAPER).fillRect(0,a.height-87,a.width,87);
+      g.lineStyle(2,0x95471f).strokeRect(5,a.height-82,a.width-10,77);
+      this.caption.setText(duel ? "“" + sim.boss.call + "”" : route.beats[sim.act]);
+      this.caption.y = a.height - 44 - this.caption.height / 2;
+      // Hold on the illustration while the player reads the page.
+      const foot = a.height - 90;
+      this.cel("hunter", 0, a.width*.27, foot, 178).setOrigin(.5,1);
+      this.cel(duel ? "rival" : "crew", duel ? 0 : route.frame*2+1,
+        a.width*.73, foot, duel ? 192 : 130).setOrigin(.5,1);
+      this.hideSpare();
+      return;
+    }
+    this.title.setText(duel ? sim.boss.name + "   /   " + sim.phase + " of 3" : (sim.act+1) + "   /   " + location.name);
+    this.tally.setText(duel ? "Cards" : route.crew + "  × " + sim.stats.cleared);
+    for (const l of sim.ledges) {
+      this.cel("lift",0,l.x+l.w/2,l.y+l.w*.11,l.w).setDisplaySize(l.w,l.w*.27);
+    }
+    if (duel) {
+      this.drawWarning(g);
+      const b = a.boss;
+      const down = sim.over === "won";
+      // Ready, crouch, wind up, release, follow through, recover. The throw
+      // starts on the very tick the projectile leaves the rival's hand.
+      const braced = sim.attack.state === "telegraph";
+      const pose = down || sim.staggerMs > 0 || (sim.line && sim.phase > 1 && sim.line.ms > 1300) ? 2
+        : sim.throwMs > 210 ? 1 : sim.throwMs > 80 ? 5 : sim.throwMs > 0 ? 3
+        : braced ? (sim.attack.ms < 390 ? 4 : 3)
+        : sim.attack.state === "attack" && sim.attack.nextMs < 230 ? 4 : 0;
+      const bx = b.x + 42 - [0, 11, 0, 4, -3, 9][pose];
+      const foot = b.y + b.h;
+      const rigSize = sim.phase === 3 ? 167 : 145;
+      g.fillStyle(INK,.55).fillEllipse(bx,a.ground-1,sim.phase === 1 ? 84 : 136,10);
+      if (sim.phase > 1) {
+        const rig = this.cel("rig",0,b.x+48,foot+rigSize*.245,rigSize);
+        rig.setDisplaySize(rigSize,rigSize * rig.height / rig.width);
+        // A running board connects the rider's feet to the curved hull.
+        this.cel("lift",0,b.x+43,foot+4,103).setDisplaySize(103,15);
+        if (sim.phase === 3) {
+          const trail = (sim.t % 540)/540;
+          this.cel("effects",8,b.x+97+12*trail,foot+13-42*trail,16+23*trail).setAlpha(1-trail);
+        }
+      }
+      const size = [126, 160, 125, 124, 131, 139][pose];
+      this.actor("rival",pose,bx,foot+1-size/2+[0,0,0,10,1,17][pose],size);
+      if (down) this.cel("effects",8,bx,foot-16,64).setAlpha(Math.max(0,1-this.overMs/650));
+      else if (sim.bossFlashMs > 0) this.cel("effects",7,b.x+20,b.y+52,27);
+      if (sim.attack.state === "telegraph") this.cel("effects",route.frame,b.x-4,b.y+18,32);
+    } else {
+      for (const r of sim.runners) {
+        const sprite = this.actor("crew", route.frame*2 + (Math.floor(r.age/160)%2), r.x, r.y, 57);
+        if (r.flash > 0) sprite.setTint(0xe86429).setTintMode(Phaser.TintModes.SCREEN);
+        if (!r.fired) this.cel("effects",9,r.x-10,r.y-27,18);
+      }
+      for (const b of sim.bursts) {
+        const age = 1 - b.ms / 300;
+        this.cel("effects", b.ms > 180 ? 7 : 8, b.x, b.y - 18*age, 46 + 34*age).setAlpha(Math.min(1,b.ms/140));
+        for (let n=0; n<5; n++) {
+          const angle = 1.257*n + b.y;
+          const distance = 16 + 36*age;
+          this.cel("effects",5,b.x+distance*Math.cos(angle),b.y+distance*Math.sin(angle)-16*age,15-11*age)
+            .setRotation(angle+age*2).setAlpha(1-age);
+        }
+      }
+    }
 
     // The hunter's shots
     for (const shot of sim.shots) {
@@ -200,36 +329,94 @@ export class FightScene extends Phaser.Scene {
         g.fillPoints(pts, true);
         g.strokePoints(pts, true);
       } else {
-        g.fillStyle(PAPER, 1);
-        g.lineStyle(1.5, RED, 1);
-        g.fillEllipse(x, shot.y, 11, 5);
-        g.strokeEllipse(x, shot.y, 11, 5);
+        const rise = Math.max(-9, Math.min(9, shot.vy / ARCADE_HERO.shotSpeed * 15));
+        g.fillStyle(0x46fff3,.62).fillTriangle(x-22,shot.y-rise,x,shot.y-3,x,shot.y+3);
+        g.fillStyle(0x83fff8).fillEllipse(x, shot.y, 13, 6);
+        g.lineStyle(1.25, 0x0a4749).strokeEllipse(x, shot.y, 13, 6);
+        g.fillStyle(0xffffff).fillEllipse(x+1,shot.y-1,8,2);
       }
     }
 
-    // The boss's shots: pink ones can be parried
-    const trim = color(sim.boss.trim);
     for (const p of sim.projectiles) {
       const x = lerp(p.px, p.x);
       const y = lerp(p.py, p.y);
-      g.lineStyle(2, INK, 1);
-      if (p.w !== undefined && p.h !== undefined) {
-        g.fillStyle(p.pink ? PINK : trim, 1);
-        g.fillRoundedRect(x, y, p.w, p.h, 5);
-        g.strokeRoundedRect(x, y, p.w, p.h, 5);
-        g.fillStyle(GOLD, 1);
-        g.fillTriangle(x + 2, y, x + p.w / 2, y - 9, x + p.w - 2, y);
+      if (y > a.ground + 4 || y < 34) continue;
+      if ((p.age ?? 0) < 0) {
+        g.fillStyle(GOLD,.23).fillRect(x-11,50,22,a.ground-50);
+        g.lineStyle(2,GOLD,.9).strokeCircle(x,y,12);
+        this.cel("effects",p.pink ? 9 : route.frame,x,y,21);
+        continue;
+      }
+      if (p.w && p.h) {
+        g.fillStyle(color(sim.boss.trim)).fillRoundedRect(x,y,p.w,p.h,4);
+        g.lineStyle(2, PAPER).strokeRoundedRect(x,y,p.w,p.h,4);
+      }
+      const size = p.w ? 25 : (p.r * 2 + 7);
+      if (p.pink) g.fillStyle(PINK,.68).fillCircle(x,y,size*.58);
+      if (!p.pink && !p.w) {
+        // A rim around enemy fire keeps it visible even over the darker sets.
+        g.fillStyle(0x240d06,.68).fillCircle(x,y,size*.62);
+        g.lineStyle(1.25,0xffc866,.95).strokeCircle(x,y,size*.6);
+      }
+      this.cel("effects",p.pink ? 9 : route.frame,x+(p.w??0)/2,y+(p.h??0)/2,size)
+        .setRotation(p.pink || route.frame === 2 ? 0 : sim.t/320);
+    }
+    const h = sim.hero;
+    const x = lerp(h.px,h.x) + ARCADE_HERO.width/2;
+    const feet = lerp(h.py,h.y) + ARCADE_HERO.height;
+    const running = !duel || h.px !== h.x;
+    const pose = sim.over === "lost" || h.hurtMs > 800 ? 5 : h.dashMs > 0 ? 4 :
+      !h.grounded ? 3 : 0;
+    g.fillStyle(INK,.5).fillEllipse(x,a.ground-1,35,6);
+    if (running && h.grounded && pose === 0) {
+      const gait = (sim.t % 290) / 290;
+      this.cel("effects",8,x-12-22*gait,feet-5-12*gait,10+15*gait).setAlpha(.82*(1-gait));
+    }
+    if (pose === 4) this.cel("effects",6,x-h.dashDir*25,feet-18,52).setFlipX(h.dashDir<0);
+    const size = [61,54,65,61,66,61][pose];
+    const stride = pose < 3 && running;
+    const hero = stride
+      ? this.actor("stride", Math.floor(sim.t/76)%8, x, feet-32, 69)
+      : this.actor("hunter", pose, x, feet+1-size/2, size, pose===4 && h.dashDir<0);
+    if (this.opts.suit.color !== "#b9bec4") hero.setTint(color(this.opts.suit.color)).setTintMode(Phaser.TintModes.OVERLAY);
+    if (h.hurtMs>0 && Math.floor(h.hurtMs/90)%2) hero.setAlpha(.5);
+    if (h.fireCooldown > 92 && pose !== 5) {
+      const tip = stride ? [27, 40] : pose === 0 ? [24, 41] : pose === 3 ? [24, 34] : [30, 30];
+      this.cel("effects",5,x+tip[0],feet-tip[1],14);
+    }
+    this.hideSpare();
+    this.drawHud(a);
+  }
+
+  // Set dressing is visual only. Use the simulation clock so it freezes on pause.
+  private drawAtmosphere(world: number) {
+    const { t, arena, travelMs } = this.sim;
+    const g = this.g;
+    for (let i = 0; i < 20; i++) {
+      const span = arena.width + 120;
+      const x = ((i * 137 + 60 - travelMs * (.025 + (i%4) * .007)) % span + span) % span - 60;
+      const y = 52 + (i * 71) % (arena.ground - 95);
+      const light = (1 + Math.sin(t / 380 + i*5)) / 2;
+      if (world === 0) {
+        g.fillStyle(0xffec96, .54 * light).fillCircle(x, y, 1 + light);
+        g.fillStyle(0xfff5d8, .7 * light).fillRect(x-.5, y-4, 1, 8);
+      } else if (world === 1) {
+        const dust = (x - t*.06 + span*100) % span;
+        g.fillStyle(0xffd4a0,.42).fillEllipse(dust,y+6*light,9,1.4);
+      } else if (world === 2) {
+        g.fillStyle(0xe1fff5,.06).fillEllipse(x+40*light,y,182,19+light*12);
+      } else if (world === 3) {
+        const streak = (x - t*.18 + span*100) % span;
+        g.fillStyle(0xffeda9,.35).fillRect(streak,y,12+light*20,1);
       } else {
-        g.fillStyle(p.pink ? PINK : trim, 1);
-        g.fillCircle(x, y, p.r);
-        g.strokeCircle(x, y, p.r);
-        g.fillStyle(0xffffff, p.pink ? 0.85 : 0.35);
-        g.fillCircle(x - p.r * 0.35, y - p.r * 0.35, p.r * 0.3);
+        const rise = 47 + ((i*37 + 0.04*t) % (arena.ground - 68));
+        g.lineStyle(.9,0xa6fff6,.42).strokeCircle(x + 6*light,arena.ground+22-rise,1.5 + i%4);
       }
     }
+  }
 
-    this.drawHero(g, lerp);
-    this.drawHud(a);
+  private hideSpare() {
+    for (let i=this.used;i<this.cels.length;i++) this.cels[i].setVisible(false);
   }
 
   // What the boss is winding up to, so every attack can be seen coming
@@ -257,119 +444,28 @@ export class FightScene extends Phaser.Scene {
     }
   }
 
-  private drawBoss(g: Phaser.GameObjects.Graphics) {
-    const sim = this.sim;
-    const a = sim.arena;
-    const b = a.boss;
-    const fill = color(sim.boss.color);
-    const trim = color(sim.boss.trim);
-    const winding = sim.attack.state === "telegraph";
-    const lean = winding ? 5 : 0;
-    // Down and sinking once beaten
-    const sink = sim.over === "won" ? Math.min(60, this.overMs / 14) : 0;
-    const top = a.ground - 175 + sink;
-    const left = b.x + 10 + lean;
-    const width = b.w - 12;
-    const flash = sim.bossFlashMs > 0;
-    // A shadow on the ground
-    g.fillStyle(INK, 0.35);
-    g.fillEllipse(left + width / 2, a.ground + 2, width + 16, 10);
-    // The blaster, pointed at the hunter
-    g.fillStyle(winding && Math.floor(sim.t / 90) % 2 === 0 ? GOLD : trim, 1);
-    g.lineStyle(3, INK, 1);
-    g.fillRoundedRect(b.x - 16 + lean, a.ground - 158 + sink, 34, 16, 4);
-    g.strokeRoundedRect(b.x - 16 + lean, a.ground - 158 + sink, 34, 16, 4);
-    // The body
-    g.fillStyle(flash ? 0xffffff : fill, 1);
-    g.fillRoundedRect(left, top, width, a.ground - top, 14);
-    g.strokeRoundedRect(left, top, width, a.ground - top, 14);
-    // A sash in the boss's colour
-    g.fillStyle(trim, 1);
-    g.fillRect(left + 3, top + 46, width - 6, 14);
-    // The head
-    const hx = left + width / 2;
-    const hy = top - 20;
-    g.fillStyle(flash ? 0xffffff : fill, 1);
-    g.fillCircle(hx, hy, 28);
-    g.strokeCircle(hx, hy, 28);
-    g.fillStyle(INK, 1);
-    if (sim.over === "won") {
-      // Seeing stars
-      g.lineStyle(3, INK, 1);
-      for (const ex of [hx - 16, hx - 2]) {
-        g.lineBetween(ex - 4, hy - 8, ex + 4, hy);
-        g.lineBetween(ex + 4, hy - 8, ex - 4, hy);
-      }
-    } else {
-      g.fillCircle(hx - 12, hy - 4, 3.5);
-      g.fillCircle(hx + 2, hy - 4, 3.5);
-      g.fillRect(hx - 16, hy + 9, winding ? 20 : 14, winding ? 6 : 3);
-    }
-    // Sparks where the hunter's shots land
-    if (flash && !sim.over) {
-      const sx = b.x + 12 + lean;
-      const sy = sim.hero.y + ARCADE_HERO.height * 0.4;
-      g.lineStyle(2.5, GOLD, 1);
-      for (const [dx, dy] of [[-10, 0], [-7, -7], [-7, 7], [0, -10], [0, 10]]) g.lineBetween(sx + dx * 0.4, sy + dy * 0.4, sx + dx, sy + dy);
-    }
-  }
-
-  private drawHero(g: Phaser.GameObjects.Graphics, lerp: (from: number, to: number) => number) {
-    const sim = this.sim;
-    const h = sim.hero;
-    if (sim.over === "lost" && Math.floor(this.overMs / 200) % 2 === 1) return;
-    if (h.hurtMs > 0 && Math.floor(h.hurtMs / 80) % 2 === 1) return;
-    const x = lerp(h.px, h.x);
-    const y = lerp(h.py, h.y);
-    const w = ARCADE_HERO.width;
-    const suit = color(this.opts.suit.color);
-    const trim = color(this.opts.suit.trim);
-    if (h.dashMs > 0) {
-      g.lineStyle(2, PAPER, 0.8);
-      for (const dy of [12, 20, 28]) g.lineBetween(x - h.dashDir * 6, y + dy, x - h.dashDir * 22, y + dy);
-    }
-    // Shadow
-    g.fillStyle(INK, 0.3);
-    g.fillEllipse(x + w / 2, sim.arena.ground + 2, 22, 6);
-    // Legs, running when on the move
-    const stride = h.grounded && h.px !== h.x ? Math.sin(sim.t / 55) * 3 : 0;
-    g.fillStyle(trim, 1);
-    g.lineStyle(2, INK, 1);
-    g.fillRect(x + 4, y + 26 + stride, 6, 8 - stride);
-    g.fillRect(x + 12, y + 26 - stride, 6, 8 + stride);
-    // The suit
-    g.fillStyle(suit, 1);
-    g.fillRoundedRect(x, y + 9, w, 20, 5);
-    g.strokeRoundedRect(x, y + 9, w, 20, 5);
-    // The raygun, always toward the boss
-    g.fillStyle(GOLD, 1);
-    g.fillRect(x + w - 2, y + 13, 10, 5);
-    g.strokeRect(x + w - 2, y + 13, 10, 5);
-    // The helmet
-    g.fillStyle(PAPER, 1);
-    g.fillCircle(x + w / 2, y + 6, 9);
-    g.strokeCircle(x + w / 2, y + 6, 9);
-    g.fillStyle(trim, 1);
-    g.fillRect(x + w / 2 + (h.facing > 0 ? 0 : -8), y + 3, 8, 5);
-  }
-
   private drawHud(a: Sim["arena"]) {
     const sim = this.sim;
     const hud = this.hud;
     hud.clear();
+    // Keep the hearts, cards and count above all effects and vehicle art.
+    hud.fillStyle(0x301b12).fillRect(0,a.height-37,a.width,37);
+    hud.fillStyle(0x1e1110,.56).fillRect(0,0,a.width,27);
     // The boss's health, with a notch where each phase begins
     // Short of the top right corner, where the page's pause button sits
     const barX = 12;
     const barW = a.width - 24 - 40;
     hud.fillStyle(INK, 0.85);
     hud.fillRoundedRect(barX - 2, 30, barW + 4, 12, 4);
-    hud.fillStyle(RED, 1);
-    hud.fillRoundedRect(barX, 32, Math.max(0, barW * (sim.bossHp / sim.bossMaxHp)), 8, 3);
+    const duel = sim.act === 2;
+    const fraction = duel ? sim.bossHp / sim.bossMaxHp : sim.travelMs / routeFor(sim.boss.bounty).ms;
+    hud.fillStyle(duel ? RED : GOLD, 1);
+    if (fraction > 0) hud.fillRect(barX, 32, barW * fraction, 8);
     hud.fillStyle(PAPER, 0.9);
-    for (const p of sim.boss.phases.slice(1)) hud.fillRect(barX + barW * p.at - 1, 30, 2, 12);
+    if (duel) for (const p of sim.boss.phases.slice(1)) hud.fillRect(barX + barW * p.at - 1, 30, 2, 12);
 
     // The hunter's hearts and cards, on the ground band
-    const y = a.ground + 12;
+    const y = a.height - 25;
     for (let i = 0; i < ARCADE_HERO.hp; i++) {
       const x = 14 + i * 20;
       hud.lineStyle(2, INK, 1);
@@ -395,7 +491,7 @@ export class FightScene extends Phaser.Scene {
       this.lastCue = sim.cue;
       this.cueText.setText(sim.cue ?? "");
     }
-    const line = sim.line?.text ?? null;
+    const line = sim.cue ? null : sim.line?.text ?? null;
     if (line !== this.lastLine) {
       this.lastLine = line;
       this.lineText.setText(line ? `"${line}"` : "");

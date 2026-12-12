@@ -40,6 +40,7 @@ export function PhaserGame({ options, className }: { options: FightOptions; clas
           new FightScene({
             ...opts.current,
             onOver: (r) => opts.current.onOver(r),
+            onAct: (n) => opts.current.onAct(n),
             onMeter: (n) => opts.current.onMeter(n),
             onLost: () => opts.current.onLost(),
           }),

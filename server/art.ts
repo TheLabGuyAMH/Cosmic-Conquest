@@ -2,7 +2,7 @@ import type { Express } from "express";
 import path from "path";
 import fs from "fs";
 import { liveBounty } from "./gameRoutes.js";
-import { showdownStartedAt } from "./gameStorage.js";
+import { getProfile, showdownStartedAt } from "./gameStorage.js";
 
 // The villain's showdown pose shows who the culprit is, so, like the voice lines,
 // it lives outside the public folder (art/showdown/<bounty id>.webp, named by case
@@ -12,6 +12,17 @@ import { showdownStartedAt } from "./gameStorage.js";
 const ART_DIR = path.resolve(process.env.ART_DIR ?? path.join(process.cwd(), "art"));
 
 export function registerArtRoutes(app: Express) {
+  // One animation strip and one machine per case. Never cache it across hunter switches.
+  app.get("/api/art/boss/:bounty/:file", async (req, res) => {
+    const bounty = liveBounty(req.params.bounty);
+    const file = req.params.file;
+    if (!bounty || (file !== "duel.webp" && file !== "rig.webp") ||
+        !(await getProfile(req.visitorId!)).completedBounties.includes(bounty.id)) return res.status(404).end();
+    const root = path.join(ART_DIR, "boss", bounty.id);
+    if (!fs.existsSync(path.join(root, file))) return res.status(404).end();
+    res.setHeader("Cache-Control", "private, no-store");
+    res.sendFile(file, { root });
+  });
   app.get("/api/art/showdown/:bounty", async (req, res) => {
     const bounty = liveBounty(req.params.bounty);
     if (!bounty || (await showdownStartedAt(req.visitorId!, bounty.id)) === null) return res.status(404).end();
