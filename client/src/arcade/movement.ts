@@ -1,6 +1,7 @@
 import { plantFoot, takeStride } from "./stride";
 import { homeMark } from "./crossing";
-import { streetSpeed } from "./course";
+import { above, streetSpeed } from "./course";
+export { above } from "./course";
 import { ARCADE_HERO as H, ARCADE_STEP_MS as tick } from "@shared/arcade";
 import type { ArcadeInput, Sim } from "./sim";
 
@@ -8,10 +9,10 @@ import type { ArcadeInput, Sim } from "./sim";
 export const RECOIL_MS = 205;
 const seconds = tick / 1000;
 
-export type Lift = { x: number; y: number; w: number; station?: number; px?: number; py?: number };
-
-// The airborne forward boot extends past the narrower damage box.
-export const above = (x: number, l: Lift) => x + H.width + 7 > l.x && x - 4 < l.x + l.w;
+export type Lift = {
+  x: number; y: number; w: number; station?: number; px?: number; py?: number;
+  ferry?: { started?: number; impact: number; power: number; lean?: number };
+};
 
 // Keep the previous surface for swept collisions and transfer its displacement
 // only to feet planted on it. Jumping up through a lift never carries the hunter.
@@ -52,7 +53,9 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
   }
   if (dropping || parried) {
     h.recoilMs = h.jumpBufferMs = h.coyoteMs = 0;
-    h.vy = parried ? launchVelocity(h.y, H.jumpVelocity * .87) : 120;
+    // A drop must clear even the first dip of the sprung roof.
+    const down = ride?.ferry ? Math.max(120, (ride.y-ride.py!)/seconds + 30) : 120;
+    h.vy = parried ? launchVelocity(h.y, H.jumpVelocity * .87) : down;
     h.released = undefined;
     h.liftDrift = h.spinSpeed = h.dashMs = h.airMs = 0;
     h.variableJump = false;
@@ -83,8 +86,12 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     // sideways stick can still correct the landing, even against the lift.
     const rise = ride ? (ride.py! - ride.y) / seconds : 0;
     h.vy = launchVelocity(h.y, H.jumpVelocity + Math.max(-45,Math.min(45,rise)));
-    if (ride && sim.act === 2) {
-      h.liftDrift = Math.max(-115, Math.min(115,(ride.x-ride.px!)/seconds));
+    if (ride && (sim.act === 2 || ride.ferry?.started !== undefined)) {
+      const camera = sim.act === 2 ? 0 : streetSpeed(a.width);
+      // A powered roof gives a running start. The shorter duelling lifts
+      // leave more room to steer on the way down.
+      const limit = ride.ferry ? Math.min(246, camera * 1.45) : 115;
+      h.liftDrift = Math.max(-limit, Math.min(limit, (ride.x-ride.px!)/seconds + camera));
     }
     // A low ceiling leaves room for a hop but not a full somersault.
     h.released = undefined;
@@ -154,6 +161,11 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
       h.landingSpeed = Math.max(0,h.vy - surfaceSpeed);
       h.landMs = 95;
       if (h.landingSpeed > 180) sim.events.push("land");
+    }
+    if (support?.ferry && support.ferry.started === undefined) {
+      support.ferry.started = sim.travelMs;
+      support.ferry.impact = Math.min(1, Math.max(.25, h.vy / 425));
+      sim.events.push("ferry");
     }
     h.guardMs = h.parryMs = h.withdrawMs = 0;
     h.y = floor - H.height;

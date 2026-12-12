@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · The Mars express
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s requests quoted in full below under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Keep the clues in the normal game. Give each Arcade location a wider, less crowded painting and put a rideable car at one crossing on each of the ten streets. The roof dips under a landing and carries the hunter over the hazard. Keep the original music edits and add a double bell and rush of air for the launch.
+- In isolated local Chrome I played Mars Normal with pauses to choose the keys. On the first run I rode both cars and lost in the Freight Depot at 1,125. A jump from a moving car had too little carry. Strengthened the launch, bent the knees against acceleration and made a drop clear the initial dip. On the next run I rode both cars and lost to Quill in round one with 1,532 points.
+- Type check, build and all 163 tests passed. Checked all 15 settings, plus touch controls and pause, resume and exit at 393 × 852. The continuous scripted Mars run averaged 59.96 frames per second in the recording. It reached 18,613 points, 19 enemies cleared and no hits taken. A separate keyboard script rode the cars at 12.09 and 23.68 seconds.
+- Private folder dated 2026-12-12. Express-Knockout is the full scripted win. Express-Streets compares earlier and current Cosmic Conquest. The first ten seconds of Express-Reel show the ride run. Express-Comparison plays the reel beside the existing reference, with linked playback, audio, speed and scrubbing checked in Chrome. Express-Story joins the first two illustrated opening pages to the latest Mars footage through Quill’s introduction. Express-Stages shows the 15 play settings.
+- Cuphead comparison remains open. The rivals have fewer facial changes and faster transitions into signature poses. No physical controller or phone was used.
+
 ## 2026-12-12 · Between attacks
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s requests quoted in full under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

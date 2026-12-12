@@ -62,7 +62,6 @@ const FONT_MARKER = "'Permanent Marker', cursive";
 export class FightScene extends Phaser.Scene {
   private sim!: Sim;
   private acc = 0;
-  private scenery: string[] = [];
   private backgrounds: Phaser.GameObjects.Image[] = [];
   private cels: Phaser.GameObjects.Image[] = [];
   private used = 0;
@@ -95,8 +94,9 @@ export class FightScene extends Phaser.Scene {
   preload() {
     const { boss } = this.opts;
     this.load.on("loaderror", () => { this.broken = true; });
-    const locations = bountyById(boss.bounty)!.locations!;
-    [...locations.map(l => l.image), boss.scene].forEach((src, i) => this.load.image("set" + i, src));
+    const world = routeFor(boss.bounty).frame;
+    this.load.image("panorama", "./game/serial/panorama-" + world + ".webp");
+    this.load.spritesheet("ferries", "./game/serial/ferries.webp", { frameWidth: 360, frameHeight: 120 });
     for (const [name, frameWidth] of [["pivot",256], ["hazards",144], ["rush", 256], ["cavalcade", 192], ["tumble", 256], ["guard", 256], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96]] as const) {
       // New URLs keep old full-body sheets out of the jointed rig.
       const sheet = name === "tumble" ? "acrobat" : name === "guard" ? "gloves" : name;
@@ -115,23 +115,25 @@ export class FightScene extends Phaser.Scene {
     this.load.spritesheet("rival", API_BASE + "/api/art/boss/" + boss.bounty + "/duel.webp", { frameWidth: 288, frameHeight: 288 });
   }
 
-  // Put the set one focal plane behind the actors. Sample once at roughly
-  // half the actor resolution so fine scenery hatching can't hide a shot.
+  // Two streets and a finale share one painted sheet per case. Trim the
+  // gutters before scaling so the next scene never bleeds through.
   private backdrop(i: number) {
-    const key = "set" + i;
-    const art = this.textures.get(key).getSourceImage();
-    if (!(art instanceof HTMLImageElement || art instanceof HTMLCanvasElement)) return key;
-    const width = Math.min(art.width, i === 2 ? 825 : 1072);
+    const sheet = this.textures.get("panorama");
+    const art = sheet.getSourceImage();
+    const strip = Math.floor(art.height / 3);
+    const top = strip*i + 6;
+    const height = strip - 12;
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = Math.round(width * art.height / art.width);
+    const width = canvas.width = art.width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return key;
-    ctx.imageSmoothingQuality = "high";
-    // Ink in the distance takes on the colour of the atmosphere.
-    // Keep the street lighter than the outlines at the hunter's feet.
-    ctx.filter = "saturate(.82) contrast(.78) brightness(1.20) blur(1.35px)";
-    ctx.drawImage(art, 0, 0, width, canvas.height);
+    const original = () => {
+      sheet.add(i, 0, 0, top, width, height);
+      return this.add.image(0, 27, "panorama", i);
+    };
+    if (!ctx || !(art instanceof HTMLImageElement || art instanceof HTMLCanvasElement)) return original();
+    ctx.filter = "saturate(.9) contrast(.9) brightness(1.06) blur(.85px)";
+    ctx.drawImage(art, 0, top, width, height, 0, 0, width, height);
     ctx.filter = "none";
     const [sky,horizon,ground] = [
       ["#43609a","#fff3cd","#afbac7"],
@@ -141,14 +143,15 @@ export class FightScene extends Phaser.Scene {
       ["#184565","#c4ffea","#59aeb4"],
     ][routeFor(this.opts.boss.bounty).frame];
     const mist = ctx.createLinearGradient(0,0,0,canvas.height);
-    mist.addColorStop(0,sky+"4a");
+    mist.addColorStop(0,sky+"1a");
     mist.addColorStop(.25,sky+"13");
     mist.addColorStop(.54,horizon+(i===2 ? "53" : "64"));
     mist.addColorStop(.84,ground+"54");
     mist.addColorStop(1,sky+"64");
     ctx.fillStyle = mist;
     ctx.fillRect(0,0,width,canvas.height);
-    return this.textures.addCanvas("scenery" + i, canvas)?.key ?? key;
+    const texture = this.textures.addCanvas("scenery" + i, canvas);
+    return texture ? this.add.image(0,27,texture.key) : original();
   }
 
   create() {
@@ -180,10 +183,9 @@ export class FightScene extends Phaser.Scene {
       pen.stroke();
       wheel.refresh();
     }
-    this.scenery = [0,1,2].map(i => this.backdrop(i));
     this.backgrounds = [0,1,2].map(i => {
-      const bg = this.add.image(0, a.ground/2, "set" + i).setOrigin(0, .5);
-      return bg.setScale(1);
+      const bg = this.backdrop(i).setOrigin(0);
+      return bg.setScale(Math.max(a.width / bg.width, (a.ground - 26) / bg.height));
     });
     const shade = this.add.graphics();
     shade.fillStyle(0x301b12).fillRect(0, a.ground, a.width, a.height - a.ground);
@@ -381,11 +383,6 @@ export class FightScene extends Phaser.Scene {
     this.backgrounds.forEach((bg, i) => {
       bg.setVisible(i === sim.act);
       if (i !== sim.act) return;
-      const key = this.scenery[i];
-      if (key !== bg.texture.key || bg.scaleX === 1) {
-        bg.setTexture(key);
-        bg.setScale(Math.max(a.width * (i === 2 ? 1.09 : 1.48) / bg.width, a.ground * 1.08 / bg.height));
-      }
       bg.x = -(bg.displayWidth - a.width) * (duel ? .5 : progress);
     });
     // Lights in the distance and faster passing platform joints give each
@@ -408,9 +405,9 @@ export class FightScene extends Phaser.Scene {
     if (!duel) {
       // scenery, props and the street move at three distinct speeds.
       const frame = route.frame;
-      const size = [98, 153, 174, 155, 182][frame];
+      const size = [78, 116, 130, 117, 133][frame];
       const propHeight = [.943, .508, .493, .5, .492][frame] * size;
-      const spacing = a.width * .83 + 167;
+      const spacing = a.width * 1.2 + 201;
       const left = (a.width * (.86 - .37 * sim.act) + spacing - (distance * .68 % spacing)) % spacing;
       for (let x = left - spacing; x < a.width; x += spacing) {
         if (x < -size) continue;
@@ -418,8 +415,9 @@ export class FightScene extends Phaser.Scene {
           Math.min(distance, Math.abs(x+size/2-h.x)), Infinity);
         // A dark silhouette recedes when a warning passes in front of it.
         const separation = Math.max(0, Math.min(1, (overlap-size/2)/90));
-        this.cel("promenade",10+frame,x,a.ground-propHeight,size)
-          .setOrigin(0).setTint(0xb0aba1).setAlpha(.24+.53*separation);
+        g.fillStyle(INK, .09*separation).fillEllipse(x+size/2,a.ground-11,size*.94,6);
+        this.cel("promenade",10+frame,x,a.ground-propHeight-11,size)
+          .setOrigin(0).setAlpha(.12+.36*separation);
       }
     }
     for (let x = -scroll-239; x < a.width+7; x += 239) {
@@ -442,7 +440,22 @@ export class FightScene extends Phaser.Scene {
     }
     for (const l of sim.ledges) {
       const lx = lerp(l.px ?? l.x, l.x), ly = lerp(l.py ?? l.y, l.y);
-      this.cel("promenade",5+route.frame,lx,ly-1,l.w).setOrigin(0);
+      if (l.ferry) {
+        const power = l.ferry.power;
+        const jet = ly + 13;
+        const burn = (7 + power * 39) * (1 + .11 * Math.sin(sim.t / 25));
+        g.fillStyle(INK,.15).fillEllipse(lx+l.w/2,a.ground-5,l.w*.85,7);
+        g.fillStyle(0xe44818,.9).fillTriangle(lx+9,jet-5,lx-burn,jet,lx+9,jet+6);
+        g.fillStyle(0xffec83).fillTriangle(lx+9,jet-3,lx-burn*.77,jet,lx+9,jet+4);
+        for (let n=0;n<4;n++) {
+          const r = (sim.t/315+n*.25)%1;
+          g.fillStyle(0xfff8da,power*(1-r)).fillCircle(lx-10-70*r,jet+6*Math.sin(11*r),2+6*r);
+        }
+        this.cel("ferries", route.frame*2+sim.act, lx-1, ly-1, l.w)
+          .setOrigin(0).setDisplaySize(l.w+2, (l.w+2)/3);
+      } else {
+        this.cel("promenade",5+route.frame,lx,ly-1,l.w).setOrigin(0);
+      }
     }
     if (duel) {
       if (!sim.over) this.drawWarning(g);

@@ -356,7 +356,7 @@ function Intro({
           <dt>Move</dt>
           <dd>{touch ? "Slide to run. Slide down to duck or drop." : "Arrows or WASD to run. Down to duck or drop."}</dd>
           <dt>{touch ? "Jump" : "Z"}</dt>
-          <dd>Hold to reach a lift. Tap again near a pink star to parry.</dd>
+          <dd>Hold to reach a lift. Jump off a speeding car for extra distance. Tap again near a pink star to parry.</dd>
           <dt>{touch ? "Dash" : "X"}</dt>
           <dd>Dash through danger, even in midair.</dd>
           <dt>{touch ? "Card" : "V"}</dt>

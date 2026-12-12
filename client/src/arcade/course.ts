@@ -2,6 +2,9 @@ import { ARCADE_HERO as H, routeFor } from "@shared/arcade";
 import type { Lift } from "./movement";
 import type { Sim } from "./sim";
 
+// The airborne forward boot extends past the narrower damage box.
+export const above = (x: number, l: Lift) => x + H.width + 7 > l.x && x - 4 < l.x + l.w;
+
 // Each pair of stops is laid out in distance along the scrolling street.
 // A station is the percentage at which its centre reaches the left quarter.
 // Each striped obstacle has an approach lift. Jump early to run along it,
@@ -28,25 +31,46 @@ export function layStreet(sim: Sim) {
   const row = route.frame;
   const ledges: Lift[] = [];
   const hurdles: Hurdle[] = [];
-  for (const [station, rise, upper] of streets[row][sim.act]) {
+  const stops = streets[row][sim.act];
+  const express = stops.findIndex(([,,upper]) => !upper);
+  for (let index = 0; index < stops.length; index++) {
+    const [station, rise, upper] = stops[index];
     const x = width * .24 + (route.ms * station / 100 - sim.travelMs) * speed / 1000;
     const w = [54, 72, 57, 80, 68][row];
     const h = [45, 38, 38, 27, 39][row];
-    if (x < -185 || x > width + 200) continue;
-    hurdles.push({ x, w, h });
+    // Stop short of the next boarding edge even on a narrow screen.
+    const gap = ((stops[index+1]?.[0] ?? 100) - station) * route.ms * speed / 100000;
+    const run = index === express ? Math.max(0, Math.min(1.42 * speed, gap - 150)) : 0;
+    if (x < -185 - run || x > width + 200) continue;
+    if (x >= -185) hurdles.push({ x, w, h });
     // Keep the same platform object from tick to tick so the contact
     // calculation can carry a planted boot through the full displacement.
     const platform = (key: number, left: number, top: number, span: number) => {
-      const lift = sim.ledges.find(l => l.station === key) ?? { station: key, x: left, y: top, w: span };
+      const lift: Lift = sim.ledges.find(l => l.station === key) ?? { station: key, x: left, y: top, w: span };
       lift.x = left;
       lift.y = top;
       ledges.push(lift);
+      return lift;
     };
     const wave = Math.sin(sim.travelMs/480 + station);
     // Allow for the thrusters extending below the platform. Flames
     // and the tops of the other obstacles must remain visible at the dip.
     const clearance = Math.max(rise, h + 51);
-    platform(station, x - 79, ground - clearance + 5*wave, 121);
+    const lower = platform(station, x - 79, ground - clearance + 5*wave, 121);
+    if (index === express) {
+      const car: NonNullable<Lift["ferry"]> = lower.ferry ??= { impact: 0, power: 0 };
+      if (car.started !== undefined) {
+        // A damped spring takes the landing. Ease into a bank over the
+        // hazard, then coast to a halt with the street moving underneath.
+        const age = sim.travelMs - car.started;
+        const t = Math.min(1, Math.max(0, (age - 65) / 1160));
+        car.power = 4*t*(1-t);
+        car.lean = Math.sin(2*Math.PI*t);
+        lower.x += run * t*t*(3 - 2*t);
+        lower.y += 11 * car.impact * Math.exp(-age / 124) * Math.sin(age / 42)
+          - 36 * Math.sin(Math.PI * t) ** 2;
+      }
+    }
     if (upper) platform(-station, x + 8, ground - upper - 5*wave, 115);
   }
   sim.ledges = ledges;

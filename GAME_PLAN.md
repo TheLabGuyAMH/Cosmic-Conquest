@@ -281,6 +281,15 @@ A jump pressed just before landing or just after stepping off an edge still work
 A dash tap in the last four ticks of recovery keeps its direction. Taking a hit,
 dropping through a lift or parrying cancels the pending dash.
 
+Each case loads one wide painted sheet with three backgrounds, one per stop and
+one for the duel. Keep the detailed clue images in the investigation. Leave a
+clear band across the lower part of the Arcade paintings for the playing field.
+The first crossing with no upper lift has a car with a gold roof. Land on it
+to ring the bell and ride over the hazard. The roof dips with landing speed.
+The hunter bends at the knees and shifts weight as the car starts and brakes.
+Jump at speed to carry momentum, or press down to drop through. Each car
+runs once and leaves room to board the next lift on either screen shape.
+
 The hunter’s boots follow the distance covered relative to the street or lift.
 The knees bend as the hips move. The planted boot stays put through the first 38
 pixels of each 56-pixel step on a wide screen. The other boot swings through.
@@ -368,7 +377,7 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 65 effects. Each rival has a distinct step on
+That script also makes 66 effects, including the car bell and rush of air. Each rival has a distinct step on
 landing after a stride of more than 19 full-size drawing units. A short heel scuff marks the weight shift
 before a pitch or a floor sweep. The five low obstacles sound like a flare, rattling
 parcels, a bell, a ratchet and breaking surf. Other sounds include a scarf rush on a full turn,

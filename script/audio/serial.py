@@ -229,6 +229,11 @@ def foley():
                   +.38*bell(971,.039,.027)+.29*bell(1280,.036,.08)),
         "step4": (strike(102,.055,.004,78)+.76*brush(175,1250,.085,.002,.009)
                   +.42*brush(970,4260,.056,.018,.013)+.5*strike(462,.034,.064,-234)),
+        # Double trolley bell, ratchet engaging, then air under the runners.
+        "ferry": (wood(138) + .71*wood(206,.067) + .66*bell(880,.11,.079)
+                  + .56*bell(1320,.16,.176) + 1.45*brush(75,520,.35,.082,.081)
+                  + .62*brush(530,2230,.22,.192,.09)
+                  + .42*np.sin(TAU*(68*t+150*t*t)) * np.sin(np.pi*t)**2),
     }
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
