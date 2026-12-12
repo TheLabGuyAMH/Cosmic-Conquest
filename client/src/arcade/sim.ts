@@ -1,3 +1,5 @@
+import { onStripe, type Hurdle } from "./course";
+import { moveRival } from "./rivals";
 import { hunterFrame } from "./hunter";
 import { releaseMachine, advanceMachine } from "./machinery";
 import { beforeMove, launchVelocity, moveHunter, type Lift } from "./movement";
@@ -25,14 +27,15 @@ export interface Arena {
   height: number;
   ground: number;
   // The boss stands in this box, at the right
-  boss: { x: number; y: number; w: number; h: number };
+  boss: { x: number; y: number; px: number; py: number; vx: number; w: number; h: number };
 }
 
 export function arenaFor(wide: boolean): Arena {
   const width = wide ? 640 : 360;
   const height = wide ? 360 : 420;
   const ground = height - (wide ? 55 : 76);
-  return { width, height, ground, boss: { x: width - (wide ? 158 : 125), y: ground - 94, w: 82, h: 94 } };
+  const x = width - (wide ? 158 : 125), y = ground - 94;
+  return { width, height, ground, boss: { x, y, px: x, py: y, vx: 0, w: 82, h: 94 } };
 }
 
 export type Projectile = {
@@ -59,9 +62,12 @@ export interface Sim {
   reel: number;
   runners: Runner[];
   ledges: Lift[];
+  hurdles: Hurdle[];
   bursts: { x: number; y: number; ms: number }[];
   footwork: number;
   walking: boolean;
+  boardingMs: number;
+  impact: { x: number; y: number };
   throwMs: number;
   staggerMs: number;
   arena: Arena;
@@ -72,6 +78,7 @@ export interface Sim {
     x: number; y: number; px: number; py: number;
     vx: number; vy: number;
     coyoteMs: number; jumpBufferMs: number; landMs: number; airMs: number;
+    duckMs: number; guardMs: number; parryMs: number;
     recoilMs: number; variableJump: boolean; stride: number;
     grounded: boolean;
     facing: 1 | -1;
@@ -99,7 +106,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -120,12 +127,12 @@ export function newSim(boss: ArcadeBoss, mode: ArcadeMode, seed: number, wide: b
   const x = 40;
   const y = arena.ground - ARCADE_HERO.height;
   return {
-    t: 0, act: 0, travelMs: 0, beat: 0, reel: REEL_MS[0], runners: [], ledges: [], bursts: [], footwork: 0, walking: false, throwMs: 0, staggerMs: 0,
+    t: 0, act: 0, travelMs: 0, beat: 0, reel: REEL_MS[0], runners: [], ledges: [], hurdles: [], bursts: [], footwork: 0, walking: false, boardingMs: 0, impact: { x: 0, y: 0 }, throwMs: 0, staggerMs: 0,
     arena,
     mode,
     boss,
     rng: seeded(seed),
-    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, recoilMs: 0, variableJump: false, stride: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
+    hero: { x, y, px: x, py: y, vx: 0, vy: 0, coyoteMs: 0, jumpBufferMs: 0, landMs: 0, airMs: 0, duckMs: 0, guardMs: 0, parryMs: 0, recoilMs: 0, variableJump: false, stride: 0, grounded: true, facing: 1, dashMs: 0, dashCooldown: 0, dashDir: 1, hurtMs: 0, fireCooldown: 0, hp: ARCADE_HERO.hp },
     bossHp: hp,
     bossMaxHp: hp,
     bossFlashMs: 0,
@@ -161,9 +168,10 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   const pink = attack.pink ? (n + 1) % attack.pink === 0 : false;
   const from = muzzle(a);
   const machine = releaseMachine(sim, attack, n, speed);
+  const accent = n === 0 && ["skip", "stamp", "gust", "orbit", "tide"].includes(attack.kind);
   if (!machine || (sim.mode === "normal" && n === 0)) {
     sim.throwMs = 380;
-    if (!machine) sim.events.push("throw");
+    if (!machine) sim.events.push(accent ? "accent" : "throw");
   }
   const to = heroCentre(sim);
   const toward = Math.atan2(to.y - from.y, to.x - from.x);
@@ -188,8 +196,7 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   // The signature throw carries a slow fan. Its upper lane is aimed just
   // above the hunter, leaving a path low while the faster throw crosses.
   // A card interrupt during the wind-up stops both parts. Easy keeps them separate.
-  if (n === 0 && sim.mode === "normal" &&
-      ["skip", "stamp", "gust", "orbit", "tide"].includes(attack.kind)) {
+  if (accent && sim.mode === "normal") {
     const distance = from.x - to.x;
     const count = sim.phase + 2;
     const v = a.width > 400 ? 132 : 106;
@@ -230,7 +237,8 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
 function overlapsHero(sim: Sim, p: Projectile, reach = 0): boolean {
   const h = sim.hero;
   // The hero's box is a little smaller than drawn, so a near miss looks like a miss
-  const hx = h.x + 3, hy = h.y + 3, hw = ARCADE_HERO.width - 6, hh = ARCADE_HERO.height - 4;
+  const duck = Math.min(20, h.duckMs / 5);
+  const hx = h.x + 3, hy = h.y + 3 + duck, hw = ARCADE_HERO.width - 6, hh = ARCADE_HERO.height - 4 - duck;
   if (p.w !== undefined && p.h !== undefined) {
     return p.x - reach < hx + hw && p.x + p.w + reach > hx && p.y - reach < hy + hh && p.y + p.h + reach > hy;
   }
@@ -277,24 +285,8 @@ export function step(sim: Sim, input: ArcadeInput): void {
     advanceRoute(sim, dt);
     if (sim.reel) return;
   } else {
-    // Close the distance as the bout heats up. Telegraphs plant the opponent's feet.
-    const b = a.boss;
-    const stride = (1 + Math.sin(sim.t / 550)) / 2;
-    if (sim.attack.state === "rest" && !sim.staggerMs && !sim.throwMs) {
-      const wide = a.width > 400;
-      const target = a.width - (wide ? 158 : 125) - (wide ? 78 : 32) * stride;
-      const delta = Math.max(-2.1, Math.min(2.1, target - b.x));
-      b.x += delta;
-      sim.footwork += Math.abs(delta);
-      sim.walking = Math.abs(delta) > .22;
-    } else {
-      sim.walking = false;
-    }
-    // On the second bell, board the machine. On the third it surges between
-    // high and low lines, with the same physical hand and aim point as before.
-    const lift = sim.phase === 1 ? 0 : sim.phase === 2 ? 106 : 99 + 14 * (1 + Math.sin(sim.t / 440));
-    const targetY = a.ground - b.h - lift;
-    b.y += Math.max(-4, Math.min(4, targetY - b.y));
+    sim.boardingMs = Math.max(0, sim.boardingMs - dt);
+    moveRival(sim);
     if (sim.phase > 1) {
       const span = a.width - 216;
       const low = sim.ledges[0] ??= { x: 0, y: 0, w: 83 };
@@ -309,13 +301,19 @@ export function step(sim: Sim, input: ArcadeInput): void {
   }
   // A jump in the air near a pink shot is a parry: the shot is gone, the hero bounces.
   let parried = false;
-  if (input.jump && !h.grounded) {
+  // Only a second press in the air opens the palm. Keep it open long
+  // enough for a pink star approaching between input and contact.
+  h.guardMs = h.grounded ? 0 : input.jump ? 100 : Math.max(0, h.guardMs - dt);
+  h.parryMs = Math.max(0, h.parryMs - dt);
+  if (h.guardMs) {
     const pink = sim.projectiles.find((p) => p.pink && (p.age ?? 0) >= 0 && overlapsHero(sim, p, ARCADE_HERO.parryReach));
     if (pink) {
       sim.projectiles.splice(sim.projectiles.indexOf(pink), 1);
       sim.stats.parries++;
       addCard(sim);
       sim.events.push("parry");
+      h.guardMs = 0;
+      h.parryMs = 305;
       parried = true;
     }
   }
@@ -337,7 +335,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
     sim.shots.push({ x: origin, px: origin, y: muzzleY, py: muzzleY, vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed, damage: big ? ARCADE_HERO.specialDamage : ARCADE_HERO.shotDamage, big });
   }
-  if (input.fire && !h.fireCooldown) {
+  if (input.fire && !h.fireCooldown && !h.guardMs && h.parryMs <= 90) {
     fire(false);
     h.fireCooldown = 1000 / ARCADE_HERO.fireRate;
     sim.events.push("shot");
@@ -370,6 +368,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       sim.events.push("parry");
     }
     sim.bossHp = Math.max(0, sim.bossHp - shot.damage);
+    sim.impact = { x: shot.x, y: shot.y };
     sim.bossFlashMs = 60;
     sim.events.push("hit");
     if (!shot.big) {
@@ -421,9 +420,10 @@ export function step(sim: Sim, input: ArcadeInput): void {
   if (!untouchable) {
     const hit = sim.projectiles.find(p => (p.age ?? 0) >= 0 && overlapsHero(sim, p));
     const contact = sim.runners.find(r => Math.abs(h.x + 11 - r.x) < 21 && Math.abs(h.y + ARCADE_HERO.height/2 - r.y) < 37);
-    if (contact || hit) {
+    if (contact || hit || (chase && onStripe(sim))) {
       if (contact) sim.runners.splice(sim.runners.indexOf(contact), 1);
       if (hit && hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
+      h.guardMs = h.parryMs = h.duckMs = 0;
       h.recoilMs = 84;
       h.vx = (hit?.vx ?? -1) > 0 ? 100 : -100;
       h.vy = launchVelocity(h.y, 168);
@@ -447,6 +447,7 @@ function duel(sim: Sim, dt: number) {
   const fraction = sim.bossHp / sim.bossMaxHp;
   const reached = sim.boss.phases.filter((p) => fraction <= p.at).length;
   if (reached > sim.phase) {
+    if (sim.phase === 1) sim.boardingMs = 410;
     sim.phase = reached;
     sim.projectiles = [];
     sim.throwMs = 0;

@@ -4,3 +4,5 @@
 - 2026-12-12 · Transfer lift movement to planted feet before applying player input. This keeps jumping and dropping consistent on moving surfaces while ordinary shots retain their launch velocity.
 - 2026-12-12 · Cut Arcade arrangements from the original in-game Suno masters to preserve the established band sound. Render effects to one indexed bank so busy volleys do not require real-time synthesis or a separate download per sound.
 - 2026-12-12 · Limit launch speed by the room above the hunter so jumps, parries and recoil ease to a stop below the score strip. The Neptune recording revealed a clipped jump from the upper lift.
+- 2026-12-12 · Place Arcade hazards by distance travelled and give each lift a stable identity so the same crossings work on both screen shapes and a planted foot stays with its platform.
+- 2026-12-12 · Time the rival’s wind-up, travel, impact drawing and sound from the same attack clock so interrupting a throw cancels its release. Decode the chase theme on the face-off card because streaming across the scene change left a gap in the captured music.

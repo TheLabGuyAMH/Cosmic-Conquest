@@ -1,3 +1,4 @@
+import { layStreet } from "./course";
 import { REEL_MS, ARCADE_HERO, routeFor } from "@shared/arcade";
 import type { Sim } from "./sim";
 
@@ -24,6 +25,7 @@ export function advanceRoute(sim: Sim, dt: number) {
     sim.travelMs = sim.beat = 0;
     sim.runners = [];
     sim.ledges = [];
+    sim.hurdles = [];
     sim.shots = [];
     sim.projectiles = [];
     sim.bursts = [];
@@ -32,6 +34,7 @@ export function advanceRoute(sim: Sim, dt: number) {
     h.x = h.px = 40;
     h.y = h.py = ground - ARCADE_HERO.height;
     h.vy = h.dashMs = h.hurtMs = h.dashCooldown = 0;
+    h.guardMs = h.parryMs = h.duckMs = 0;
     h.vx = h.coyoteMs = h.jumpBufferMs = h.landMs = h.airMs = h.recoilMs = 0;
     h.grounded = true;
     h.facing = 1;
@@ -48,14 +51,9 @@ export function advanceRoute(sim: Sim, dt: number) {
       sim.runners.push({ x: width + 20, y: ground, px: width + 20, py: ground, age: 0, high,
         hp: (heavy ? 4 : 2) - Number(sim.mode === "easy"), fired: !heavy, castMs: 0, flash: 0 });
     }
-    // One-way moving baggage lifts line up with the elevated enemies.
-    if (n % 4 === sim.act || (wave[n + 1]?.toLowerCase() === "h" && n % 3 === 2)) {
-      sim.ledges.push({ x: width, y: ground - 46 - (route.frame * 9 + n * 3) % 24, w: 75 + route.frame * 6 });
-    }
   }
+  layStreet(sim);
   const pace = (width + 52) / (sim.mode === "easy" ? 3550 : 2900);
-  for (const ledge of sim.ledges) ledge.x -= pace * dt * 0.78;
-  sim.ledges = sim.ledges.filter(l => l.x > -l.w);
   for (const r of sim.runners) {
     r.px = r.x;
     r.py = r.y;

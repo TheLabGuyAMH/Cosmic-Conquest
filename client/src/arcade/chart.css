@@ -27,7 +27,7 @@
 .bill-crew,.bill-duelist,.bill-hunter { position:absolute; inset:5% auto auto 50%; transform:translateX(-50%); height:90%; aspect-ratio:1; filter:drop-shadow(4px 5px 0 #200f09a6); }
 .serial-duo .bill-crew,.bill-hunter { left:27%; }
 .bill-hunter { background:url(/game/serial/hunter.webp) no-repeat 0 center/600% 100%; }
-.bill-duelist { left:73%; background-size:1000% 100%; }
+.bill-duelist { left:73%; background-size:600% 300%; background-position-y:0; background-repeat:no-repeat; }
 .route-bill .marker-text { color:#286068; font-size:1.04rem; }
 .route-bill h2 { font-size:clamp(2.2rem,4vw,3.25rem); line-height:1.06; color:#b32d1b; transform:rotate(-2deg); margin:.15em 0; }
 .route-bill p { line-height:1.35; }

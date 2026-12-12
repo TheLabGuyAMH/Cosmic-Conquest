@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Arcade streets, physical contact and the band mix
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s feedback quoted under “Movement, timing and the original sound”.
+
+- Proposal, unreviewed by Anthony. Give each of the ten streets its own crossings and upper routes. A grounded hunter can duck a high shot. A second jump press opens a short chance to parry. The rival accelerates into a specific move on each world. Each now has 18 drawings. This adds 20 rival poses, eight hunter poses, five lift designs, five hazards and five foreground pieces. Card portraits show just the correct pose.
+- Proposal, unreviewed by Anthony. Use the original eight arrangements, keep the cast, preload the chase recording, let repeated shots sit behind the music and give the five signature attacks distinct sounds. Reduced the ten Arcade voice lines by 3.8 dB after the Neptune call peaked above full scale with the bell. Soften the location detail during play and keep the sharp original on the reading cards.
+- Local Chrome with keyboard controls and pauses. I parried on Luna and lost at 1,225. On Venus I reached the upper lift, fell into a bell and lost in the conservatory at 1,050. On the revised Mars build I parried, dashed and interrupted Paperwork before losing to Rigby in phase one at 2,682. I cleared 17 runners and threw three cards. A simulated phone on Saturn exercised the pad, jump heights, dash, crouch, pause, return and exit. No live scores, physical device or controller tests.
+- Type check, production build and 102 tests passed locally. Tests cover each street and five different opening paths on both screen shapes, timing a parry, crouching, and completing all 20 combinations of episode, difficulty and screen shape. Scripted recordings use a controller that looks ahead in copies of the simulation and sends keyboard events to the running game. They are separate from the keyboard play above.
+- The comparison remains open. The studio footage has stronger separation between the cast and the set and more drawings through a change of pose. The recording cannot establish the feel of a physical controller.
+
 ## 2026-12-12 · Movement, timing and the original sound
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues the Arcade objective quoted below.

@@ -11,6 +11,14 @@ export function hunterFrame(sim: Sim, firing: boolean) {
   if (sim.over === "won") return pose("flight",7,73,35,28,49);
   if (sim.over === "lost" || h.hurtMs > 820) return pose("hunter",5,68,33,27,46);
   if (h.dashMs) return pose("flight",5,86,21,40,27);
+  if (h.duckMs) {
+    const i = h.duckMs < 50 ? 0 : h.duckMs < 100 ? 1 : h.fireCooldown > 100 ? 3 : 2;
+    return pose("guard",i,[70,64,57,55][i],[34,31,28,27][i],[33,30,27,26][i],[46,38,28,30][i]);
+  }
+  if (h.guardMs || h.parryMs) {
+    const i = h.guardMs ? (h.guardMs > 55 ? 4 : 5) : h.parryMs > 227 ? 5 : h.parryMs > 115 ? 6 : 7;
+    return pose("guard",i,i === 6 ? 78 : 67,32,28,i === 6 ? 20 : 39);
+  }
   if (!h.grounded) {
     const frame = h.vy < -355 ? 0 : h.vy < -140 ? 1 : h.vy < 115 ? 2 : h.vy < 345 ? 6 : 3;
     return pose("flight",frame,[70,69,64,71,0,0,75][frame],[33,32,30,34,0,0,29][frame],

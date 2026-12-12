@@ -26,8 +26,10 @@ def voices():
             ("taunt", "call", "aecho=0.86:0.84:74|127:0.22|0.09"),
             ("outro", "wrap", "equalizer=f=1650:t=q:w=1.3:g=2"),
         ]:
+            # Leave room for the bell and music when a mono voice is mixed
+            # onto both channels. The Neptune call previously peaked over 0 dB.
             chain = ("highpass=f=220,lowpass=f=5600,acompressor=threshold=-19dB:ratio=3:attack=6:release=120,"
-                     + effect + ",loudnorm=I=-18:TP=-2")
+                     + effect + ",loudnorm=I=-18:TP=-2,volume=-3.8dB")
             ffmpeg("-i", AUDIO / "voice-raw" / source / case / "line.mp3",
                    "-af", chain, "-ar", "24000", "-ac", "1", "-b:a", "56k", folder / (name + ".mp3"))
 
@@ -96,7 +98,8 @@ def foley():
         return sum(bell(hz,.22,i*.106) for i,hz in enumerate(notes))
 
     bank = {
-        "shot": wood(620)+.7*strike(360,.028,0,1080)+.55*brush(1800,7500,.026),
+        # A short cork and air release leaves space for the band between shots.
+        "shot": .42*wood(360)+strike(186,.021,0,870)+brush(1140,6300,.019),
         "hit": wood(290)+.4*bell(1105,.048)+.7*brush(780,7800,.034),
         "jump": wood(185)+brush(450,5200,.09,.016,.031)+.48*strike(840,.087,.009,-665),
         "land": wood(149)+.66*wood(243,.038)+brush(170,1900,.056),
@@ -120,6 +123,19 @@ def foley():
         "machine2": brush(250,2650,.23,.02,.07)+chime([1175,880,1175]),
         "machine3": sum(wood(290+(i%2)*130,i*.103) for i in range(6))+.5*bell(587,.32),
         "machine4": fizz()+brush(180,3500,.24,.076,.046),
+        # One accent per signature, only on the first release in a volley.
+        "accent0": (sum(strike(hz, life, .008, bend) * gain for hz,life,bend,gain in
+                        [(472,.21,8,1), (774,.24,-4,.52), (1289,.15,12,.35), (1966,.19,5,.26)])
+                    + brush(600,7000,.04) + .32*brush(3700,9800,.14,.06,.025)),
+        "accent1": (strike(68,.115,0,159) + brush(90,540,.052) + wood(154,.014)
+                    + .7*brush(970,6900,.046,.024) + .53*wood(236,.118)),
+        "accent2": (brush(100,860,.15,0,.032) + brush(1310,5800,.135,.073,.055)
+                    + .5*brush(380,2900,.085,.235,.027)),
+        "accent3": (sum(wood(hz,at)*v for hz,at,v in
+                        [(1034,0,.67), (763,.11,.59), (1034,.216,.44), (763,.318,.38)])
+                    + .53*bell(886,.18,.372)),
+        "accent4": (brush(85,1400,.125) + .55*brush(2200,8100,.18,.054,.033)
+                    + .44*fizz() + .55*strike(145,.095,.022,170)),
     }
     room = rng.normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0

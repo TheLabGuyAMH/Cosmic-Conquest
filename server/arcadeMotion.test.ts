@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ARCADE_HERO as H } from "../shared/arcade.js";
+import { ARCADE_HERO as H, routeFor } from "../shared/arcade.js";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
+import { layStreet, onStripe } from "../client/src/arcade/course.js";
+import { signature } from "../client/src/arcade/rivals.js";
 import { beforeMove, moveHunter } from "../client/src/arcade/movement.js";
 import { newSim, step } from "../client/src/arcade/sim.js";
 import { hunterFrame } from "../client/src/arcade/hunter.js";
@@ -145,5 +147,108 @@ test("a high lift launch and a midair parry keep the entire hunter under the sco
     assert.equal(sim.stats.parries, 1);
     assert.ok(height > 24);
     assert.ok(h.vy >= 0);
+  }
+});
+
+test("a crouch slips below a high shot but still takes a low one", () => {
+  for (const drop of [false,true]) {
+    for (const height of [12,37]) {
+      const sim = arena();
+      for (let i=0; i<8; i++) step(sim,{...idle,drop});
+      const x = sim.hero.x + H.width/2, y = sim.arena.ground - height;
+      sim.projectiles.push({ x, y, px:x, py:y, vx:0, vy:0, r:6, pink:false });
+      step(sim,{...idle,drop});
+      assert.equal(sim.stats.hitsTaken, drop && height === 37 ? 0 : 1);
+    }
+  }
+});
+
+test("a second press can meet an arriving star only during the airborne guard", () => {
+  for (const wait of [2,9]) {
+    const sim = arena();
+    step(sim,{...idle,jump:true});
+    step(sim,idle);
+    step(sim,{...idle,jump:true});
+    for (let i=0; i<wait; i++) step(sim,idle);
+    const h = sim.hero;
+    const x = h.x + H.width/2, y = h.y + H.height/2;
+    sim.projectiles.push({ x,y,px:x,py:y,vx:0,vy:0,r:6,pink:true });
+    step(sim,idle);
+    const success = wait === 2;
+    assert.equal(sim.events.includes("parry"), success);
+    assert.equal(sim.meter, Number(success));
+    assert.equal(sim.stats.hitsTaken, Number(!success));
+    if (success) {
+      assert.equal(hunterFrame(sim, false).key, "guard");
+      assert.ok(h.vy < -420 && h.parryMs && !h.guardMs);
+    }
+  }
+});
+
+test("each street has its own crossings with room to ride above every stripe", () => {
+  for (const wide of [false,true]) {
+    const streets = new Set<string>();
+    for (const boss of Object.values(ARCADE_BOSSES)) {
+      let upper = false;
+      for (const act of [0,1]) {
+        const sim = newSim(boss, "normal", 12, wide);
+        sim.act = act;
+        const stations = new Set<number>();
+        const { width, ground } = sim.arena;
+        const h = sim.hero;
+        for (let t=0; t<routeFor(boss.bounty).ms; t+=50) {
+          sim.travelMs = t;
+          layStreet(sim);
+          if (sim.ledges.some(l => l.station! < 0)) upper = true;
+          for (const obstacle of sim.hurdles) {
+            if (Math.abs(obstacle.x - width*.24) > 5) continue;
+            const lift = sim.ledges.find(l => Math.abs(l.x + 79 - obstacle.x) < .01)!;
+            assert.ok(lift && lift.y <= ground - obstacle.h - 46);
+            assert.ok(ground - lift.y < 110);
+            stations.add(lift.station!);
+            h.x = obstacle.x - H.width/2;
+            h.y = ground - H.height;
+            assert.ok(onStripe(sim));
+            h.y = lift.y - H.height;
+            assert.ok(!onStripe(sim));
+          }
+        }
+        assert.ok(stations.size >= 2);
+        streets.add([...stations].join(","));
+      }
+      assert.ok(upper);
+    }
+    assert.equal(streets.size, 10);
+  }
+});
+
+test("five distinct opening moves accelerate into four poses and one accented release", () => {
+  for (const wide of [false,true]) {
+    const paths = new Set<string>();
+    for (const boss of Object.values(ARCADE_BOSSES)) {
+      const sim = newSim(boss, "normal", 14, wide);
+      sim.act = 2;
+      sim.reel = 0;
+      const path = [];
+      const poses = new Set<number>();
+      let accents = 0;
+      for (let i=0; i<164; i++) {
+        step(sim,idle);
+        const move = signature(sim);
+        if (move) poses.add(move.pose);
+        if (sim.events.includes("accent")) {
+          accents++;
+          assert.equal(move?.pose, 17);
+        }
+        const b = sim.arena.boss;
+        assert.ok(b.x >= sim.hero.x + H.width + 26);
+        assert.ok(Math.abs(b.y - b.py) <= 9.01);
+        if (i%8 === 0) path.push([Math.round(b.x), Math.round(b.y)]);
+      }
+      assert.equal(poses.size,4);
+      assert.equal(accents,1);
+      paths.add(JSON.stringify(path));
+    }
+    assert.equal(paths.size,5);
   }
 });

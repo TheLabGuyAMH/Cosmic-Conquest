@@ -22,5 +22,10 @@
   "machine1": 20,
   "machine2": 21,
   "machine3": 22,
-  "machine4": 23
+  "machine4": 23,
+  "accent0": 24,
+  "accent1": 25,
+  "accent2": 26,
+  "accent3": 27,
+  "accent4": 28
 }

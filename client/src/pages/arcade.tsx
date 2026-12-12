@@ -243,7 +243,7 @@ function FaceOff({ boss, result }: { boss: ArcadeBoss; result?: boolean }) {
     {result === undefined
       ? <span className="bill-crew" style={{backgroundPositionX: routeFor(boss.bounty).frame*2/9*100+"%"}} />
       : <span className="bill-hunter" style={{backgroundPositionX: result ? "0%" : "100%"}} />}
-    <span className="bill-duelist" style={{backgroundPositionX: result ? (200/9)+"%" : "0%", backgroundImage: "url("+API_BASE+"/api/art/boss/"+boss.bounty+"/duel.webp)"}} />
+    <span className="bill-duelist" style={{backgroundPositionX: result ? "40%" : "0%", backgroundImage: "url("+API_BASE+"/api/art/boss/"+boss.bounty+"/duel.webp)"}} />
   </div>;
 }
 
@@ -315,9 +315,9 @@ function Intro({
 function HowToFight({ touch }: { touch: boolean }) {
   return (
     <ul className="how-to-fight">
-      <li>{touch ? "Slide left or right to run. Slide down to drop through a lift." : "Arrows or A and D to run. Down or S drops through a lift."}</li>
+      <li>{touch ? "Slide left or right to run. Slide down to duck or drop through a lift." : "Arrows or A and D to run. Down or S to duck or drop through a lift."}</li>
       <li>{touch ? "Jump and Dash on the right. A dash passes through anything." : "Z or Space to jump, X or Shift to dash. A dash passes through anything."}</li>
-      <li>Hold Jump to go higher. Tap again near a pink star to parry. You fire automatically. Get level with the target for a clear shot.</li>
+      <li>Jump over stripes or land on a gold lift. Hold Jump for height. Tap Jump again near a pink star to parry. You fire automatically.</li>
       <li>{touch ? "Save cards for the duel. Tap Card during a warning to stop an attack." : "V throws a card. Hit during a warning to stop the attack. C switches firing off and on, P pauses."}</li>
     </ul>
   );
@@ -423,7 +423,7 @@ function Fight({
         <Pad controls={controls} cards={act === 2 ? cards : 0} autoFire={autoFire} onAutoFire={setAutoFire} />
       ) : (
         <p className="arcade-keys">
-          <kbd>←</kbd> <kbd>→</kbd> run, <kbd>↓</kbd> drop, <kbd>Z</kbd> jump, <kbd>X</kbd> dash, <kbd>V</kbd> card ({cards}), <kbd>C</kbd> fire{" "}
+          <kbd>←</kbd> <kbd>→</kbd> run, <kbd>↓</kbd> duck/drop, <kbd>Z</kbd> jump, <kbd>X</kbd> dash, <kbd>V</kbd> card ({cards}), <kbd>C</kbd> fire{" "}
           {autoFire ? "on" : "off"}, <kbd>P</kbd> pause
         </p>
       )}
@@ -507,7 +507,7 @@ function Pad({
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        aria-label="Slide sideways to run or down to drop"
+        aria-label="Slide sideways to run or down to duck or drop"
         data-testid="pad-stick"
       >
         {stick ? (
@@ -515,7 +515,7 @@ function Pad({
             <span className="pad-knob" style={{ transform: `translate(${stick.dx}px, ${stick.dy}px)` }} />
           </span>
         ) : (
-          <span className="pad-hint marker-text">Run ↔ · Drop ↓</span>
+          <span className="pad-hint marker-text">Run ↔ · Duck ↓</span>
         )}
       </div>
       <div className="pad-buttons">

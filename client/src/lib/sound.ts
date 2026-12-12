@@ -22,7 +22,9 @@ let enabled = readEnabled();
 let available: Set<string> | null = null; // music files that exist (audio.json): "hub", "hub-2"…
 let hasVoices = false;
 let wanted: Track | null = null;
-let current: { track: Track; el: HTMLAudioElement; gain: GainNode | null } | null = null;
+type Player = Pick<HTMLAudioElement, "pause" | "play">;
+type Music = { track: Track; el: Player; gain: GainNode } | { track: Track; el: HTMLAudioElement; gain: null };
+let current: Music | null = null;
 // Every line plays through one element: iPhones let an element play only after a tap,
 // and once allowed it stays allowed, so later lines can start on a timer.
 let voiceEl: HTMLAudioElement | null = null;
@@ -85,14 +87,57 @@ const musicUrl = (take: string) => `./audio/music/${take}.m4a`;
 // Ramp music to a level (falls back to the element's own volume without Web Audio).
 function level(to: number, m = current) {
   if (!m) return;
-  if (m.gain && ctx) {
+  if (m.gain) {
     const g = m.gain.gain;
-    g.cancelScheduledValues(ctx.currentTime);
-    g.setValueAtTime(g.value, ctx.currentTime);
-    g.linearRampToValueAtTime(to, ctx.currentTime + FADE_S);
+    const now = m.gain.context.currentTime;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(to, now + FADE_S);
   } else {
     m.el.volume = Math.max(0, Math.min(1, to));
   }
+}
+
+// Decode the short chase loop on the face-off card. The HTML media
+// element can run out of samples when the arena starts drawing. Keep only
+// the current episode in memory and preserve the beat across a phone lock.
+function chaseLoop(ac: AudioContext, gain: GainNode, url: string): Player {
+  let node: AudioBufferSourceNode | null = null;
+  let stream: HTMLAudioElement | null = null;
+  let offset = 0, started = 0, active = false;
+  const ready = fetch(url).then(r => r.arrayBuffer())
+    .then(bytes => ac.decodeAudioData(bytes)).catch(() => null);
+  return {
+    async play() {
+      active = true;
+      const buffer = await ready;
+      if (!active || node || document.hidden) return;
+      if (!buffer) {
+        if (!stream) {
+          stream = new Audio(url);
+          stream.loop = true;
+          ac.createMediaElementSource(stream).connect(gain);
+        }
+        return stream.play();
+      }
+      node = ac.createBufferSource();
+      node.buffer = buffer;
+      node.loop = true;
+      node.connect(gain);
+      started = ac.currentTime;
+      node.start(started, offset);
+    },
+    pause() {
+      active = false;
+      stream?.pause();
+      if (node) {
+        offset = (offset + ac.currentTime - started) % node.buffer!.duration;
+        node.stop();
+        node.disconnect();
+        node = null;
+      }
+    },
+  };
 }
 
 // Bring the playing music in line with what the current screen wants.
@@ -108,10 +153,22 @@ function sync() {
   if (!target) return;
 
   if (target.startsWith("encore-")) void loadFoley();
-  const el = new Audio(musicUrl(nextTake(target)));
+  const ac = audioContext();
+  const url = musicUrl(nextTake(target));
+  if (ac && SERIAL_THEMES.some(theme => target === theme)) {
+    const gain = ac.createGain();
+    gain.gain.value = 0;
+    gain.connect(ac.destination);
+    const m = { track: target, el: chaseLoop(ac, gain, url), gain };
+    current = m;
+    m.el.play().then(() => {
+      if (current === m) level(voice ? DUCKED_VOLUME : MUSIC_VOLUME, m);
+    }).catch(() => { if (current === m) current = null; });
+    return;
+  }
+  const el = new Audio(url);
   // A single take loops; with two or more, each plays through and hands over to the next
   el.loop = takesOf(target).length === 1;
-  const ac = audioContext();
   let gain: GainNode | null = null;
   if (ac) {
     gain = ac.createGain();
@@ -228,9 +285,9 @@ export function useMusic(track: Track | null) {
 // Compact, one-second slots share a single download. A late or failed
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
-  shot: .052, hit: .055, jump: .15, land: .11, dash: .16, pop: .17,
+  shot: .030, hit: .043, jump: .15, land: .11, dash: .16, pop: .17,
   hurt: .45, parry: .24, special: .23, phase: .30, scene: .15,
-  duel: .28, won: .32, lost: .32, throw: .13, machine: .33,
+  duel: .28, won: .32, lost: .32, throw: .13, machine: .29, accent: .235,
 };
 let bank: AudioBuffer | null = null;
 let loading: Promise<void> | null = null;
@@ -255,7 +312,8 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0) {
     void loadFoley();
     return;
   }
-  const name = kind === "throw" ? "toss"+world : kind === "machine" ? "machine"+world : kind;
+  const name = kind === "throw" ? "toss"+world
+    : kind === "machine" || kind === "accent" ? kind+world : kind;
   const start = slots[name as keyof typeof slots];
   if (start === undefined) return;
   const source = ac.createBufferSource();

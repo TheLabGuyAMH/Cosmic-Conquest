@@ -1,9 +1,10 @@
+import { streetSpeed } from "./course";
 import { ARCADE_HERO as H, ARCADE_STEP_MS as tick } from "@shared/arcade";
 import type { ArcadeInput, Sim } from "./sim";
 
 const seconds = tick / 1000;
 
-export type Lift = { x: number; y: number; w: number; px?: number; py?: number };
+export type Lift = { x: number; y: number; w: number; station?: number; px?: number; py?: number };
 
 // The airborne forward boot extends past the narrower damage box.
 const above = (x: number, l: Lift) => x + H.width + 7 > l.x && x - 4 < l.x + l.w;
@@ -80,7 +81,7 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     h.vy += H.gravity * .14 * seconds;
   } else {
     const wind = sim.projectiles.some(p => p.motion === "gust" && (p.age ?? 0) >= 0) ? 48 : 0;
-    const target = dir * H.speed - wind;
+    const target = dir * (input.drop && grounded ? H.speed * .38 : H.speed) - wind;
     const accel = (grounded ? 4500 : 3250) * seconds;
     if (h.recoilMs <= 0) h.vx += Math.max(-accel, Math.min(accel, target - h.vx));
     h.vy = Math.min(715, h.vy + H.gravity * seconds);
@@ -104,11 +105,17 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
       h.landMs = 95;
       sim.events.push("land");
     }
+    h.guardMs = h.parryMs = 0;
     h.y = floor - H.height;
     h.vy = h.airMs = 0;
     h.variableJump = false;
   } else h.airMs += tick;
+  const duck = input.drop && floor === a.ground && h.grounded && !h.dashMs && !h.recoilMs;
+  h.duckMs = duck ? h.duckMs + tick : 0;
   // One stride per distance, independent of the render rate or idle time.
-  const running = sim.act < 2 && floor === a.ground ? 150 : 0;
-  if (h.grounded && !h.dashMs) h.stride += Math.abs(running + h.vx) * seconds;
+  const running = sim.act < 2 && floor === a.ground ? streetSpeed(a.width) : 0;
+  if (h.grounded && !h.dashMs) {
+    // Backpedalling reverses the walk cycle while the hand stays on target.
+    h.stride = (h.stride + (running + h.vx) * seconds + 88) % 88;
+  }
 }

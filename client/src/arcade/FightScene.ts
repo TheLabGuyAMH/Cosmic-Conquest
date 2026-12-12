@@ -1,3 +1,5 @@
+import { streetSpeed } from "./course";
+import { signature } from "./rivals";
 import { hunterFrame } from "./hunter";
 import Phaser from "phaser";
 import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
@@ -51,6 +53,7 @@ const FONT_MARKER = "'Permanent Marker', cursive";
 export class FightScene extends Phaser.Scene {
   private sim!: Sim;
   private acc = 0;
+  private scenery: string[] = [];
   private backgrounds: Phaser.GameObjects.Image[] = [];
   private cels: Phaser.GameObjects.Image[] = [];
   private used = 0;
@@ -83,13 +86,32 @@ export class FightScene extends Phaser.Scene {
     this.load.on("loaderror", () => { this.broken = true; });
     const locations = bountyById(boss.bounty)!.locations!;
     [...locations.map(l => l.image), boss.scene].forEach((src, i) => this.load.image("set" + i, src));
-    for (const [name, frameWidth] of [["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["aim", 192], ["crew", 152], ["stride", 168], ["effects", 96]] as const) {
+    for (const [name, frameWidth] of [["guard", 192], ["promenade", 240], ["flight", 192], ["follies", 160], ["stunts", 192], ["hunter", 192], ["aim", 192], ["crew", 152], ["stride", 168], ["effects", 96]] as const) {
       this.load.spritesheet(name, "./game/serial/" + name + ".webp", { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
     this.load.image("rig", API_BASE + "/api/art/boss/" + boss.bounty + "/rig.webp");
     this.load.image("lift", "./game/serial/lift.webp");
     this.load.spritesheet("rival", API_BASE + "/api/art/boss/" + boss.bounty + "/duel.webp", { frameWidth: 288, frameHeight: 288 });
+  }
+
+  // Put the set one focal plane behind the actors. Sample once at roughly
+  // half the actor resolution so fine scenery hatching can't hide a shot.
+  // The original illustration stays sharp on the caption card.
+  private backdrop(i: number) {
+    const key = "set" + i;
+    const art = this.textures.get(key).getSourceImage();
+    if (!(art instanceof HTMLImageElement || art instanceof HTMLCanvasElement)) return key;
+    const width = Math.min(art.width, i === 2 ? 825 : 1072);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = Math.round(width * art.height / art.width);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return key;
+    ctx.imageSmoothingQuality = "high";
+    ctx.filter = "saturate(.84) contrast(.87) blur(.62px)";
+    ctx.drawImage(art, 0, 0, width, canvas.height);
+    return this.textures.addCanvas("scenery" + i, canvas)?.key ?? key;
   }
 
   create() {
@@ -104,10 +126,10 @@ export class FightScene extends Phaser.Scene {
     cam.setZoom(RENDER_SCALE);
     cam.centerOn(a.width / 2, a.height / 2);
     cam.setBackgroundColor("#3a2a1c");
+    this.scenery = [0,1,2].map(i => this.backdrop(i));
     this.backgrounds = [0,1,2].map(i => {
       const bg = this.add.image(0, a.ground/2, "set" + i).setOrigin(0, .5);
-      bg.setScale(Math.max(a.width * (i === 2 ? 1.09 : 1.48) / bg.width, a.ground * 1.08 / bg.height));
-      return bg.setTint(0xfff7eb);
+      return bg.setScale(1).setTint(0xfff7eb);
     });
     const shade = this.add.graphics();
     shade.fillStyle(0x283344, 0.21).fillRect(0, 0, a.width, a.height);
@@ -169,7 +191,7 @@ export class FightScene extends Phaser.Scene {
       }
     }
     if (!c.paused && this.pop.ms > 0) this.pop.ms -= delta;
-    this.draw(sim.over || c.paused ? 1 : this.acc / ARCADE_STEP_MS);
+    this.draw(sim.over || c.paused || sim.hitStopMs > 0 ? 1 : this.acc / ARCADE_STEP_MS);
   }
 
   // Sound and shake for what just happened
@@ -203,7 +225,11 @@ export class FightScene extends Phaser.Scene {
       } else if (e === "won" || e === "lost") {
         cam.shake(e === "won" ? 500 : 260, e === "won" ? 0.014 : 0.01);
         playBlip(e);
-      } else playBlip(e, routeFor(sim.boss.bounty).frame);
+      } else {
+        const world = routeFor(sim.boss.bounty).frame;
+        if (e === "accent" && world === 1 && sim.phase === 1) cam.shake(98,.005);
+        playBlip(e,world);
+      }
     }
     if (sim.meter !== this.lastMeter) {
       this.lastMeter = sim.meter;
@@ -221,7 +247,7 @@ export class FightScene extends Phaser.Scene {
 
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false) {
-    const hunter = key === "flight" || key === "stride" || key === "hunter" || key === "aim";
+    const hunter = key === "guard" || key === "flight" || key === "stride" || key === "hunter" || key === "aim";
     const edge = hunter ? 2.35 : 1.4;
     if (hunter) {
       for (const [dx,dy] of [[-3,1],[3,1],[0,4],[0,-3]]) {
@@ -247,6 +273,12 @@ export class FightScene extends Phaser.Scene {
     this.used = 0;
     this.backgrounds.forEach((bg, i) => {
       bg.setVisible(i === sim.act);
+      if (i !== sim.act) return;
+      const key = sim.reel ? "set" + i : this.scenery[i];
+      if (key !== bg.texture.key || bg.scaleX === 1) {
+        bg.setTexture(key);
+        bg.setScale(Math.max(a.width * (i === 2 ? 1.09 : 1.48) / bg.width, a.ground * 1.08 / bg.height));
+      }
       bg.x = -(bg.displayWidth - a.width) * (duel ? .5 : progress);
     });
     // Lights in the distance and faster passing platform joints give each
@@ -278,16 +310,46 @@ export class FightScene extends Phaser.Scene {
       this.hideSpare();
       return;
     }
-    const scroll = duel ? 0 : (sim.travelMs * .15) % 239;
+    const distance = Math.max(0, sim.travelMs - (1-alpha) * ARCADE_STEP_MS) * streetSpeed(a.width) / 1000;
+    const scroll = duel ? 0 : distance % 239;
+    if (!duel) {
+      // scenery, props and the street move at three distinct speeds.
+      const frame = route.frame;
+      const size = [98, 153, 174, 155, 182][frame];
+      const propHeight = [.943, .508, .493, .5, .492][frame] * size;
+      const spacing = a.width * .83 + 167;
+      const left = (a.width * (.86 - .37 * sim.act) + spacing - (distance * .68 % spacing)) % spacing;
+      for (let x = left - spacing; x < a.width; x += spacing) {
+        if (x < -size) continue;
+        const overlap = sim.hurdles.reduce((distance, h) =>
+          Math.min(distance, Math.abs(x+size/2-h.x)), Infinity);
+        // A dark silhouette recedes when a warning passes in front of it.
+        const separation = Math.max(0, Math.min(1, (overlap-size/2)/90));
+        this.cel("promenade",10+frame,x,a.ground-propHeight,size)
+          .setOrigin(0).setTint(0x948383).setAlpha(.26+.68*separation);
+      }
+    }
     for (let x = -scroll; x < a.width; x += 239) {
       this.cel("decks",route.frame,x,a.ground-1,240).setOrigin(0).setDisplaySize(240,a.height - a.ground - 35);
     }
     this.title.setText(duel ? sim.boss.name + "   /   " + sim.phase + " of 3" : (sim.act+1) + "   /   " + location.name);
     this.tally.setText(duel ? "Cards" : route.crew + "  × " + sim.stats.cleared);
+    for (const hazard of sim.hurdles) {
+      const x = hazard.x + (1-alpha) * streetSpeed(a.width) * ARCADE_STEP_MS/1000;
+      const y = a.ground - hazard.h;
+      const blink = (.5 + .5*Math.sin(sim.t/100));
+      g.fillStyle(0xfa4821,.4+.33*blink).fillEllipse(x,a.ground-1,hazard.w+20,7);
+      for (const d of [-1,1]) {
+        this.cel("promenade",route.frame,x+1.8*d,y-1,hazard.w+2).setOrigin(.5,0)
+          .setTint(0xfff1c8).setTintMode(Phaser.TintModes.FILL);
+      }
+      this.cel("promenade",route.frame,x,y,hazard.w).setOrigin(.5,0);
+      if (route.frame === 0 && blink > .2)
+        this.cel("effects",5,x+9*blink,y+11-17*blink,9*blink).setAlpha(1-blink*.62);
+    }
     for (const l of sim.ledges) {
       const lx = lerp(l.px ?? l.x, l.x), ly = lerp(l.py ?? l.y, l.y);
-      this.cel("lift",0,lx+l.w/2,ly+10,l.w).setDisplaySize(l.w,21);
-      this.cel("decks",route.frame,lx,ly,l.w).setOrigin(0).setDisplaySize(l.w,11);
+      this.cel("promenade",5+route.frame,lx,ly-1,l.w).setOrigin(0);
     }
     if (duel) {
       this.drawWarning(g);
@@ -295,16 +357,18 @@ export class FightScene extends Phaser.Scene {
       const down = sim.over === "won";
       // Ready, crouch, wind up, release, follow through, recover. The throw
       // starts on the very tick the projectile leaves the rival's hand.
+      const move = signature(sim);
       const braced = sim.attack.state === "telegraph";
       const walking = sim.phase === 1 && sim.walking && !braced;
       const pose = down || sim.staggerMs > 0 || (sim.line && sim.phase > 1 && sim.line.ms > 1300) ? 2
+        : move ? move.pose
         : sim.throwMs > 292 ? 1 : sim.throwMs > 204 ? 12 : sim.throwMs > 130 ? 5
         : sim.throwMs > 61 ? 3 : sim.throwMs > 0 ? 13
         : braced ? (sim.attack.ms < 122 ? 11 : sim.attack.ms < 278 ? 4 : sim.attack.ms < 460 ? 10 : 3)
         : sim.attack.state === "attack" && sim.attack.nextMs < 230 ? 11
         : walking ? 6 + Math.floor(sim.footwork / 12) % 4 : 0;
-      const bx = b.x + 42 - [0, 12, 0, 4, -3, 9, 0, 0, 0, 0, -3, 4, 14, 2][pose];
-      const foot = b.y + b.h;
+      const bx = lerp(b.px,b.x) + 42 - ([0, 12, 0, 4, -3, 9, 0, 0, 0, 0, -3, 4, 14, 2][pose] ?? 0);
+      const foot = lerp(b.py,b.y) + b.h;
       const wide = a.width > 400;
       const rigSize = (sim.phase === 3 ? 199 : 181) * (wide ? 1 : .81);
       g.fillStyle(INK,.55).fillEllipse(bx,a.ground-1,sim.phase === 1 ? 84 : 136,10);
@@ -312,7 +376,7 @@ export class FightScene extends Phaser.Scene {
         // The chassis enters sideways while the rider vaults up. Keep the
         // native aspect ratio and the bottom of the hull above the deck.
         const approach = Math.max(0, 1 - (a.ground-foot)/99);
-        const center = b.x + 48 + 230 * approach**2;
+        const center = lerp(b.px,b.x) + 48 + 230 * approach**2;
         const rig = this.cel("rig",0,center,0,rigSize);
         const height = rigSize * rig.height / rig.width;
         rig.setDisplaySize(rigSize,height);
@@ -325,11 +389,15 @@ export class FightScene extends Phaser.Scene {
       }
       // Keep each drawing's planted foot at the same height. The widest
       // poses need more space, and the upper lane has less headroom.
-      const scale = wide ? (sim.phase === 1 ? 1.71 : 1.12) : (sim.phase === 1 ? 1.26 : 1.19);
-      const size = [126, 155, 125, 124, 131, 139, 135, 118, 131, 131, 119, 133, 149, 112][pose] * scale;
+      const onFoot = sim.phase === 1 ? 1 : sim.boardingMs / 410;
+      const scale = wide ? 1.12 + .59*onFoot : 1.19 + .07*onFoot;
+      const normal = [126, 155, 125, 124, 131, 139, 135, 118, 131, 131, 119, 133, 149, 112][pose];
+      const natural = (normal ?? move!.size) * scale;
+      const size = Math.min(natural, (foot - 44) * (pose === 17 && route.frame === 0 ? 1.5 : 1.02));
       const sole = size * (SOLE[route.frame][pose] ?? 4) / 288;
       const fall = down ? Math.min(1, this.overMs / 650) : 0;
-      const recoil = sim.staggerMs > 0 ? 12 * Math.sin(sim.staggerMs * Math.PI / 650) : 0;
+      const recoil = sim.staggerMs > 0 ? 12 * Math.sin(sim.staggerMs * Math.PI / 650)
+        : 2.4 * Math.sin(Math.PI * sim.bossFlashMs / 60);
       this.actor("rival",pose,bx+recoil+fall*24,foot+1-size/2+sole-35*Math.sin(Math.PI*fall)+fall*12,size);
       if (sim.staggerMs > 0 || down) {
         for (let i = 0; i < 3; i++) {
@@ -338,11 +406,21 @@ export class FightScene extends Phaser.Scene {
         }
       }
       if (down) this.cel("effects",8,bx,foot-16,64).setAlpha(Math.max(0,1-this.overMs/650));
-      else if (sim.bossFlashMs > 0) this.cel("stunts",7,b.x+13,b.y+28,27+(60-sim.bossFlashMs)*.38)
+      else if (sim.bossFlashMs > 0) this.cel("stunts",7,sim.impact.x,sim.impact.y,27+(60-sim.bossFlashMs)*.38)
         .setRotation(sim.stats.shotsHit * .7).setAlpha(Math.min(1,sim.bossFlashMs/35));
-      if (sim.attack.state === "telegraph") this.cel("effects",route.frame,b.x-4,b.y+18,32);
+      if (braced && !move) this.cel("effects",route.frame,b.x-4,b.y+18,32);
+      if (move && move.t >= 0 && move.t < 175) {
+        const u = move.t / 175;
+        const x = bx - size * .33;
+        const y = route.frame === 0 ? foot-size*.42 : route.frame === 2 ? foot-size*.79 : foot;
+        const effect = [7, 6, 8, 7, 4][route.frame];
+        this.cel("stunts",effect,x,y-14-13*u,38+57*u).setAlpha(1-u*u);
+      }
     } else {
       for (const r of sim.runners) {
+        // A soft contact shadow separates the high lane from the low one.
+        const height = a.ground - r.y - 25;
+        g.fillStyle(INK,.41 * Math.max(0,1-height/150)).fillEllipse(lerp(r.px,r.x),a.ground-1,46,6);
         const pose = r.flash ? 2 : r.castMs ? 1 : !r.fired && r.age > 540 ? 0 : -1;
         const size = a.width > 400 ? 76 : 67;
         const dx = r.flash > 0 ? 6*r.flash/90 : r.castMs > 0 ? -5*r.castMs/155 : 0;
@@ -458,6 +536,16 @@ export class FightScene extends Phaser.Scene {
       const gait = h.landMs > 0 ? 1-h.landMs/95 : (h.stride%43)/43;
       this.cel("stunts",6,x-12-18*gait,feet-7,41+16*gait).setAlpha(.88*(1-gait));
     }
+    if (h.parryMs) {
+      const u = 1-h.parryMs/305;
+      const radius = 11 + 43*u;
+      g.lineStyle(4*(1-u),PINK,1-u).strokeCircle(x,feet-32,radius);
+      for (let i=0; i<6; i++) {
+        const angle = i*Math.PI/3 + u;
+        this.cel("effects",9,x+Math.cos(angle)*radius,feet-32+Math.sin(angle)*radius,19-13*u)
+          .setAlpha(1-u*u);
+      }
+    }
     if (dash) {
       const sign = h.dashDir;
       for (let i=3;i>0;i--) this.cel("flight",5,x-sign*14*i,feet-art.sole,art.size).setFlipX(sign<0).setAlpha(.24/i);
@@ -465,10 +553,10 @@ export class FightScene extends Phaser.Scene {
     }
     const hero = this.actor(art.key,art.frame,x,feet-art.sole,art.size,dash && h.dashDir<0);
     if (this.opts.suit.color === "#b9bec4") {
-      hero.setTint(0x352309).setTintMode(Phaser.TintModes.SCREEN);
+      hero.setTint(0x46392e).setTintMode(Phaser.TintModes.SCREEN);
     } else hero.setTint(color(this.opts.suit.color)).setTintMode(Phaser.TintModes.OVERLAY);
     if (h.hurtMs>0 && Math.floor(h.hurtMs/90)%2) hero.setAlpha(.5);
-    if (h.fireCooldown > 92 && h.hurtMs < 820 && !dash && !sim.over) {
+    if (h.fireCooldown > 92 && h.hurtMs < 820 && !h.guardMs && !h.parryMs && !dash && !sim.over) {
       this.cel("effects",5,x+art.handX,feet-art.handY,17);
     }
     this.hideSpare();
