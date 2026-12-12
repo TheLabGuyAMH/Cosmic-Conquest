@@ -11,6 +11,11 @@ Newest first. Owner's words are quoted exactly.
 - The subsequent scripted keyboard run won with 18,657 points, 20 Parcel Punks cleared, four parries and no hits. Chrome recorded 5,804 frames in 96.69 seconds with nine intervals over 23 ms. Type checks, build and 146 tests passed. Production build on a simulated 393 × 852 touch screen showed the Mars story and jump, and returned to the map after pause and resume. No physical phone or controller test.
 - Reviewed frames and audio of the Quill films in the private Arcade folder dated 2026-12-12. The 48-second story edit holds the first two actual startup pages with the recorded music and then follows the Mars chase into the face-off. The comparison player pairs a 30-second cut of the scripted win with the existing Studio MDHR trailer panel. The two local players were 6 ms apart at one paused half-speed seek. The full win runs 97 seconds. These are progress recordings. The reference still has stronger separation of foreground from scenery and more fluid transitions between poses, especially the return from a throw and a duck or parry. A trailer cannot verify equal controller feel.
 
+### Release check
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit d64d5cf9650579f6355130f8f2a368737754a3da in TheLabGuyAMH/Cosmic-Conquest against 58ef04b807db943136e5cb14f3af71fe083fc529. **In Spec** for this release with no regressions found and **Out Of Spec** for the full Cuphead benchmark. The reviewer examined the change, logged build and test results, screenshots and capture logs, and ran 57 checks in seven suites. The reviewer did not play or listen to the recordings.
+- I checked the two screenshots the reviewer queried. The earlier 11:48 image shows the text over the hunter and the later 11:53 image shows the new position beside the cards. The double knock precedes release by about 180 ms. Impact depends on distance. Only targeted strikes get this sound so a shower of drops does not cover up the music. No code changes followed the review.
+
 ## 2026-12-12 · Dash, impact and the five episode stories
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s original words under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
