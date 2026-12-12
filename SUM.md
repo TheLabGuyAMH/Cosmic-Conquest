@@ -12,6 +12,12 @@ Newest first. Owner's words are quoted exactly.
 - Private folder dated 2026-12-12. Express-Knockout is the full scripted win. Express-Streets compares earlier and current Cosmic Conquest. The first ten seconds of Express-Reel show the ride run. Express-Comparison plays the reel beside the existing reference, with linked playback, audio, speed and scrubbing checked in Chrome. Express-Story joins the first two illustrated opening pages to the latest Mars footage through Quill’s introduction. Express-Stages shows the 15 play settings.
 - Cuphead comparison remains open. The rivals have fewer facial changes and faster transitions into signature poses. No physical controller or phone was used.
 
+### Release check
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 commit df32fa68b20737caad8f504c951c7eca22ddfd55 against 290db957bb72164216cf29d964ef8c2dfc258bd4 in TheLabGuyAMH/Cosmic-Conquest. **In Spec** for this update with 74 checks passed. **Out Of Spec** for the larger Cuphead benchmark. No regression reported. The reviewer questioned the scroll distance, could not hear the launch and did not see the full test count.
+- The sheet is 1,254 pixels wide and each trimmed panel is 406 high. The 640-wide stage displays about 862 pixels of art across the chase, for about 222 pixels of pan. The recording shows the buildings moving more slowly than the street. Checked the 163 passing total and heard both launch bells. The music arrangements are unchanged from the previous update. Matched the Office and Showdown recordings to six-second passages in both runs by waveform. Express-Music plays each source followed by those same bars under gameplay at comparable volume.
+- Checked the saved films with sampled frames and audio. Fixed a black frame at the start of each passage of Express-Music and verified all four cuts.
+
 ## 2026-12-12 · Between attacks
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s requests quoted in full under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
