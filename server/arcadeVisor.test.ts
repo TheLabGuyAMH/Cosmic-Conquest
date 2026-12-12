@@ -33,8 +33,19 @@ test("a stamp meets the glass before the chest and the impact holds the pose",()
     assert.equal(s.projectiles.length,0);
     assert.equal(h.vx,-100);
     const pose=structuredClone(s.injury.visor);
-    for(let i=0;i<4;i++)step(s,idle);
-    assert.deepEqual(s.injury.visor,pose);
+    const clock=s.attack.ms;
+    const original=h.y;
+    for(let i=0;i<5;i++){
+      step(s,idle);
+      assert.deepEqual(s.injury.visor,pose);
+      assert.equal(h.y,original);
+      assert.equal(h.hurtMs,H.hurtMs);
+      assert.equal(s.attack.ms,clock);
+    }
+    if(hp>1){
+      step(s,idle);
+      assert.ok(h.hurtMs<H.hurtMs && h.y<original);
+    }
   }
 });
 
@@ -82,18 +93,22 @@ test("the collar turns with the jump and contracts during a complete roll",()=>{
 });
 
 test("the overhead fan still leaves the standing lane clear without clipping the score strip",()=>{
-  for(const wide of [true,false]) {
-    const s=play(wide);
-    s.hero.x=40;
-    s.attack={index:0,state:"telegraph",ms:5,nextMs:0,fired:0};
+  for(const boss of Object.values(ARCADE_BOSSES)) for(const wide of [true,false]) for (const phase of [1,2,3]) {
+    const s=newSim(boss,"normal",7,wide);
+    s.act=2;
+    s.phase=phase;
+    s.reel=0;
+    const index=boss.phases[phase-1].attacks.findIndex(p=>["stamp","skip","tide","gust","orbit"].includes(p.kind));
+    assert.ok(index>=0);
+    s.attack={index,state:"telegraph",ms:5,nextMs:0,fired:0};
     step(s,idle);
     step(s,idle);
     const fan=s.projectiles.filter(p=>!p.motion&&!p.crew);
-    assert.equal(fan.length,3);
+    assert.equal(fan.length,phase+2);
     for(const p of fan){
       assert.ok(p.vx<0);
-      const dt=(s.hero.x+11-p.x)/p.vx;
-      const y=p.y+dt*p.vy;
+      const dt=(s.hero.x+11-p.px)/p.vx;
+      const y=p.py+dt*p.vy;
       assert.ok(y>56 && y<s.arena.ground-85);
       assert.ok(!overlapsHero(s,{x:s.hero.x+11,y,r:p.r}));
     }

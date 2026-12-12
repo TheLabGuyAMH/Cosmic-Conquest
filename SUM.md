@@ -10,6 +10,12 @@ Newest first. Owner's words are quoted exactly.
 - During my first Mars duel the star hit 76 pixels above the floor. Quill’s original timing test failed because the overhead fan hit the visor on the phone and froze the clock. Raised that lane and narrowed the gaps to keep the top shot visible. The unchanged timing test and all 187 local tests passed, as did the type check and build.
 - In the final rematch, scripted controls cleared both streets and I played from the opening of the duel with pauses to choose inputs. I let the stamp land. Contact was 77 pixels above the boots, followed by a jump into the star and a loss to the later shower at 2,654. The separate automated run won at 19,051 with all hearts, 5,666 frames in 94.41 seconds. Checked the visor and the overhead path in successive frames. Neptune touch in an emulated phone passed. Physical performance and the broader benchmark are open.
 
+- Checked the private Glass files by checksum. Reviewed the video frames and sound to the end of the duel, winning run, 20-second close-up and 30-second reel. The duel starts with scripted streets and skips the pauses between my decisions. The comparison player runs the separate trailer reference alongside the reel. Checked the end, half speed, seek and narrow layout. It also links to the Marquee opening and cutscenes and the five-world contact sheet.
+
+### Release check
+
+- Anthropic Claude Opus 5.5 reviewed OpenAI Codex GPT-6 changes in TheLabGuyAMH/Cosmic-Conquest at 2e3e2c7eca2ca930a3b65b8ef790b137476ca3a0 against 7d46628888a37d08c16afc360e5097d6bdcba42b. In Spec for the fix, Out Of Spec for Cuphead parity. The reviewer inspected five images and passed 93 tests. The reviewer questioned a possible one-frame pause and coverage of later volleys. A trace on each screen found five frozen steps after contact because the impact pause returns before the hurt timer advances. I confirmed the aiming heights at the player’s starting mark for all 30 combinations of boss, round and screen and added both checks to the tests.
+
 ## 2026-12-12 · The rebound
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continues Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
