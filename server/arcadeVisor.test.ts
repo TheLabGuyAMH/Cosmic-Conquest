@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ARCADE_HERO as H } from "../shared/arcade.js";
+import { advanceVolley } from "../client/src/arcade/volley.js";
+import { ARCADE_HERO as H, ARCADE_STEP_MS } from "../shared/arcade.js";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { newSim,step } from "../client/src/arcade/sim.js";
 import { overlapsHero, visor } from "../client/src/arcade/contact.js";
@@ -107,10 +108,15 @@ test("the overhead fan still leaves the standing lane clear without clipping the
     assert.equal(fan.length,phase+2);
     for(const p of fan){
       assert.ok(p.vx<0);
-      const dt=(s.hero.x+11-p.px)/p.vx;
-      const y=p.py+dt*p.vy;
-      assert.ok(y>56 && y<s.arena.ground-85);
-      assert.ok(!overlapsHero(s,{x:s.hero.x+11,y,r:p.r}));
+      // Integrate the opening arc all the way to the hunter. A straight
+      // projection of the initial bearing misses the curved part.
+      for(let i=0;i<360 && p.x>s.hero.x+11;i++){
+        p.age!+=ARCADE_STEP_MS;
+        advanceVolley(p,ARCADE_STEP_MS);
+        assert.ok(p.y>56);
+        assert.ok(!overlapsHero(s,p));
+      }
+      assert.ok(p.x<=s.hero.x+11 && p.y<s.arena.ground-85);
     }
   }
 });

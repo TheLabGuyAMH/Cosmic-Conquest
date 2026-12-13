@@ -69,6 +69,21 @@ export function rollProgress(h: Sim["hero"], age = h.airMs, vy = h.vy) {
   return cut.spin ? cut.rise+(age-cut.at)*H.gravity/(1000*cut.spin) : cut.rise;
 }
 
+function redirect(h:Sim["hero"],vy:number) {
+  h.vy=vy;
+  h.recoilMs=h.jumpBufferMs=h.coyoteMs=h.queuedDash=0;
+  h.liftDrift=h.spinSpeed=h.dashMs=h.airMs=h.clearance=0;
+  h.released=undefined;
+  h.variableJump=false;
+}
+
+// Apply the impulse once, whether the star was in reach at input time
+// or crossed into the palm during this tick. Never move the hunter twice.
+export function rebound(h:Sim["hero"]) {
+  const bounce=H.jumpVelocity*.87 + Math.min(74,Math.max(0,h.vy)*.14);
+  redirect(h,launchVelocity(h.y,bounce));
+}
+
 export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined, parried: boolean) {
   const { hero: h, arena: a } = sim;
   const grounded = h.grounded;
@@ -85,17 +100,11 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     h.x += ride.x - ride.px!;
     h.y += ride.y - ride.py!;
   }
-  if (dropping || parried) {
-    h.recoilMs = h.jumpBufferMs = h.coyoteMs = 0;
+  if (parried) rebound(h);
+  else if (dropping) {
     // A drop must clear even the first dip of the sprung roof.
     const down = ride?.ferry || ride?.spring ? Math.max(120, (ride.y-ride.py!)/seconds + 30) : 120;
-    // A downward slap loads the legs. The ceiling still limits the
-    // rebound, and catching on the way up never penalises the player.
-    const bounce = H.jumpVelocity * .87 + Math.min(74, Math.max(0,h.vy)*.14);
-    h.vy = parried ? launchVelocity(h.y, bounce) : down;
-    h.released = undefined;
-    h.liftDrift = h.spinSpeed = h.dashMs = h.airMs = 0;
-    h.variableJump = false;
+    redirect(h,down);
   }
   const dir = input.axis ?? Number(input.right) - Number(input.left);
   h.brakeMs = Math.max(0, h.brakeMs-tick);

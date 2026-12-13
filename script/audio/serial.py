@@ -91,8 +91,23 @@ def foley():
         return (strike(hz,.035,delay,150) + .56*strike(hz*2.78,.021,delay) +
                 brush(640,4300,.027,delay))
 
-    def roll():
-        return sum(wood(265-i*13,i**.89*.041)*(.3+i*.06) for i in range(10))
+    # Puffs under a train whistle start before the air column rings.
+    # Each pipe catches at a slightly different pressure as the valve opens.
+    def steam(hz, delay, life):
+        u = np.maximum(0,t-delay)
+        p = TAU*hz*(u-.0041*(1-np.exp(-u/.043))+.00047*np.sin(31*u))
+        breath = brush(810,4380,.105,delay,.014)
+        env = np.sin(np.pi*np.minimum(1,u/life))**.82
+        return .3*breath + env*(np.sin(p)+.27*np.sin(p*2)+.085*np.sin(p*3)+.6*breath)
+
+    # Paper shears and creases in short irregular runs, then a heavier
+    # corner hits the bin. Keep the resonances well below the star’s chime.
+    def rustle(delay):
+        paper = np.zeros_like(t)
+        for j in range(17):
+            at = delay + .008*j + rng.uniform(0,.011)
+            paper += brush(1120,7100,.007,at,.001)*rng.uniform(.32,1.1)
+        return .72*paper + brush(420,2350,.086,delay,.027)
 
     def fizz():
         return sum(strike(rng.uniform(510,1250), .023, rng.uniform(.005,.26), -320)
@@ -118,18 +133,20 @@ def foley():
         "hurt": brush(110,4950,.14)+strike(60,.15,0,280)+.62*bell(192,.16,.018),
         "parry": chime([1046.5,1568])+brush(2800,9600,.12),
         "special": brush(80,2300,.12)+.4*brush(1200,8900,.105,.03)+.8*bell(523,.21,.055)+.54*bell(784,.26,.089),
-        "phase": roll()+bell(392,.22,.30)+strike(65,.14,.31,95),
+        "phase": (brush(180,5300,.142,.0,.044)+.61*strike(84,.095,.107,153)
+                  +bell(523,.18,.113)+.69*bell(784,.172,.167)+.41*bell(1046,.15,.221)),
         "scene": brush(210,2900,.12,.005,.038)+.68*wood(165,.11)+.42*wood(229,.135),
         "duel": bell(635,.29)+.87*bell(635,.21,.21)+.54*brush(1700,4400,.13),
         "won": chime([392,494,587,784,988,1175])+brush(3000,9850,.18,.5),
         "lost": chime([392,330,294,196])+strike(76,.21,.35,140),
         "toss0": wood(324)+.45*bell(1610,.074),
-        "toss1": wood(156)+wood(280,.054)+brush(310,2700,.04),
+        "toss1": .71*wood(163)+.93*rustle(.006)+.39*strike(316,.038,.062,-150),
         "toss2": bell(1100,.15)+brush(2140,5900,.065),
         "toss3": wood(750)+wood(493,.081)+.31*bell(1220,.19),
         "toss4": strike(640,.077,0,-405)+strike(890,.069,.034,-526)+brush(850,4100,.04),
         "machine0": bell(330,.21)+strike(83,.12,0,144)+brush(1700,7800,.21),
-        "machine1": roll()+wood(159,.37)+brush(160,4500,.064,.37),
+        "machine1": (strike(125,.059,0,182)+wood(167,.012)+.56*bell(676,.103,.05)
+                     +1.49*rustle(.078)+.9*rustle(.175)+.52*wood(108,.284)),
         "machine2": brush(250,2650,.23,.02,.07)+chime([1175,880,1175]),
         "machine3": sum(wood(290+(i%2)*130,i*.103) for i in range(6))+.5*bell(587,.32),
         "machine4": fizz()+brush(180,3500,.24,.076,.046),
@@ -173,8 +190,9 @@ def foley():
         # finish before the shortest warning expires.
         "windup0": (.77*bell(423,.083)+wood(175,.041)+.49*bell(847,.072,.082)
                     +brush(900,3900,.066,.102,.012)),
-        "windup1": (wood(208)+.86*wood(229,.079)+.83*strike(76,.055,.126,133)
-                    +brush(510,4400,.061,.133)+.57*wood(363,.212)),
+        "windup1": (brush(610,6390,.102,.0,.033)+.84*strike(125,.052,.011,315)
+                    +.63*steam(524,.024,.243)+.31*steam(784,.041,.226)
+                    +.51*wood(260,.245)),
         "windup2": (brush(210,1400,.083,.021,.032)+brush(1480,6900,.062,.103,.024)
                     +.46*strike(558,.091,.032,-180)+wood(326,.242)),
         "windup3": (sum(wood(500-i*40,i**1.19*.038)*(.82-.05*i) for i in range(6))
@@ -212,8 +230,9 @@ def foley():
         # teeth of a ratchet, and surf breaking into bubbles.
         "roll0": (brush(155,1350,.17,.013,.023)+.42*brush(920,5300,.088)+strike(84,.122,0,76)
                   +sum(.5*wood(610+i*125,.046*i+.08) for i in range(3))),
-        "roll1": (sum((1-i*.108)*(wood(230+67*(i%2),i*.047)+.75*brush(520,3500,.04,i*.047))
-                      for i in range(7))+.4*strike(764,.074,.126,-405)),
+        "roll1": (strike(121,.073,.0,97)+.93*brush(140,1440,.179,.0,.013)
+                  +.67*strike(675,.105,.075,177)+.43*strike(1370,.074,.083,96)
+                  +.72*wood(145,.186)+.55*brush(820,3200,.078,.196,.016)),
         "roll2": (bell(784,.215)+.61*bell(1175,.16,.081)+.76*brush(340,1820,.118,.015,.030)
                   +.52*strike(327,.12,.03,-179)),
         "roll3": (sum((1-i*.054)*(.52*bell(1250+31*(i%2),.031,i**.88*.046)
@@ -393,6 +412,10 @@ def foley():
                                        for i,hz in enumerate([339,472,688])),
     ]):
         bank[f"board{district}"] = boots + tail
+    # Fan catch. Split the sound around the star note with a pair of
+    # diverging pitches. The short tail clears before the next volley.
+    bank["scatter"] = (brush(470,5160,.078,0,.014)+.77*reed(608,1230,.156,.015)
+                       +.9*reed(458,166,.201,.038)+.39*wood(396,.104))
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
     room *= .16/np.linalg.norm(room)

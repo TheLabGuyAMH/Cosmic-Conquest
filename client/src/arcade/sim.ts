@@ -1,3 +1,4 @@
+import { advanceVolley, breakVolley, cover, spread, type Knockaway, type Volley } from "./volley";
 import { boardingMs, boardVehicle } from "./boarding";
 import { overlapsHero } from "./contact";
 import { atContact, type Catch } from "./gloves";
@@ -11,7 +12,7 @@ import { counter, type Stumble } from "./spill";
 import { moveRival, flourishOrigin } from "./rivals";
 import { hunterFrame } from "./hunter";
 import { releaseMachine, advanceMachine, obstacleWidth } from "./machinery";
-import { RECOIL_MS, beforeMove, launchVelocity, moveHunter, type Lift } from "./movement";
+import { RECOIL_MS, beforeMove, launchVelocity, moveHunter, rebound, type Lift } from "./movement";
 import { knockOut, type Tumble } from "./tumble";
 import { advancePitch, advanceRoute, batBack, shootCrew, type Runner } from "./pursuit";
 import { routeFor, REEL_MS, ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type ArcadeAttack, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
@@ -57,6 +58,7 @@ export type Projectile = {
   w?: number; h?: number;
   pink: boolean;
   crew?: boolean;
+  volley?: Volley;
   windupY?: number;
   motion?: ArcadeAttack["kind"];
   age?: number;
@@ -84,7 +86,7 @@ export interface Sim {
   boardingMs: number;
   suspension: { y: number; v: number };
   impact: { x: number; y: number };
-  catchPoint?: { x:number; y:number; at:number };
+  catchPoint?: { x:number; y:number; at:number; loose?:Knockaway[] };
   injury?: { x:number; y:number; at:number; token?:number; visor?:ReturnType<typeof hunterFrame> };
   throwMs: number;
   staggerMs: number;
@@ -130,7 +132,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("board" | "pitch" | "scuff" | "gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("scatter" | "board" | "pitch" | "scuff" | "gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -211,47 +213,23 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   const toward = Math.atan2(to.y - from.y, to.x - from.x);
   const shot = (x: number, y: number, angle: number, r = 7): Projectile =>
     ({ x, y, px: x, py: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, r, pink });
-  // On Normal the rider covers the machine with an overhead sweep.
-  // The low gap lets the hunter jump the wheels or dash out of a vent.
-  // A single pink return gives the player a way back onto the high lift.
   if (machine) {
-    if (sim.mode === "normal" && !n) {
-      const lanes = sim.phase === 3 ? [86, 127, 168, 209] : [92, 140, 188];
-      for (let i = 0; i < lanes.length; i++) {
-        const lane = lanes[i];
-        const angle = Math.atan2(a.ground-lane-from.y,-Math.max(155,from.x-to.x));
-        const v = a.width > 400 ? 174 : 124;
-        sim.projectiles.push({ ...shot(from.x,from.y,angle), vx: v*Math.cos(angle),
-          vy: v*Math.sin(angle), pink: i === 0 });
-      }
-    }
+    if(sim.mode==="normal" && n===0) cover(sim,from,true);
     return;
   }
-  // The signature throw carries a slow fan. Its upper lane is aimed just
-  // above the hunter, leaving a path low while the faster throw crosses.
-  // A card interrupt during the wind-up stops both parts. Easy keeps them separate.
-  if (accent && sim.mode === "normal") {
-    const distance = from.x - to.x;
-    const count = sim.phase + 2;
-    const v = a.width > 400 ? 132 : 106;
-    for (let i = 0; i < count; i++) {
-      // Clear the visor and hat, including the ink around the star.
-      const lane = a.ground - 96 - i * 37;
-      const angle = Math.atan2(lane - from.y, -Math.max(145, distance));
-      sim.projectiles.push({ ...shot(from.x, from.y, angle), vx: v * Math.cos(angle),
-        vy: v * Math.sin(angle), pink: i === 0 });
-    }
-  }
+  if(accent && sim.mode==="normal") cover(sim,from,false);
   if (attack.kind === "spread") {
     const arc = (attack.arc * Math.PI) / 180;
     for (let i = 0; i < attack.count; i++) {
       const angle = attack.count === 1 ? toward : toward - arc / 2 + (arc * i) / (attack.count - 1);
       const p = shot(from.x, from.y, angle);
+      p.volley=spread(sim.t,i,attack.count,toward);
+      p.age=0;
       p.pink = attack.pink ? (i + 1) % attack.pink === 0 : false;
       sim.projectiles.push(p);
     }
   } else if (attack.kind === "aimed") {
-    sim.projectiles.push(shot(from.x, from.y, toward));
+    sim.projectiles.push({...shot(from.x, from.y, toward),age:0});
   } else if (attack.kind === "rain") {
     const x = 16 + sim.rng() * (a.boss.x - 40);
     // Spend the offscreen part of the fall showing where it will land.
@@ -278,6 +256,34 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
 
 function addCard(sim: Sim) {
   sim.meter = Math.min(ARCADE_HERO.meterMax, sim.meter + 1);
+}
+
+function meetStar(sim:Sim,reach:number) {
+  const h=sim.hero;
+  if(!h.guardMs) return false;
+  const near=(p:Projectile)=>p.pink && (p.age??0)>=0 && overlapsHero(sim,p,reach);
+  const pink=sim.projectiles.find(p=>p.crew && near(p)) ?? sim.projectiles.find(near);
+  // A loose star has priority over the badge on a charging rival.
+  if(pink) {
+    if(pink.crew) sim.returnPass=sendBack(pink);
+    else {
+      sim.catchPoint={x:pink.x,y:pink.y,at:sim.t};
+      if(sim.act<2) batBack(sim,pink);
+      else if(pink.volley) sim.catchPoint.loose=breakVolley(sim,pink);
+    }
+    sim.projectiles.splice(sim.projectiles.indexOf(pink),1);
+  } else {
+    const star=passStar(sim);
+    if(!star || !overlapsHero(sim,star,reach)) return false;
+    turnBack(sim);
+  }
+  sim.stats.parries++;
+  addCard(sim);
+  sim.events.push("parry");
+  h.guardMs=0;
+  h.contact=atContact(sim);
+  h.parryMs=305;
+  return true;
 }
 
 // One fixed step of the fight. Presses in `input` are used and should be cleared after.
@@ -345,37 +351,13 @@ export function step(sim: Sim, input: ArcadeInput): void {
     }
   }
   // A jump in the air near a pink shot is a parry: the shot is gone, the hero bounces.
-  let parried = false;
   // Only a second press in the air opens the palm. Keep it open long
   // enough for a pink star approaching between input and contact.
   h.withdrawMs = h.guardMs > 0 && h.guardMs <= dt ? 82 : Math.max(0,h.withdrawMs-dt);
   h.guardMs = h.grounded ? 0 : input.jump ? 100 : Math.max(0, h.guardMs - dt);
   h.parryMs = Math.max(0, h.parryMs - dt);
-  if (h.guardMs) {
-    h.withdrawMs = 0;
-    const near = (p: Projectile) => p.pink && (p.age ?? 0) >= 0 && overlapsHero(sim,p,ARCADE_HERO.parryReach);
-    const pink = sim.projectiles.find(p => p.crew && near(p)) ?? sim.projectiles.find(near);
-    const star = passStar(sim);
-    // Prefer a loose projectile at the palm. One tap earns one card
-    // even if the projectile and a charging rival are touching.
-    if (pink || (star && overlapsHero(sim,star,ARCADE_HERO.parryReach))) {
-      if (pink) {
-        if (pink.crew) sim.returnPass = sendBack(pink);
-        else {
-          sim.catchPoint={x:pink.x,y:pink.y,at:sim.t};
-          if (chase) batBack(sim,pink);
-        }
-        sim.projectiles.splice(sim.projectiles.indexOf(pink), 1);
-      } else turnBack(sim);
-      sim.stats.parries++;
-      addCard(sim);
-      sim.events.push("parry");
-      h.guardMs = 0;
-      h.contact = atContact(sim);
-      h.parryMs = 305;
-      parried = true;
-    }
-  }
+  if (h.guardMs) h.withdrawMs=0;
+  const parried=meetStar(sim,ARCADE_HERO.parryReach);
   moveHunter(sim, input, ride, parried);
 
   // Lead with the hand. Ordinary fire has a fixed trajectory, so a sudden
@@ -489,6 +471,10 @@ export function step(sim: Sim, input: ArcadeInput): void {
       advanceCrew(sim,p,dt);
       continue;
     }
+    if (p.volley) {
+      advanceVolley(p,dt);
+      continue;
+    }
     if (p.windupY!==undefined) {
       advancePitch(sim,p,dt);
       continue;
@@ -524,7 +510,10 @@ export function step(sim: Sim, input: ArcadeInput): void {
   }
   sim.projectiles = sim.projectiles.filter((p) => p.x > -(p.w ?? 0)-60 && p.x < a.width + 60 && p.y < a.height + 40 && p.y > -80);
   returnCrew(sim,dt);
-  if (rebounding) {
+  // A rising hunter and a falling star can close more than the glove's
+  // reach in one tick. Give an open palm priority at actual contact.
+  if (meetStar(sim,0)) rebound(h);
+  if (h.parryMs>90) {
     // Deflect only shots which actually touch the hunter. Leaving them in
     // place would let the same gear hit on the first frame of recovery.
     sim.projectiles = sim.projectiles.filter(p => {

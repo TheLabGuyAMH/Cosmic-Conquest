@@ -125,5 +125,6 @@
   "board1": 123,
   "board2": 124,
   "board3": 125,
-  "board4": 126
+  "board4": 126,
+  "scatter": 127
 }

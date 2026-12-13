@@ -2,6 +2,19 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Split the delivery
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Give each incoming group a short sideways push, keep the star visible and let an airborne catch send up to two nearby companions spinning away. Give each of the five incoming characters six drawings that turn with the flight. A fast approach gets one last collision check against an open glove before losing a heart. The catch pays one card, with no extra damage.
+- In a stationary, protected test on both screen shapes I sampled 74 Normal launches from tick 16 through 90. A star was within 28 units of another member of its launch on 3,813 of 5,315 visible ticks before and zero after. Other launches and falling hazards can still cross. In a separate timing test a falling star slipped past the guard on 21 approaches before and none after.
+- I took over on Mars Normal after two scripted streets, used automatic fire and paused between decisions. The first catch at 40.82 seconds scattered both stamps. I lost in round two at 61.65, one tick before the next press. The game recorded 4,307 with 19 crew, three catches and eight cards thrown. The first replay kept scripted control for one extra card. After correcting that handoff, replaying the same keys after the guard fix matched all 229 logged events and the score, without pauses.
+- Five separate scripted Normal wins in isolated browser games scored 18,353 on Luna, 18,211 on Mars, 18,739 on Venus, 18,181 on Saturn and 20,021 on Neptune. The scripted player previews moves. In the production build a simulated 393-pixel phone cleared a barrier, paused and resumed. The type check, 210 tests and build passed. Physical controls remain untested.
+- The original Office and Showdown performances still play on Mars. Reworked the paper, whistle, wheels, transition and throw cues and added a split to the 128-effect bank. The reference for pose changes and timing is Studio MDHR’s Steam trailer. The comparison stays open for rival size and transition continuity, sound and overlapping attacks.
+
+- Matched three-second sections of the original Office at 5.97 and 14.97 seconds in the Mars capture and Showdown at 35.02, 41.02 and 48.02 (normalized audio correlations of 0.84 to 0.95). The two first chute releases on scripted Mars recordings had one long frame each, 106 and 117 ms. A third recording with timing markers won at 18,222, with no interval over 26 ms. The cause is unresolved. The 18,211 capture keeps its original timing.
+- Private Fan comparison in the December 12 Arcade folder. Verified matching copies, playback, seeking, half speed, end and linked video loading. Viewed frames and listened across the full tracks, including the story with the existing 11-second opening and the newly recorded chase, change of location and rival introduction. The comparison plays the reference and the new reel separately.
+
 ## 2026-12-12 · A running leap
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

@@ -358,6 +358,13 @@ adds dives from the upper lane. Machine attacks on Normal also send a volley
 overhead with a low escape route and a pink shot to parry. The height of a jump
 or parry accounts for the room left below the score bar.
 
+The objects in a volley spread out over 400 ms. The stars appear in front.
+Tap Jump again in the air to catch a star. A catch can knock the two
+nearest companions in that volley clear. Only those within 90 units count.
+The catch earns one card. Falling stamps and the next attack stay in play.
+Check again at contact before charging a heart when the star and an open
+glove close the gap during the same tick. Apply the rebound once.
+
 | World | Episode | Crew | First attack | Machine attack | Last attack |
 | --- | --- | --- | --- | --- | --- |
 | Luna | Midnight Malt | Skate Shakes and Banana Splits | Bouncing cherries | Rebounding grill wheels | Grills light across the floor |
@@ -447,7 +454,8 @@ Load both short recordings before play to keep the music going during scene setu
 The opening follows the Hub, Luna and Neptune use different Aurelia choruses, Mars uses
 the Office, Venus uses the resort, Saturn uses the second Aurelia take, and duels alternate
 the two Showdown takes. Rebuild after a music import with `python3 script/audio/serial.py`.
-That script also makes 115 effects. The hunter’s hat rustles during the bow.
+That script also makes 128 effects. A rising note and a falling note mark a split.
+The mail chute rustles. A steam whistle warns of incoming parcels. The hunter’s hat rustles during the bow.
 After a loss, a buckle rattles as the pack hits the deck. Shots and warnings clear,
 runners continue on their way and the score stays fixed.
 Repeated throws, hits and dashes in the last round leave more room for the music. A boot scrape marks the landing after a counter.
@@ -463,8 +471,8 @@ takeoff, five rival landings and a reversal. Earlier effects include five short
 reactions to a hit, the car bell and rush of air. Each rival has a distinct step on
 landing after a stride of more than 19 full-size drawing units. A short heel scuff marks the weight shift
 before a pitch or a floor sweep. Each rival plants at a different point in the warning.
-In the third round a rapid string of throws gets quieter after the first, especially during a jump or dash. The five low obstacles sound like a flare, rattling
-parcels, a bell, a ratchet and breaking surf. Other sounds include a scarf rush on a full turn,
+In the third round a rapid string of throws gets quieter after the first, especially during a jump or dash. The five low obstacles sound like a flare, a freight
+cart, a bell, a ratchet and breaking surf. Other sounds include a scarf rush on a full turn,
 a street thud, a ringing deck and one arrival sound per crew. Rivals that throw
 a star keep their own cue. Landing volume follows impact speed.
 It packs the sounds into one bank and regenerates its index. Web Audio plays them and the ten enemies' wordless

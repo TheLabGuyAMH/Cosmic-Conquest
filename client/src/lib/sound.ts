@@ -304,13 +304,13 @@ export function useMusic(track: Track | null) {
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
   // Keep the repeated high calls below the band, especially in long duels.
-  board:.213, tinkle:.142, pitch:.127, bat:.234,
+  scatter:.156, board:.182, tinkle:.142, pitch:.127, bat:.234,
   salute:.096, sit:.155, scuff:.096, spill:.26, gather:.146, spring:.183, plunge:.12, double:.19, splat:.081,
   reverse:.246, skid:.152, flop:.205, vault:.149, stomp:.22,
   brace: .102, ferry: .218, step: .087, plant: .092, roll: .176, lock: .146, counter: .191, arrive: .096, swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
   spark: .061, snap: .025, toe: .05, coat: .06, panel: .055, glass: .049,
   shot: .024, hit: .038, jump: .123, land: .102, dash: .144, pop: .134,
-  hurt: .32, parry: .162, special: .147, phase: .30, scene: .15,
+  hurt: .32, parry: .162, special: .147, phase: .217, scene: .15,
   duel: .28, won: .32, lost: .32, throw: .103, machine: .21, accent: .235,
 };
 let bank: AudioBuffer | null = null;
@@ -356,7 +356,9 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0, intensity = 1, pa
     source.playbackRate.value = [1,.961,1.053,.982,1.021][take++ % 5];
   }
   const gain = ac.createGain();
-  gain.gain.value = LEVELS[kind]*intensity;
+  // Leave the band audible under the long whistle and the chute.
+  const trim = world===1 && (kind==="machine" || kind==="windup" || kind==="roll") ? .76 : 1;
+  gain.gain.value = LEVELS[kind]*intensity*trim;
   source.connect(gain);
   if (pan && ac.createStereoPanner) {
     const stereo = ac.createStereoPanner();

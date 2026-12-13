@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-12 · Move the actual throws apart before drawing them so an open gap is safe to cross. Group them by launch tick so a caught star clears only its own neighbours. Recheck physical contact before damage to catch fast approaches without widening the glove or moving the hunter twice.
+
 - 2026-12-12 · Keep the recoil on the ground clock until the rival recovers. Use the same measurements for where each boarding drawing appears, where a shot can hit and when the vehicle takes the load. A ground dash can turn into a jump after five ticks in exchange for the rest of its protection.
 
 - 2026-12-12 · Commit the two street attacks to separate lanes at release and delay the second by 18 ticks so the player can distinguish them even at point-blank range. Reuse the ordinary crew hit and score rules when a parried star changes sides.
