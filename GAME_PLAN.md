@@ -302,7 +302,16 @@ hunter deflects the rival’s round shots on contact. The protection ends when r
 fire resumes. A crew member, wave, machine or moving rival still hurts.
 On Normal, a whistle and flashing star warn of a
 returning crew member. A second tap near that crew member sends them back through
-the next volley, clearing ordinary shots along their path. It leaves the machinery intact.
+the next volley, clearing ordinary shots along their path. It leaves the machinery
+and unreleased warnings intact. A return follows the rival’s chest. Contact with
+the hunter holds the drawing that hit, then sends it tumbling away.
+
+Each crew member has twelve drawings in the case’s leap sheet. The courier and
+clock plant their feet before the next jump. The skater keeps rolling. The bell
+and puffer bank through a low turn. Play the sound at the visible landing or
+turn, panned to the character. Showers use a new offset each time. During a
+shower, reserve 40 units between live warning clocks and leave a little more
+time for a falling pink star to clear before reusing its column.
 A press during the brief pause on impact takes effect as soon as movement resumes.
 A jump pressed just before landing or just after stepping off an edge still works.
 A dash tap in the last four ticks of recovery keeps its direction. Taking a hit,

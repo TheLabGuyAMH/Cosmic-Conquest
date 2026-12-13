@@ -2,6 +2,17 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Return to sender
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+> Keep working on Cosmic Conquest. Check free space before each recording batch and build. Once you’ve verified the output, keep the playable build, requested comparison videos and evidence you still need. Clear your own temporary recordings, intermediate video files and duplicate test output as you go. Check older Cosmic Conquest workspaces for unfinished work and use `agent-workspace done` only for confirmed finished, pushed, unused workspaces. Leave other agents’ work alone. Report the actual change in free space and anything you had to keep.
+
+- Proposal, unreviewed by Anthony. Let the five crew members move according to their weight, feet or wings. Use twelve new drawings each, with a sound at each plant or low turn. Tie the star, contact and movement to the same body. The first pass still slid 99.8 stage pixels on Mars and 40.6 on Saturn while the feet were down. After the change all measured plants held at zero on both layouts. Sixty-four patterns of each rain attack on two screens and two difficulties gave 26,880 drops. Previously 7,073 new warnings were less than 36 units from an active clock. Now the minimum gap is 40.
+- I played Mars Normal in a local browser with case unlocks, automatic fire and pauses between choices. The script drove through the opening card and the first 0.35 s of play. I took over at 5.1 s and reused my own earlier inputs for retries. I lost in rounds two and three. Catching both couriers earlier and dashing away from the last stamp volley helped me win the third game at 15,150 with two hearts, 18 crew cleared, six catches and 18 cards played. One recording timed out before control returned and is excluded. The continuous replay matched all 337 logged events apart from wall time. Shorter elapsed time raised the score to 18,478.
+- Five more Normal wins with scripted keys in isolated local browsers. Luna 17,320, Mars 17,994, Venus 19,328, Saturn 20,756 and Neptune 18,590. The 1280 × 720 recordings showed no gap above 32 ms in those five and the continuous replay. Type check, 216 tests and production build passed. The unpacked Apple silicon build served the player and art locally. Jump, dash, pause and resume worked at 393 × 852 in touch emulation.
+- The private ReturnToSender comparison plays the new recording alongside the separate existing reference. The before-and-after film compares two Cosmic Conquest releases. The original Office and Showdown arrangements remain. The story film uses the prior opening and a fresh Mars capture. The benchmark stays open for character expression, transitions and visual separation in crowded scenes. No physical phone or controller test.
+
 ## 2026-12-12 · The mail must go through
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

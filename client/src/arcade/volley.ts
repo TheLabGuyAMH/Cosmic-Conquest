@@ -68,6 +68,28 @@ export function scattering(piece:Knockaway,ms:number) {
   return {x:piece.x+t*piece.vx,y:piece.y+t*(piece.vy+535*t),angle:t*14,opacity:1-(ms/266)**2};
 }
 
+// Keep every warning clock in its own column. Leave the pink star a
+// longer head start so the next falling object can't ride on its tips.
+// Draw once from the free columns, even when the same seed repeats.
+export function rainLane(sim:Sim, pink:boolean) {
+  const free:number[]=[];
+  // Stagger the grid between showers so standing on a seam is risky.
+  const roll=sim.rng();
+  const pending=sim.projectiles.find(p=>p.warningMs && !p.motion);
+  const start=pending ? 16+(pending.x-16)%40 : 16+Math.floor(roll*1024)%20;
+  let oldest=start, best=-Infinity;
+  for(let x=start;x<=sim.arena.boss.x-5;x+=40) {
+    let clearance=Infinity;
+    for(const p of sim.projectiles) {
+      if(p.motion || !p.warningMs || p.x!==x) continue;
+      clearance=Math.min(clearance,p.y-(pink || p.pink ? 108 : 89));
+    }
+    if(clearance>=0) free.push(x);
+    else if(clearance>best) { oldest=x; best=clearance; }
+  }
+  return free.length ? free[Math.floor(roll*free.length)] : oldest;
+}
+
 // Face the flight direction without spinning the eyes upside down. The
 // falling stamp and rising bubble bank into the vertical part of the arc.
 export function tokenPose(p:Projectile,world:number) {

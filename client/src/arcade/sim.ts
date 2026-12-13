@@ -1,11 +1,11 @@
-import { advanceVolley, breakVolley, cover, spread, type Knockaway, type Volley } from "./volley";
+import { advanceVolley, breakVolley, cover, rainLane, spread, type Knockaway, type Volley } from "./volley";
 import { boardingMs, boardVehicle } from "./boarding";
 import { overlapsHero } from "./contact";
 import { atContact, type Catch } from "./gloves";
 import { aimX, aimY, throwOrigin, plantTime } from "./gesture";
 import { cross, aimSide, passStar, turnBack, struckByRival, type Crossing } from "./crossing";
 import { advanceFinale, releaseFinale } from "./finale";
-import { callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
+import { flight, callCrew, advanceCrew, returnCrew, sendBack, type ReturnPass } from "./relay";
 import { onStripe, type Hurdle } from "./course";
 import { shiftWeight, type Stance } from "./stance";
 import { counter, type Stumble } from "./spill";
@@ -87,7 +87,7 @@ export interface Sim {
   suspension: { y: number; v: number };
   impact: { x: number; y: number };
   catchPoint?: { x:number; y:number; at:number; loose?:Knockaway[] };
-  injury?: { x:number; y:number; at:number; token?:number; visor?:ReturnType<typeof hunterFrame> };
+  injury?: { x:number; y:number; at:number; token?:number; crew?:number; visor?:ReturnType<typeof hunterFrame> };
   throwMs: number;
   staggerMs: number;
   stumble?: Stumble;
@@ -132,7 +132,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("scatter" | "board" | "pitch" | "scuff" | "gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("crewBeat" | "scatter" | "board" | "pitch" | "scuff" | "gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -231,7 +231,7 @@ function spawn(sim: Sim, attack: ArcadeAttack, n: number): void {
   } else if (attack.kind === "aimed") {
     sim.projectiles.push({...shot(from.x, from.y, toward),age:0});
   } else if (attack.kind === "rain") {
-    const x = 16 + sim.rng() * (a.boss.x - 40);
+    const x = rainLane(sim,pink);
     // Spend the offscreen part of the fall showing where it will land.
     // Keep the original impact time, including the fraction of a tick
     // between crossing the top border and moving through open space.
@@ -541,6 +541,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
         token:hit && !hit.w && !hit.crew && (!hit.motion || ["stamp","skip","gust","orbit","tide"].includes(hit.motion))
           ? hit.pink ? 9 : routeFor(sim.boss.bounty).frame : undefined,
       };
+      if (hit?.crew) sim.injury.crew = flight(routeFor(sim.boss.bounty).frame,hit.age!).frame;
       // Freeze the actual drawing under a high hit. A switch to the
       // hurt drawing here would move a running head out from the flash.
       if (hit && !hit.w && hit.y<h.y) sim.injury.visor = hunterFrame(sim,h.fireCooldown>0);

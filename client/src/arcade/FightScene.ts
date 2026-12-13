@@ -16,6 +16,7 @@ import { hunterFrame, finishMotion, finishSounds } from "./hunter";
 import Phaser from "phaser";
 import { deputyFrame, leaveStreet, WINDUP } from "./pursuit";
 import { tumblePose } from "./tumble";
+import { flight } from "./relay";
 import { crewMotion, crewPose } from "./crew";
 import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 import { bountyById } from "@shared/game";
@@ -112,6 +113,7 @@ export class FightScene extends Phaser.Scene {
     this.load.on("loaderror", () => { this.broken = true; });
     const world = routeFor(boss.bounty).frame;
     this.load.spritesheet("town", "./game/serial/town-"+world+".webp", {frameWidth:192,frameHeight:192});
+    this.load.spritesheet("leap", "./game/serial/leap-"+world+".webp", {frameWidth:192,frameHeight:192});
     this.load.spritesheet("troupe", "./game/serial/troupe-"+world+".webp", {frameWidth:192,frameHeight:192});
     this.load.image("panorama", "./game/serial/panorama-" + world + ".webp");
     this.load.spritesheet("ferries", "./game/serial/ferries.webp", { frameWidth: 360, frameHeight: 120 });
@@ -295,6 +297,20 @@ export class FightScene extends Phaser.Scene {
     const pan = (x:number) => (x/sim.arena.width-.5)*1.15;
     const player = pan(sim.hero.x + ARCADE_HERO.width/2);
     for (const e of sim.events) {
+      if (e === "crewBeat") {
+        const crew = sim.projectiles.find(p=>p.crew);
+        const world = routeFor(sim.boss.bounty).frame;
+        const beat = (["board","spring","gather","spring","plunge"] as const)[world];
+        if (crew) playBlip(beat,world,.61,pan(crew.x));
+        continue;
+      }
+      if (e === "throw" && sim.act === 2) {
+        const drop = sim.projectiles.at(-1);
+        if (drop?.pink && drop.warningMs && !drop.motion) {
+          playBlip("tinkle",0,.75,pan(drop.x));
+          continue;
+        }
+      }
       if (e === "duel" || e === "scene") this.opts.onAct(sim.act);
       if (sim.act < 2 && sim.t - this.lastCry > 1150 &&
           (e === "throw" || e === "plunge" || (e === "pop" && sim.stats.cleared % 3 === 1))) {
@@ -416,7 +432,7 @@ export class FightScene extends Phaser.Scene {
 
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false, turn = 0) {
-    const crew = key === "troupe";
+    const crew = key === "troupe" || key === "leap";
     const edge = crew ? 1.6 : 1.15;
     if (crew) {
       for (const [dx,dy] of [[-3,1],[3,1],[0,4],[0,-3],[-2,-2],[2,-2],[-2,3],[2,3]]) {
@@ -892,7 +908,7 @@ export class FightScene extends Phaser.Scene {
         if (!piece || piece.y<30) continue;
         const {x,y,size,t,opacity} = piece;
         const sprite = p.motion==="chute" ? this.cel("stunts",1,x,y-12,72*(1-t))
-          : p.crew ? this.cel("troupe",13,x,y,64*(1-t))
+          : p.crew ? this.cel("leap",5,x,y,96*(1-t))
           : this.cel("effects",p.pink ? 9 : route.frame,x,y,size*(1-t));
         sprite.setAlpha(opacity).setRotation(t*2.7);
         for(const side of [-1,1]) {
@@ -907,15 +923,20 @@ export class FightScene extends Phaser.Scene {
         const warning = p.age! < 0;
         const cx = warning ? a.width - 22 : x;
         if (!warning) {
-          const move = crewMotion(route.frame,p.age!,false);
-          this.actor("troupe",move.frame,cx,y,64,false,move.angle);
-          g.fillStyle(INK,.42).fillEllipse(cx,a.ground-2,32,5);
+          const move = flight(route.frame,Math.max(0,p.age!-(1-alpha)*ARCADE_STEP_MS));
+          const depth = Math.max(0,1-move.rise/164);
+          g.fillStyle(INK,.19+.31*depth).fillEllipse(cx,a.ground-2,20+29*depth,4+3*depth);
+          if (move.feet && move.land<148) {
+            const t=move.land/148;
+            this.cel("stunts",6,cx+14+53*t,a.ground-6-10*t,25+18*t).setAlpha(1-t);
+          }
+          this.actor("leap",move.frame,cx,move.feet ? a.ground-move.feet : y,96,false,move.angle);
         }
         // The pink halo identifies the body you can return. While the
         // caller whistles the same star warns at the actual entry height.
         const pulse = Math.sin(sim.t/62);
-        g.lineStyle(2.8,PINK,.80).strokeCircle(cx,y,warning ? 14+3*pulse : 29+2*pulse);
-        this.cel("effects",9,cx-(warning ? 0 : 22),y-(warning ? 0 : 17),warning ? 27+5*pulse : 23);
+        g.lineStyle(2.8,PINK,.80).strokeCircle(cx,y,warning ? 14+3*pulse : 33+2*pulse);
+        this.drawToken(9,cx-(warning ? 0 : 26),y-(warning ? 0 : 20),warning ? 23+5*pulse : 17,0,deputyFrame(sim.t));
         continue;
       }
       if (p.motion && this.drawFinale(p,x,y)) continue;
@@ -989,7 +1010,7 @@ export class FightScene extends Phaser.Scene {
       const x = lerp(p.px,p.x), y = lerp(p.py,p.y);
       const angle = p.elapsed/51;
       this.cel("stunts",8,x-36,y,54);
-      this.cel("troupe",p.elapsed<85?12:p.elapsed<195?13:14,x,y,68).setRotation(p.elapsed<195?0:angle-3.83);
+      this.actor("leap",p.elapsed<70 ? 8 : p.elapsed>425 ? 6 : 5,x,y,96,true,Math.PI*2*Math.min(1,Math.max(0,(p.elapsed-70)/355)));
       for (let i=0; i<3; i++) {
         const theta = angle + i*2.094;
         this.cel("effects",9,x+35*Math.cos(theta),y+35*Math.sin(theta),15);
@@ -1071,13 +1092,19 @@ export class FightScene extends Phaser.Scene {
     for (const p of foreground) if (p.frame!==9) this.drawToken(p.frame,p.x,p.y,p.size,p.angle,p.face,p.flip);
     for (const p of foreground) if (p.frame===9) this.drawToken(p.frame,p.x,p.y,p.size,p.angle,p.face);
     if (sim.injury) {
-      const { x,y,at,token } = sim.injury;
+      const { x,y,at,token,crew } = sim.injury;
       const ms = sim.t + this.overMs - at;
       if (ms>=0 && ms<214) {
         // The first frame has to read on its own. A 27-pixel stamp and
         // its outline covered the tips of a 38-pixel burst on contact.
         const t = ms/214;
-        const size = (token===undefined ? 42 : 62) + 26*t;
+        if (crew!==undefined) {
+          // Keep the actual contact pose on the freeze, then kick it
+          // back off the hunter. This is debris, with no second hit.
+          this.cel("leap",t<.28 ? crew : 5,x+79*t,y-162*t+124*t*t,96)
+            .setRotation(4*t).setAlpha(1-t*t);
+        }
+        const size = (token===undefined && crew===undefined ? 42 : 62) + 26*t;
         this.cel("streaks",8+Math.floor(t*4),x,y,size).setAlpha(1-t*t);
         if (token!==undefined && ms<106) this.drawToken(token,x,y,24,0);
       }

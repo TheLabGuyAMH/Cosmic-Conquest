@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-12 · Give the courier and clock forward movement only in flight so their shoes stay planted during compression. Reserve separate columns for falling attacks in the simulation so the warning, the drawn object and the collision always agree.
+
 - 2026-12-12 · Fit the vehicle under the rider. Low flatbeds in round two leave room for the original body scale, including the stretched drawings. The simulation and drawing share the rail height. The full cab arrives only when the driver crouches to board it.
 
 - 2026-12-12 · Move the actual throws apart before drawing them so an open gap is safe to cross. Group them by launch tick so a caught star clears only its own neighbours. Recheck physical contact before damage to catch fast approaches without widening the glove or moving the hunter twice.
