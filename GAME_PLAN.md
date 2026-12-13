@@ -248,8 +248,8 @@ arrives only in Act II and III.
 The public chart follows the case prerequisites. Two chase locations come from each contract.
 The scoreboard counts the crew cleared, the duel and the time taken. Rivals warn through poses,
 text and sounds. Parry a pink star for a card, then land the card during a warning to cancel
-the attack. The second phase puts the rival on a machine. In the third, the machine surges
-between heights and the rival drives from inside the cockpit. A second attack changes
+the attack. In the second phase the rival rides a flatbed. In the third, the larger
+vehicle pulls in behind the bed and the driver takes the controls. A second attack changes
 the safe part of the stage. The hunter can interrupt it during the warning. Each driver winds up behind
 a fixed rail. A counter knocks them back. The cart and train keep their wheels
 on the ground while the seat rebounds. The airborne vehicles move with the driver.
@@ -315,6 +315,19 @@ At the end of the first round, let the interrupted jump and recoil settle.
 Each rival gets sixteen drawings to brace, jump onto the moving rig and
 absorb the landing. Keep the aim point over the ribs as the boots tuck.
 The deck and the sound of the boots respond on the same tick.
+Keep each actor at the scale used on the ground, from takeoff through
+the round on the flatbed. The rail sits low enough for an overhead throw.
+A shorter flight keeps the top of the leap below the score. The wheels turn
+with distance. Jumping to stamp or dive lifts the rider independently of
+the rail. If a card ends the round in the air, land before taking a seat.
+
+The five gated `flatbed.webp` sheets are 640 × 256. The top half is the deck.
+The lower half has 128-pixel cells with two wheel hubs, two propellers or
+one clock face as needed. Neptune leaves bubbles behind its tail instead.
+
+Build the ten Arcade lines from the original cast with the same pickup as
+the unedited line. The face follows that recording. Keep one close voice
+over the band. A delayed copy doubled the consonants in Quill’s challenge.
 
 Each case loads one wide painted sheet with three backgrounds, one per stop and
 one for the duel. Keep the detailed clue images in the investigation. Leave a

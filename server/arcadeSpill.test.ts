@@ -58,12 +58,13 @@ test("a card interrupts a moving rival, carrying the chest and feet through one 
 
 test("mounted counters do not lift the carriage or leave a footfall in the next round",()=>{
   const s=newSim(ARCADE_BOSSES["red-sands"],"normal",17,true);
-  const a=s.arena,b=a.boss;
   s.act=2;
   s.reel=0;
-  s.phase=2;
   s.bossHp=s.bossMaxHp*.6;
-  b.y=a.ground-b.h-106;
+  // Carry the chest target through the actual landing before aiming a card.
+  for(let i=0;i<57;i++) step(s,idle);
+  assert.equal(s.phase,2);
+  assert.equal(s.boardingMs,0);
   s.attack={index:0,state:"telegraph",ms:707,nextMs:0,fired:0};
   const x=aimX(s),y=aimY(s);
   s.shots=[{x,y,px:x,py:y,big:true,damage:10,vx:0,vy:0}];

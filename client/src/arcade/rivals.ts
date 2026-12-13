@@ -1,4 +1,4 @@
-import { boardVehicle } from "./boarding";
+import { boardVehicle, rail, takeSeat } from "./boarding";
 import { recoil } from "./spill";
 import { followTorso } from "./gesture";
 import { suspension } from "./cockpit";
@@ -30,8 +30,7 @@ const chest = [
   [[-4,164],[-11,144],[0,144],[-22,135],[-29,125],[-27,123],[-24,134],[0,114],[-25,146],[-34,23],[-27,158],[-22,119],[-29,141],[-14,144],[-4,164],[-7,170]],
 ];
 function flourishScale(sim: Sim) {
-  return sim.phase === 1 ? (sim.arena.width > 400 ? .77 : .57) :
-    (sim.arena.width > 400 ? .51 : .55);
+  return sim.arena.width > 400 ? .77 : .57;
 }
 
 // Palm or pan centre on the release drawing. The stamp falls
@@ -124,7 +123,21 @@ export function moveRival(sim: Sim) {
   const ready = bracing(sim);
   const style = routeFor(sim.boss.bounty).frame;
   const wide = arena.width > 400;
-  const home = homeMark(arena.width);
+  const seat = takeSeat(sim);
+  if(seat) {
+    // A card can end the round halfway through a stamp. Land the rider
+    // on the waiting bed before settling into the seat.
+    const deck=arena.ground-rail(sim)-b.h;
+    b.y+=Math.max(-6,Math.min(6,deck-b.y));
+    b.focus=seat.height;
+    b.lean=seat.lean;
+    b.vx=0;
+    return false;
+  }
+  // The captain needs room for her cape when she sweeps into a gust.
+  // Bring the gondola in from the wing over the first 12 ticks of riding.
+  const inset = style===2 && phase===2 ? 13*ease((950-(sim.line?.ms ?? 0))/200) : 0;
+  const home = homeMark(arena.width)-inset;
   // duel() advances the attack clock after movement. Project the
   // next pose here so the impact, aim and ink share a single tick.
   const move = signature(sim, ARCADE_STEP_MS);
@@ -154,16 +167,11 @@ export function moveRival(sim: Sim) {
   // cannot carry the painted body or its collision box past the wing.
   b.x = Math.min(home, Math.max(hero.x + ARCADE_HERO.width + 26, b.x + b.vx));
   if (b.x === home && b.vx > 0) b.vx = 0;
-  // A ground actor can jump freely. High machines heave less so the
-  // rider's head stays clear of the health strip even during a throw.
-  // The two wheeled chassis ride on the deck. In the final round a
-  // driver's sprung seat takes the kick instead of lifting the wheels.
-  const rolling = style < 2;
-  const wave = phase === 2 ? 5 : 13;
-  const ride = rolling ? (phase === 3 ? (wide ? 110 : 92) : 106)
-    : 106 + wave * Math.sin(rhythm * .93) + (phase === 3 ? 5 : 0);
-  const mounted = ride + (phase === 3 && rolling ? 0 : Math.min(5, (move?.lift ?? 0) * .1));
-  const lift = phase === 1 ? reaction?.lift ?? move?.lift ?? 0 : mounted;
+  // The second jump clears the rail without pulling the wheels off the
+  // road. The pilot in the third round has a separate sprung seat.
+  const ride = style < 2 ? (wide ? 110 : 92) : 111+13*Math.sin(rhythm*.93);
+  const lift = phase===1 ? reaction?.lift ?? move?.lift ?? 0 :
+    phase===2 ? rail(sim)+(move?.lift ?? 0)*.39 : ride;
   const y = arena.ground - b.h - lift + (phase === 3 ? suspension(sim) : 0);
   if (reaction && phase===1) b.y = y;
   else b.y += Math.max(-9, Math.min(9, y - b.y));

@@ -30,9 +30,10 @@ export function heldProp(world: number, frame: number) {
   return {x,y};
 }
 
+export const standingScale=(wide:boolean)=>wide ? .65 : .49;
 export function actorScale(sim: Sim) {
   const wide = sim.arena.width > 400;
-  return sim.phase === 1 ? (wide ? .65 : .49) : (wide ? .412 : .455);
+  return sim.phase < 3 ? standingScale(wide) : (wide ? .412 : .455);
 }
 
 // The material released on a wave runs along the ground. In the second
@@ -130,7 +131,7 @@ const ribs = [
 export function followTorso(sim: Sim, move?: { lean: number; height: number }) {
   const b = sim.arena.boss;
   const frame = gesture(sim);
-  const rest = sim.phase === 1 ? (sim.arena.width > 400 ? 106 : 78) : 67;
+  const rest = sim.phase < 3 ? (sim.arena.width > 400 ? 106 : 78) : 67;
   const ink = actorScale(sim);
   const height = frame !== undefined ? ribs[frame][1]*ink : move?.height ?? rest;
   const lean = frame !== undefined ? ribs[frame][0]*ink : move?.lean ?? -6;

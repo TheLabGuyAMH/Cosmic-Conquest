@@ -17,21 +17,20 @@ def ffmpeg(*args, pcm=None):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *args], input=pcm, check=True)
 
 def voices():
-    # A short slap echo and a band-limited second voice like an arena PA.
+    # Keep the chest in the close mic. The band plays more quietly under these lines.
+    # A short delay doubled consonants in the mono calls.
+    # Preserve the original pickup for the mouth drawings in acting.ts.
+    chain = ("highpass=f=72,equalizer=f=170:t=q:w=0.8:g=1.5,"
+             "equalizer=f=375:t=q:w=1.2:g=-0.8,equalizer=f=3200:t=q:w=1.6:g=1,"
+             "acompressor=threshold=-19dB:ratio=2.2:attack=10:release=104,"
+             "loudnorm=I=-18:TP=-3,volume=-3.8dB")
     for line in sorted((AUDIO / "voice-raw/taunt").glob("*/line.mp3")):
         case = line.parent.name
         folder = AUDIO / "voice/arcade" / case
         folder.mkdir(parents=True, exist_ok=True)
-        for source, name, effect in [
-            ("taunt", "call", "aecho=0.86:0.84:74|127:0.22|0.09"),
-            ("outro", "wrap", "equalizer=f=1650:t=q:w=1.3:g=2"),
-        ]:
-            # Leave room for the bell and music when a mono voice is mixed
-            # onto both channels. The Neptune call previously peaked over 0 dB.
-            chain = ("highpass=f=220,lowpass=f=5600,acompressor=threshold=-19dB:ratio=3:attack=6:release=120,"
-                     + effect + ",loudnorm=I=-18:TP=-2,volume=-3.8dB")
+        for source, name in [("taunt", "call"), ("outro", "wrap")]:
             ffmpeg("-i", AUDIO / "voice-raw" / source / case / "line.mp3",
-                   "-af", chain, "-ar", "24000", "-ac", "1", "-b:a", "56k", folder / (name + ".mp3"))
+                   "-af", chain, "-ar", "24000", "-ac", "1", "-b:a", "72k", folder / (name + ".mp3"))
 
 # Edit from the same performances used in the main game. On each reel,
 # open on a pickup and cut to another chorus on the beat. Two independent

@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { routeFor } from "../shared/arcade.js";
+import { bedHeight } from "../client/src/arcade/boarding.js";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { newSim,step } from "../client/src/arcade/sim.js";
 import { overlapsHero } from "../client/src/arcade/contact.js";
@@ -16,7 +18,7 @@ test("stars clear their neighbours on both screens and the fan leaves the releas
       kinds.add(a.kind);
       const s=newSim(boss,"normal",7,wide);
       s.act=2;s.phase=i+1;s.reel=0;
-      if(i)s.arena.boss.y-=106;
+      if(i)s.arena.boss.y-=i===1 ? bedHeight(routeFor(boss.bounty).frame,wide) : 106;
       s.attack={index,state:"telegraph",ms:a.telegraphMs,fired:0,nextMs:0};
       for(let j=0;j<144&&!s.projectiles.length;j++) step(s,idle);
       const fan=s.projectiles.filter(p=>p.volley);

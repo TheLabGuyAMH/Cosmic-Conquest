@@ -2,6 +2,18 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · The mail must go through
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. In the earlier wide view a rival shrank by more than a third when jumping onto the roof. Five new painted flatbeds give the cast room to board at full size. Keep the rider's leap independent of the wheels or propellers. The boots, the sound of the impact and the first compression share the landing. Bring the larger vehicle in behind the crouching rider at the start of round three.
+- A protected test measuring the drawings in all five fights on wide and tall screens exposed clipping on Venus. After moving the gondola inward, the smallest measured right margin was 8.2 units and the highest drawing began 43.8 units from the top. The stage in this test starts just before round two.
+- Five full scripted Normal wins in isolated browsers with local case unlocks. Luna 15,906, Mars 19,196, Venus 18,233, Saturn 18,776 and Neptune 19,149. No gap between captured frames above 33 ms in these runs. This does not establish timing on other devices. The production build on a simulated 393-pixel phone responded to jump, dash, pause and resume. The type check, all 213 tests and production build passed.
+- I took over on Mars Normal at 56.1 seconds after a scripted chase and almost all of round one. Automatic fire on, paused between 40 decisions. I caught four pink stars in the air, lost a heart to a courier and another to a falling star one tick before my second press. The scoreboard recorded a win at 14,525 with seven catches total, two hits, 19 crew and 19 cards played. A replay with a fresh pattern scored 18,958 and missed the second hit. With the original pattern the replay matched all 338 recorded events and every combat statistic. The game scores elapsed time from the server, including pauses. My run took 224.511 s and the continuous playback took 92.621 s, scoring 17,963. The final film replays those same 338 events with the new vocal mix, 92.694 s by the server clock and 17,956 points. All results were local.
+- Hearing the introduction against the music revealed a doubled, thin sound in Quill’s line. Returned to the ten original vocal takes for the five challenges and endings, removed the delayed copy on calls, lowered the cutoff from 220 Hz to 72 Hz and eased the compression. All ten match the lengths of the original takes to within one sample at 24 kHz, leaving mouth timing intact. Peaks remained below −6 dB. I listened to each line.
+- The 48-second film combines the existing illustrated opening with a fresh capture from Mars through the rival introduction. I reviewed sampled frames and listened across the tracks of the opening, the win, the five settings and the motion study. The earlier and current versions play side by side in the latter, with slowed sound on three excerpts. The private player synchronizes the Arcade edit with the separate Studio MDHR trailer excerpt in the existing Drivers comparison.
+- Comparison open. The courier is hard to track across the mail wagon. Standing and landing drawings can change shape abruptly. The original score remains in place. No claim of unaided real-time play or physical controller testing.
+
 ## 2026-12-12 · Split the delivery
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

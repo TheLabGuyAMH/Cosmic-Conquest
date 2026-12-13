@@ -1,4 +1,4 @@
-import { boarding } from "./boarding";
+import { bedWidth, boarding, rail, takeSeat } from "./boarding";
 import { scattering, tokenPose } from "./volley";
 import { drawTown, listen, type StreetLife } from "./town";
 import { kick } from "./movement";
@@ -128,7 +128,7 @@ export class FightScene extends Phaser.Scene {
     this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
     this.load.spritesheet("pilot", API_BASE + "/api/art/boss/" + boss.bounty + "/pilot.webp", { frameWidth: 384, frameHeight: 384 });
     this.load.image("rig", API_BASE + "/api/art/boss/" + boss.bounty + "/rig.webp");
-    this.load.image("lift", "./game/serial/lift.webp");
+    this.load.image("flatbed", API_BASE + "/api/art/boss/" + boss.bounty + "/flatbed.webp");
     this.load.spritesheet("rival", API_BASE + "/api/art/boss/" + boss.bounty + "/duel.webp", { frameWidth: 288, frameHeight: 288 });
   }
 
@@ -179,6 +179,10 @@ export class FightScene extends Phaser.Scene {
     const { boss, mode, seed, wide } = this.opts;
     this.sim = newSim(boss, mode, seed, wide);
     const a = this.sim.arena;
+    const bed = this.textures.get("flatbed");
+    bed.add(0,0,0,0,640,128);
+    bed.add(1,0,0,128,128,128);
+    bed.add(2,0,128,128,128,128);
     const cam = this.cameras.main;
     cam.setZoom(RENDER_SCALE);
     cam.centerOn(a.width / 2, a.height / 2);
@@ -603,32 +607,24 @@ export class FightScene extends Phaser.Scene {
       const foot = lerp(b.py,b.y) + b.h;
       const wide = a.width > 400;
       const change = sim.phase === 3 && sim.line ? (1800-sim.line.ms)/730 : 1;
-      const cockpit = sim.phase === 3 && change >= .36 && !down;
+      const seat = takeSeat(sim);
+      const cockpit = sim.phase === 3 && !seat && !down;
       const fall = down ? curtain(this.overMs,b.y+b.h,a.ground,route.frame,wide) : null;
       const jump = down ? undefined : boarding(sim);
-      const rigSize = 181 * (wide ? 1 : .81);
       if (!down) g.fillStyle(INK,.55).fillEllipse(lerp(b.px,b.x)+42,a.ground-1,sim.phase === 1 ? 84 : 136,10);
       if (fall && sim.phase === 3) {
         // Keep the last chassis under the rider until it has rolled out.
         const shift = 369 * Math.min(1,this.overMs/690)**2;
         this.drawCockpit(b.x+42,foot,route.frame,false,shift);
-      } else if (sim.phase > 1 && !cockpit) {
-        // The chassis enters sideways while the rider vaults up. Keep the
-        // native aspect ratio and the bottom of the hull above the deck.
-        const approach = jump?.approach ?? 0;
-        const deck = jump ? a.ground-jump.roof : foot;
-        const roll = down ? Math.min(1,this.overMs/680) : 0;
-        const center = lerp(b.px,b.x) + 48 + (a.width - b.x + 50) * approach + 225 * roll**2;
-        const rig = this.cel("rig",0,center,0,rigSize);
-        const height = rigSize * rig.height / rig.width;
-        rig.setDisplaySize(rigSize,height);
-        rig.y = Math.min(a.ground-height/2+1,deck+rigSize*.135);
-        if (route.frame < 2) this.drawWheels(route.frame,rig);
-        this.cel("lift",0,center-5,deck+4,124).setDisplaySize(124,15);
+      } else if (sim.phase===2 || seat) {
+        const center=lerp(b.px,b.x)+42;
+        if(seat) this.drawCockpit(center,foot,route.frame,false,(a.width-center+127)*seat.approach);
+        const offset=(a.width-center+125)*(jump?.approach ?? 0);
+        this.drawFlatbed(route.frame,center+offset,a.ground-(jump?.roof ?? rail(sim)));
       }
       // Keep each drawing's planted foot at the same height. The widest
       // poses need more space, and the upper lane has less headroom.
-      const onFoot = sim.phase === 1 ? 1 : 0;
+      const onFoot = sim.phase < 3 ? 1 : 0;
       const scale = wide ? 1.12 + .59*onFoot : 1.19 + .07*onFoot;
       const normal = [126, 155, 125, 124, 131, 139, 135, 118, 131, 131, 119, 133, 149, 112][pose];
       const rest = [123,152][pose - 23];
@@ -664,7 +660,9 @@ export class FightScene extends Phaser.Scene {
           }
         }
       } else if (cockpit) this.drawCockpit(lerp(b.px,b.x)+42,foot,route.frame,!!signal);
-      else if (jump) {
+      else if (seat) {
+        this.actor("boarding",seat.frame,lerp(b.px,b.x)+42+seat.dx,foot-157*seat.size,320*seat.size);
+      } else if (jump) {
         const x = lerp(b.px,b.x)+42;
         // On the contact frame both soles and the sprung roof move together.
         const y = jump.land>=0 ? a.ground-jump.roof : foot;
@@ -756,6 +754,11 @@ export class FightScene extends Phaser.Scene {
       } else if (sim.stance && !down) {
         this.drawParts(stanceParts(sim,sim.stance,alpha),lerp(b.px,b.x)+42,feet,1,undefined,1);
       } else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
+      if (!down && change>.21 && change<.64) {
+        const u = (change-.21)/.43;
+        for(const side of [-1,0,1]) this.cel("effects",8,bx+(19+79*u)*side,a.ground-28-56*u,
+          74+59*Math.sin(u*Math.PI)).setAlpha(Math.sin(u*Math.PI));
+      }
       if (!down && sim.bossFlashMs > this.overMs) {
         const t = 1-(sim.bossFlashMs-this.overMs)/60;
         this.cel("streaks",8+Math.floor(4*t),sim.impact.x,sim.impact.y,22+23*t)
@@ -1114,6 +1117,37 @@ export class FightScene extends Phaser.Scene {
 
   // Wheel centres come from the painted hubs. A brass bolt and a rim glint
   // turn with distance travelled so braking stops the wheel immediately.
+  private drawFlatbed(world:number,x:number,top:number) {
+    const width=bedWidth(this.sim.arena.width>400);
+    const scale=width/640;
+    const place=(slot:number,axis:number,offset:number)=>
+      this.cel("flatbed",slot,x+(axis-320)*scale,top+offset*scale,128*scale);
+    const floor=this.sim.arena.ground;
+    // Compress the tyres on impact. Roll from distance travelled so a
+    // stationary wagon and a reversed wagon keep the correct phase.
+    const load=world<2 ? (floor-top)/((world===0?114:109)*scale) : 1;
+    this.cel("flatbed",0,x,top,width).setOrigin(.5,0).setDisplaySize(width,128*scale*load);
+    if(world<2) {
+      const hubs=world===0?[139.5,499]:[146.5,504];
+      const angle=(x-this.sim.arena.width)/((world===0?40:47)*scale);
+      for(let i=0;i<2;i++)
+        place(i+1,hubs[i],(world===0?74.5:62)*load).setRotation(angle);
+    } else if(world===2) {
+      for(let i=0;i<2;i++){
+        const span=128*scale*Math.max(.21,Math.abs(Math.sin(this.sim.t/46+i)));
+        place(i+1,i ? 476 : 160.5,84).setDisplaySize(span,128*scale);
+      }
+    } else if(world===3) {
+      const tick=this.sim.t/404;
+      place(1,319.5,46.5).setRotation(Math.PI/6*(Math.floor(tick)+Math.min(1,(tick%1)*6)));
+    } else {
+      for(let i=0;i<3;i++) {
+        const u=(this.sim.t/570+i/3)%1;
+        this.g.lineStyle(1.5,0xbefeff,.88*(1-u)).strokeCircle(x+width*.43+32*u,top+56*scale-36*u,1+5*u);
+      }
+    }
+  }
+
   private drawWheels(world: number, rig: Phaser.GameObjects.Image) {
     const { x, displayWidth: size } = rig;
     const { angle: rake, margin } = axle(world,size);

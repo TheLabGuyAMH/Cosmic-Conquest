@@ -66,7 +66,7 @@ export function recoil(sim: Sim) {
   const pose = time<0 ? flight<a ? 0 : flight<b ? 1 : flight<c ? 2 : 3
     : rise<d ? 4 : rise<e ? 5 : rise<f ? 6 : 7;
   const wide = sim.arena.width>400;
-  const size = sim.phase===1 ? (wide ? .744 : .57) : (wide ? .51 : .55);
+  const size = wide ? .744 : .57;
   const [x,y] = ribs[world][pose];
   return {pose, time, lift, size, lean:x*size, height:y*size};
 }
