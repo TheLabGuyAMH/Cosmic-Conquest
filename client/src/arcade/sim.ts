@@ -1,3 +1,4 @@
+import { boardingMs, boardVehicle } from "./boarding";
 import { overlapsHero } from "./contact";
 import { atContact, type Catch } from "./gloves";
 import { aimX, aimY, throwOrigin, plantTime } from "./gesture";
@@ -129,7 +130,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("pitch" | "scuff" | "gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("board" | "pitch" | "scuff" | "gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -593,10 +594,26 @@ function duel(sim: Sim, dt: number) {
   const fraction = sim.bossHp / sim.bossMaxHp;
   const reached = sim.boss.phases.filter((p) => fraction <= p.at).length;
   if (reached > sim.phase) {
-    if (sim.phase === 1) sim.boardingMs = 410;
+    if (sim.phase===1 && reached===2) {
+      // Finish a real counter before replacing the actor with the rider.
+      // For a signature jump caught in flight, take the short falling
+      // recovery. Never continue a volley past the phase boundary.
+      sim.projectiles = [];
+      sim.cue = null;
+      if (sim.staggerMs) return;
+      const b = sim.arena.boss;
+      if (b.y+b.h < sim.arena.ground-.01) {
+        counter(sim);
+        sim.attack = { index:0, state:"rest", ms:900, fired:0, nextMs:0 };
+        sim.throwMs = 0;
+        return;
+      }
+      sim.boardingMs = boardingMs;
+    }
     sim.returnPass = undefined;
     sim.phase = reached;
     if (reached === 3) sim.suspension.v = 185;
+    else boardVehicle(sim);
     sim.projectiles = [];
     sim.throwMs = 0;
     sim.attack = { index: 0, state: "rest", ms: 900, fired: 0, nextMs: 0 };

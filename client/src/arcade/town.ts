@@ -60,9 +60,11 @@ export function drawTown(sim:Sim, town:StreetLife, distance:number, draw:Draw) {
     ((start*w-travel*rate+extra+margin)%span+span)%span-margin;
   const fade = (x:number) => {
     let d = Math.abs(h.x+11-x);
-    if (duel) d=Math.min(d,Math.abs(sim.arena.boss.x-x));
+    if (duel) d=Math.min(d,Math.abs(sim.arena.boss.x+42-x)-28);
+    for (const r of sim.runners) d=Math.min(d,Math.abs(r.x-x));
     for (const p of sim.hurdles) d=Math.min(d,Math.abs(p.x-x));
-    return .55+.45*Math.min(1,d/94);
+    const u = Math.max(0,Math.min(1,(d-14)/96));
+    return .23+.77*u*u*(3-2*u);
   };
   const clock = Math.floor(t/136);
   const feet = low-40;
@@ -85,7 +87,7 @@ export function drawTown(sim:Sim, town:StreetLife, distance:number, draw:Draw) {
 
   const hanging = (frame:number,x:number,size:number,mirrored=false)=>{
     const reach = size*k;
-    draw(frame,x,24,reach,.025,.94,swing(town.shock,x,t,reach),mirrored);
+    draw(frame,x,24,reach,.025,duel && sim.phase>1 ? .88*fade(x) : .91,swing(town.shock,x,t,reach),mirrored);
   };
   hanging(8,lane(act===1 ? .8 : .058,.77),104);
   hanging(act===0?9:14,lane(act===1 ? .22 : .81,.77),80,true);

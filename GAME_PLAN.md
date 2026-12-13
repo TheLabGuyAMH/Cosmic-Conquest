@@ -307,6 +307,14 @@ A press during the brief pause on impact takes effect as soon as movement resume
 A jump pressed just before landing or just after stepping off an edge still works.
 A dash tap in the last four ticks of recovery keeps its direction. Taking a hit,
 dropping through a lift or parrying cancels the pending dash.
+Press jump during a ground slide to trade the rest of the protected dash
+for a running leap. The earliest push is five ticks into the slide.
+Steering back cuts the extra sideways speed. The dash still needs to recharge.
+
+At the end of the first round, let the interrupted jump and recoil settle.
+Each rival gets sixteen drawings to brace, jump onto the moving rig and
+absorb the landing. Keep the aim point over the ribs as the boots tuck.
+The deck and the sound of the boots respond on the same tick.
 
 Each case loads one wide painted sheet with three backgrounds, one per stop and
 one for the duel. Keep the detailed clue images in the investigation. Leave a

@@ -120,5 +120,10 @@
   "pitch1": 118,
   "pitch2": 119,
   "pitch3": 120,
-  "pitch4": 121
+  "pitch4": 121,
+  "board0": 122,
+  "board1": 123,
+  "board2": 124,
+  "board3": 125,
+  "board4": 126
 }

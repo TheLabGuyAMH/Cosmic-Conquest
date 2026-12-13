@@ -117,6 +117,14 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     h.variableJump = false;
     sim.events.push("dash");
   }
+  // A tapped jump can push off the sliding boot after the first five
+  // ticks. It costs the rest of the protected dash, including its glide.
+  // Check actual support here, so leaving a ledge cannot buy an air jump.
+  const push = grounded && h.jumpBufferMs>0 && h.dashMs>0 && h.dashMs<=H.dashMs-5*tick+.01;
+  if (push) {
+    h.dashMs = 0;
+    h.launchRun = true;
+  }
   if (h.jumpBufferMs > 0 && h.coyoteMs > 0 && !h.dashMs) {
     h.recoilMs = h.jumpBufferMs = h.coyoteMs = h.landMs = h.airMs = 0;
     // Inherit the lift's own motion, excluding the chase camera. A
@@ -129,6 +137,13 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
       // leave more room to steer on the way down.
       const limit = ride.ferry ? Math.min(246, camera * 1.45) : 115;
       h.liftDrift = Math.max(-limit, Math.min(limit, (ride.x-ride.px!)/seconds + camera));
+    }
+    if (push) {
+      // Transfer only the remaining slide speed. Reverse steering
+      // sheds that extra velocity just as it does on a moving lift.
+      const excess = Math.max(0,h.vx*h.dashDir-H.speed);
+      h.vx -= h.dashDir*excess;
+      h.liftDrift = Math.max(-216,Math.min(216,h.liftDrift+h.dashDir*Math.min(127,excess)));
     }
     const boost = ride && dir ? kick(ride) : 0;
     if (boost) {

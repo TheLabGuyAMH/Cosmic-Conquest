@@ -379,6 +379,20 @@ def foley():
     for district in range(5):
         bank[f"pitch{district}"] = (.77*bank[f"toss{district}"] + .65*wood(118)
                                    +brush(350,1820,.046,.006,.017))
+    # The two boots hit a fraction apart. A loose kitchen lid, train
+    # coupling, taut canvas, clock escapement or air tank answers them.
+    boots = (wood(133)+strike(82,.071,0,121)+brush(240,1710,.061)
+             +.77*wood(179,.039)+.55*strike(106,.056,.042,48))
+    for district, tail in enumerate([
+        .47*bell(751,.122,.028)+.35*bell(1392,.096,.072)+.29*wood(445,.161),
+        strike(197,.063,.016,174)+.72*wood(245,.126)+.35*bell(874,.132,.131)
+        +.46*brush(540,5060,.138,.058,.033),
+        .87*brush(180,2790,.135,.014,.038)+.59*reed(329,169,.158,.036),
+        .58*wood(431,.082)+.5*wood(312,.156)+.42*bell(1175,.152,.218),
+        brush(240,5200,.117,.035,.032)+sum(.57*strike(hz,.036,.069*i+.052,-hz*.72)
+                                       for i,hz in enumerate([339,472,688])),
+    ]):
+        bank[f"board{district}"] = boots + tail
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
     room *= .16/np.linalg.norm(room)

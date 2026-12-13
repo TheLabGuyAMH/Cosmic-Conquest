@@ -104,7 +104,7 @@ export function actingParts(sim: Sim, s: Balance, hip: number, height: number,
   const tilt = turn + body - .085 - (low ? .135 : .05)*prepare;
   const head = look + turn*.35 + nod*1.45;
   const shirt = [65,64,61,65,62][world];
-  const chin = [45,48,47,53,47][world];
+  const chin = [51,54,53,59,53][world];
   const neckX = hip + shirt*Math.sin(tilt);
   const neckY = -height+9 - shirt*Math.cos(tilt);
   const piece = (frame: number,x: number,y: number,angle: number,size: number): Piece =>

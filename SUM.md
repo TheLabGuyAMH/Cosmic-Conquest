@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · A running leap
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. Let the hunter jump out of a ground dash after five ticks. Preserve a share of the slide’s speed and end protection on takeoff. Hold the cooldown. After an interrupted attack the rival recovers before jumping. Use 16 new drawings per rival, a sprung platform and five new sounds in the original score. Bring faces forward and soften the scenery near moving characters.
+- The counter that used to shrink Quill straight onto a train now lands him on the floor at 55.80 seconds in the scripted Mars run. He takes off at 56.42 and lands at 56.85. A test caught the first drawing using the previous target, now corrected. In ten checks covering the five rivals on both screen shapes, all 16 drawings appeared and the drawn heads cleared the health bar. The phone simulation on Mars showed the dash and jump over a barrier, then pause and resume. The first tap had been too early in the opening illustration.
+- Type check, 206 tests and build passed. The browser recordings on Normal and their local score rows show wins on Luna at 17,956, Mars at 19,233, Venus at 18,983, Saturn at 20,646 and Neptune at 19,041. Venus needed a separate launch after the development server competed for a cache folder. Mars captured 5,592 frames in 93.23 seconds with four intervals over 23 ms.
+- My first recording with automated streets stopped receiving input at the duel and lost before the intended handover at 2,264. I took over on a new run at 37.35 seconds with automatic fire and pauses for input. Four counters landed. The slide caught me when I jumped from a dash, then falling stamps hit me twice. Quill won in the first round at 3,261. Taking out the pauses also cuts the music. The complete scripted win plays continuously.
+- The game still needs clearer separation where a stamp meets the star, smoother changes between the standing and full-body art and physical controller and phone testing. Keep the Cuphead benchmark open.
+
 ## 2026-12-12 · Return the pink star
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

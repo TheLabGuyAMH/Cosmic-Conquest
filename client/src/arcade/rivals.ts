@@ -1,3 +1,4 @@
+import { boardVehicle } from "./boarding";
 import { recoil } from "./spill";
 import { followTorso } from "./gesture";
 import { suspension } from "./cockpit";
@@ -118,6 +119,7 @@ export function moveRival(sim: Sim) {
   const b = arena.boss;
   b.px = b.x;
   b.py = b.y;
+  if (boardVehicle(sim)) return false;
   if (sim.crossing) return advanceCrossing(sim, sim.crossing);
   const ready = bracing(sim);
   const style = routeFor(sim.boss.bounty).frame;
@@ -161,10 +163,7 @@ export function moveRival(sim: Sim) {
   const ride = rolling ? (phase === 3 ? (wide ? 110 : 92) : 106)
     : 106 + wave * Math.sin(rhythm * .93) + (phase === 3 ? 5 : 0);
   const mounted = ride + (phase === 3 && rolling ? 0 : Math.min(5, (move?.lift ?? 0) * .1));
-  // The rider springs up as the carriage rolls in and settles onto it.
-  const boarding = 1 - sim.boardingMs / 410;
-  const lift = phase === 1 ? reaction?.lift ?? move?.lift ?? 0
-    : mounted * (1 - (1 - boarding)**3) + 10 * arc(boarding);
+  const lift = phase === 1 ? reaction?.lift ?? move?.lift ?? 0 : mounted;
   const y = arena.ground - b.h - lift + (phase === 3 ? suspension(sim) : 0);
   if (reaction && phase===1) b.y = y;
   else b.y += Math.max(-9, Math.min(9, y - b.y));

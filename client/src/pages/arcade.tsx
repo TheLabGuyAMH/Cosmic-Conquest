@@ -358,7 +358,7 @@ function Intro({
           <dt>{touch ? "Jump" : "Z"}</dt>
           <dd>Hold to reach a lift. For extra distance, jump sideways as the lift springs back or the car speeds up. Tap again in midair on a pink star to bounce. In the chase, the star flies back and knocks down one enemy. Parry a charging rival to send them flying back.</dd>
           <dt>{touch ? "Dash" : "X"}</dt>
-          <dd>Dash through danger. Shoot a flyer down onto a runner for a double.</dd>
+          <dd>Dash through danger. Jump out of a ground dash for extra distance. Drop a flyer on a runner for a double.</dd>
           <dt>{touch ? "Card" : "V"}</dt>
           <dd>Land a card during a warning to stop the attack.</dd>
           {!touch && <><dt>C / P</dt><dd>C toggles automatic fire. P pauses.</dd></>}

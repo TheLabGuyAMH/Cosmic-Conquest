@@ -1,3 +1,4 @@
+import { boarding } from "./boarding";
 import { drawTown, listen, type StreetLife } from "./town";
 import { kick } from "./movement";
 import { callFace } from "./acting";
@@ -120,7 +121,7 @@ export class FightScene extends Phaser.Scene {
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
-    for (const sheet of ["gesture","release","acting","crossing","flourish","spill"]) {
+    for (const sheet of ["gesture","release","acting","crossing","flourish","spill","boarding"]) {
       this.load.spritesheet(sheet, API_BASE + "/api/art/boss/" + boss.bounty + "/" + sheet + ".webp", { frameWidth: 320, frameHeight: 320 });
     }
     this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
@@ -147,12 +148,12 @@ export class FightScene extends Phaser.Scene {
       return this.add.image(0, 27, "panorama", i);
     };
     if (!ctx || !(art instanceof HTMLImageElement || art instanceof HTMLCanvasElement)) return original();
-    ctx.filter = "saturate(.9) contrast(.9) brightness(1.06) blur(.85px)";
+    ctx.filter = "saturate(.88) contrast(.85) brightness(1.02) blur(1.28px)";
     ctx.drawImage(art, 0, top, width, height, 0, 0, width, height);
     ctx.filter = "none";
     const [sky,horizon,ground] = [
       ["#43609a","#fff3cd","#afbac7"],
-      ["#455e83","#ffe6ba","#f1a483"],
+      ["#455e83","#ffe6ba","#977d94"],
       ["#147581","#fff6cb","#82c9b3"],
       ["#584880","#ffe3b2","#88abc2"],
       ["#184565","#c4ffea","#59aeb4"],
@@ -161,8 +162,8 @@ export class FightScene extends Phaser.Scene {
     mist.addColorStop(0,sky+"1a");
     mist.addColorStop(.25,sky+"13");
     mist.addColorStop(.54,horizon+(i===2 ? "53" : "64"));
-    mist.addColorStop(.84,ground+"54");
-    mist.addColorStop(1,sky+"64");
+    mist.addColorStop(.79,ground+"85");
+    mist.addColorStop(1,sky+"a4");
     ctx.fillStyle = mist;
     ctx.fillRect(0,0,width,canvas.height);
     const texture = this.textures.addCanvas("scenery" + i, canvas);
@@ -326,8 +327,14 @@ export class FightScene extends Phaser.Scene {
       } else if (e === "heel") {
         this.nearHeel = !this.nearHeel;
         playBlip(this.nearHeel ? "heel" : "toe",0,.88,player);
+      } else if (e === "board" || e === "vault") {
+        if (e==="board") this.shake(86,1.5);
+        playBlip(e,routeFor(sim.boss.bounty).frame,1,pan(sim.arena.boss.x+42));
       } else if (e === "spring") {
         playBlip("spring",routeFor(sim.boss.bounty).frame,1,player);
+      } else if (e === "jump" && sim.hero.launchRun && sim.hero.dashCooldown > ARCADE_HERO.dashCooldownMs-ARCADE_HERO.dashMs && !sim.events.includes("spring")) {
+        playBlip("jump",0,.83,player);
+        playBlip("skid",0,.64,player);
       } else if (e === "jump" && sim.events.includes("spring")) {
         continue;
       } else if (e === "land") {
@@ -594,6 +601,7 @@ export class FightScene extends Phaser.Scene {
       const change = sim.phase === 3 && sim.line ? (1800-sim.line.ms)/730 : 1;
       const cockpit = sim.phase === 3 && change >= .36 && !down;
       const fall = down ? curtain(this.overMs,b.y+b.h,a.ground,route.frame,wide) : null;
+      const jump = down ? undefined : boarding(sim);
       const rigSize = 181 * (wide ? 1 : .81);
       if (!down) g.fillStyle(INK,.55).fillEllipse(lerp(b.px,b.x)+42,a.ground-1,sim.phase === 1 ? 84 : 136,10);
       if (fall && sim.phase === 3) {
@@ -603,19 +611,20 @@ export class FightScene extends Phaser.Scene {
       } else if (sim.phase > 1 && !cockpit) {
         // The chassis enters sideways while the rider vaults up. Keep the
         // native aspect ratio and the bottom of the hull above the deck.
-        const approach = Math.max(0, 1 - (a.ground-foot)/99);
+        const approach = jump?.approach ?? 0;
+        const deck = jump ? a.ground-jump.roof : foot;
         const roll = down ? Math.min(1,this.overMs/680) : 0;
-        const center = lerp(b.px,b.x) + 48 + 230 * approach**2 + 225 * roll**2;
+        const center = lerp(b.px,b.x) + 48 + (a.width - b.x + 50) * approach + 225 * roll**2;
         const rig = this.cel("rig",0,center,0,rigSize);
         const height = rigSize * rig.height / rig.width;
         rig.setDisplaySize(rigSize,height);
-        rig.y = Math.min(a.ground-height/2+1,foot+rigSize*.135);
+        rig.y = Math.min(a.ground-height/2+1,deck+rigSize*.135);
         if (route.frame < 2) this.drawWheels(route.frame,rig);
-        this.cel("lift",0,center-5,foot+4,124).setDisplaySize(124,15);
+        this.cel("lift",0,center-5,deck+4,124).setDisplaySize(124,15);
       }
       // Keep each drawing's planted foot at the same height. The widest
       // poses need more space, and the upper lane has less headroom.
-      const onFoot = sim.phase === 1 ? 1 : sim.boardingMs / 410;
+      const onFoot = sim.phase === 1 ? 1 : 0;
       const scale = wide ? 1.12 + .59*onFoot : 1.19 + .07*onFoot;
       const normal = [126, 155, 125, 124, 131, 139, 135, 118, 131, 131, 119, 133, 149, 112][pose];
       const rest = [123,152][pose - 23];
@@ -651,6 +660,17 @@ export class FightScene extends Phaser.Scene {
           }
         }
       } else if (cockpit) this.drawCockpit(lerp(b.px,b.x)+42,foot,route.frame,!!signal);
+      else if (jump) {
+        const x = lerp(b.px,b.x)+42;
+        // On the contact frame both soles and the sprung roof move together.
+        const y = jump.land>=0 ? a.ground-jump.roof : foot;
+        this.actor("boarding",jump.frame,x+jump.dx,y-157*jump.size,320*jump.size);
+        const u = jump.land/191;
+        if (u>=0 && u<1) for (const side of [-1,1]) {
+          this.cel("effects",8,x+side*(24+u*34),y-6-11*u,28+19*u)
+            .setFlipX(side>0).setAlpha(.87*(1-u*u));
+        }
+      }
       else if (reaction) {
         const { pose, size: ink, time } = reaction;
         const x = lerp(b.px,b.x)+42;
