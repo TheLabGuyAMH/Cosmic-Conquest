@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-12 · Commit the two street attacks to separate lanes at release and delay the second by 18 ticks so the player can distinguish them even at point-blank range. Reuse the ordinary crew hit and score rules when a parried star changes sides.
+
 - 2026-12-12 · Give the hunter’s head, boots and contact area a shared clock for the turn so a short jump can still finish a committed roll. After the bell, carry visible objects through their last movement on a separate clock so a falling hunter cannot take another hit.
 
 - 2026-12-12 · Place each rival’s step and step sound on the same part of their individual wind-up so the warning stays reliable. Carry jump height into a counter and use the painted ribs for aim until recovery. Play the final fall after the score freezes so debris can bounce without hurting the hunter or changing a win.

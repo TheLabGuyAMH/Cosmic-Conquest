@@ -272,6 +272,15 @@ Shoot a flyer over a runner to get a double. While descending it can clear
 one runner. A collision with the hunter cannot earn a double. Tumbles inherit
 sideways momentum and land with the hunter's gravity. The arc ends near
 the edge of the screen even on a phone. Only enemies actually cleared count.
+A heavy enemy throws a pink star. On Normal the second throw winds up for
+300 ms. If the star goes up, the second throw goes low. Otherwise it goes
+above the star. Neither follows the hunter after release. A chime signals
+the star and a separate sound announces the second throw. During the chase,
+parrying a star sends it back toward the crew. It can bring down the first
+enemy in its path, even a heavy one. Catching a star on the way down gives
+a higher bounce when there is headroom. The catch flashes at the contact
+point while the hunter and star move apart. The star and its impact use
+the sixteen drawings in `deputy.webp`.
 In round one the rival braces, then slides or dives across the stage. Luna, Mars
 and Saturn slide first. Venus and Neptune dive first. Jump the low pass or duck
 the high one. Alternatively, tap Jump a second time in the air as the pink

@@ -304,6 +304,7 @@ export function useMusic(track: Track | null) {
 // load must never queue old impacts or hold up the game clock.
 const LEVELS = {
   // Keep the repeated high calls below the band, especially in long duels.
+  tinkle:.142, pitch:.127, bat:.234,
   salute:.096, sit:.155, scuff:.096, spill:.26, gather:.146, spring:.183, plunge:.12, double:.19, splat:.081,
   reverse:.246, skid:.152, flop:.205, vault:.149, stomp:.22,
   brace: .102, ferry: .218, step: .087, plant: .092, roll: .176, lock: .146, counter: .191, arrive: .096, swish: .125, metal: .147, heel: .052, rung: .049, windup: .139, slide: .205, swoop: .205, finale: .24, whistle: .085, crash: .161,
@@ -336,7 +337,7 @@ export function playBlip(kind: keyof typeof LEVELS, world = 0, intensity = 1, pa
     return;
   }
   const name = kind==="pop" && world>0 ? "break"+world
-    : kind==="spill" || kind==="gather" || kind==="plunge" || kind==="spring" ? kind+world
+    : kind==="pitch" || kind==="spill" || kind==="gather" || kind==="plunge" || kind==="spring" ? kind+world
     : kind === "throw" ? "toss"+world
     : kind === "stomp" || kind === "brace" || kind === "step" || kind === "roll" || kind === "arrive" || kind === "machine" || kind === "accent" || kind === "windup" || kind === "finale" ? kind+world : kind;
   const start = slots[name as keyof typeof slots];

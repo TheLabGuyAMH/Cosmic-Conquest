@@ -368,6 +368,17 @@ def foley():
                      +.33*bell(1668,.083,.12)+.18*bell(2201,.06,.163))
     bank["sit"] = (strike(72,.084,0,110)+wood(132)+brush(130,660,.12)
                    +.51*wood(283,.085)+.23*bell(960,.096,.205))
+    # A rising two-note celesta for the catchable star. Let the second
+    # toss answer a third of a second later with each street's own foley.
+    bank["tinkle"] = (.45*wood(636)+bell(1318,.074)+.63*bell(1975,.081,.056)
+                      +.22*brush(2110,7700,.048,.013))
+    # A glove slap, a short slide up and a coin landing in the rack.
+    bank["bat"] = (wood(185)+.54*wood(470,.011)+brush(710,6230,.036)
+                   +.88*reed(374,934,.094,.021)+.97*bell(1568,.17,.085)
+                   +.56*bell(2349,.117,.128))
+    for district in range(5):
+        bank[f"pitch{district}"] = (.77*bank[f"toss{district}"] + .65*wood(118)
+                                   +brush(350,1820,.046,.006,.017))
     room = np.random.default_rng(1959).normal(size=RATE)*np.exp(-t/.055)
     room[:700] = 0
     room *= .16/np.linalg.norm(room)

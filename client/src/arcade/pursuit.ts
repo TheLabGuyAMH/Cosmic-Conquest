@@ -1,8 +1,8 @@
 import { knockOut, advanceTumbles } from "./tumble";
 import { crewMotion } from "./crew";
 import { layStreet } from "./course";
-import { REEL_MS, ARCADE_HERO, routeFor } from "@shared/arcade";
-import type { Sim } from "./sim";
+import { REEL_MS, ARCADE_HERO, ARCADE_STEP_MS, routeFor } from "@shared/arcade";
+import type { Projectile, Sim } from "./sim";
 
 export interface Runner {
   x: number;
@@ -15,6 +15,43 @@ export interface Runner {
   flash: number;
   recoil?: number;
   px: number; py: number;
+}
+
+export const WINDUP = 300;
+
+// Hold the second throw on the opposite side of the star's flight.
+// Even a point-blank vertical throw leaves the two outlines clear.
+// The marker is harmless until the pitch, including on the low side.
+function secondThrow(x:number, y:number, vy:number, ground:number):Projectile {
+  const low = vy < 0;
+  x += 44;
+  // Leave a band of daylight between the high pitch and the lift.
+  const windupY = y+(low ? 36 : -42);
+  y = low ? windupY : Math.min(windupY,ground-134);
+  return {x,y,px:x,py:y, vx:-134, vy:0, pink:false, r:7, age:-WINDUP-ARCADE_STEP_MS, windupY};
+}
+
+// The star changes sides on a successful catch. It leaves from the
+// contact, keeps some of its incoming angle and can clear one body.
+export function batBack(sim:Sim,p:Projectile) {
+  const {x,y}=p;
+  const vx=408;
+  const vy=Math.max(-154, Math.min(105,-p.vy*1.6));
+  sim.shots.push({x,y,px:x,py:y,vx,vy,damage:0,big:false,deputy:true});
+}
+
+export function advancePitch(sim:Sim,p:Projectile,dt:number) {
+  // The launch step already advanced the clock. Snap to the tick
+  // boundary so rounding cannot make the pitch a frame early or late.
+  p.age=Math.round(p.age!/dt)*dt;
+  if (p.age<0) return;
+  if (p.age===0) sim.events.push("pitch");
+  else p.x+=p.vx*dt/1000;
+}
+
+const flight=[4,5,6,7,8,9,10,11,4,3,2,3];
+export function deputyFrame(age:number) {
+  return flight[Math.floor(Math.max(0,age)/76)%flight.length];
 }
 
 // The wave notation describes beats, not screen coordinates. A gap is a rest,
@@ -32,6 +69,7 @@ export function advanceRoute(sim: Sim, dt: number) {
     sim.shots = [];
     sim.projectiles = [];
     sim.bursts = [];
+    sim.catchPoint = undefined;
     sim.reel = REEL_MS[sim.act];
     const h = sim.hero;
     h.x = h.px = 40;
@@ -87,13 +125,9 @@ export function advanceRoute(sim: Sim, dt: number) {
       const x = r.x - (width>400 ? 22 : 17), y=r.y-5;
       const angle = Math.atan2(sim.hero.y + ARCADE_HERO.height/2 - y, sim.hero.x + 11 - x);
       const v = sim.mode === "easy" ? 115 : 154;
-      sim.projectiles.push({ x, y, px:x, py:y, vx: v * Math.cos(angle), vy: v * Math.sin(angle), pink: true, r: 7 });
-      // On Normal a second shot travels above the marked parry. A player
-      // can stay low, dash through, or bounce off the pink star.
-      if (sim.mode === "normal") {
-        const high = Math.atan2(ground - 131 - y, Math.min(-90, sim.hero.x - x));
-        sim.projectiles.push({ x, y, px:x, py:y, vx: v * .84 * Math.cos(high), vy: v * .84 * Math.sin(high), pink: false, r: 7 });
-      }
+      const vy=v*Math.sin(angle);
+      sim.projectiles.push({ x, y, px:x, py:y, vx:v*Math.cos(angle), vy, pink:true, r:7, age:0 });
+      if (sim.mode==="normal") sim.projectiles.push(secondThrow(x,y,vy,ground));
       sim.events.push("throw");
     }
   }
@@ -101,11 +135,11 @@ export function advanceRoute(sim: Sim, dt: number) {
   sim.runners = sim.runners.filter(r => r.hp>0 && r.x > -25);
 }
 
-export function shootCrew(sim: Sim, x: number, y: number) {
+export function shootCrew(sim: Sim, x: number, y: number, deputy=false) {
   const r = sim.runners.find(r => r.hp > 0 && Math.abs(r.x - x) < 21 && Math.abs(r.y - y - (r.high ? 7 : 0)) < (r.high ? 17 : 21));
   if (!r) return false;
   r.flash = 90;
-  if (--r.hp <= 0) knockOut(sim,r,true);
+  if (deputy || --r.hp <= 0) knockOut(sim,r,true);
   else {
     r.recoil = r.high ? 144 : 98;
     sim.events.push("hit");

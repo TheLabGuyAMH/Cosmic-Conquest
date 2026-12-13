@@ -356,7 +356,7 @@ function Intro({
           <dt>Move</dt>
           <dd>{touch ? "Slide to run. Slide down to duck or drop." : "Arrows or WASD to run. Down to duck or drop."}</dd>
           <dt>{touch ? "Jump" : "Z"}</dt>
-          <dd>Hold to reach a lift. For extra distance, jump sideways as the lift springs back or the car speeds up. Tap again on a pink star to parry. Parry a charging rival to send them flying back.</dd>
+          <dd>Hold to reach a lift. For extra distance, jump sideways as the lift springs back or the car speeds up. Tap again in midair on a pink star to bounce. In the chase, the star flies back and knocks down one enemy. Parry a charging rival to send them flying back.</dd>
           <dt>{touch ? "Dash" : "X"}</dt>
           <dd>Dash through danger. Shoot a flyer down onto a runner for a double.</dd>
           <dt>{touch ? "Card" : "V"}</dt>

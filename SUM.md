@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-12 · Return the pink star
+
+[Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.
+
+- Proposal, unreviewed by Anthony. On Normal the star and the second throw have separate paths and sounds. The first leaves on the original beat. The other spins into position for 300 ms. Jump again at the star to bat it into the first enemy in its path. Carry some downward speed into the hunter's bounce. Use a new 16-frame illustrated star sheet and seven new sounds with the original band's performances. No new voice or music purchases.
+- The stamp and star used to start on top of each other. In the first Mars replay the stamp travelled along the platform edge. Raised the high throw and corrected the floating-point boundary in the test of the release tick. Across five cases, two sizes, two difficulties, flying and ground enemies, near and far, and a high and low target, the second throw now starts after 18 ticks on Normal. A returned star clears one body and awards no extra parry or boss damage. A falling flyer can still score a double.
+- My first depot inputs lost to a stamp at 27.5 seconds in the previous version. Replaying those inputs with the new paths cleared the stamp and lost to a courier at 28.56. Both scored 975. In a new Mars Normal attempt with automatic fire and pauses between short inputs, I parried on both streets, cleared 19, had two hearts on meeting Quill and lost in phase one at 2,657. Removing pauses cuts the music. Replaying the inputs without pauses preserved the first two hits but the last hit came later and the run scored 2,732. The player labels this replay and scripted keys separately.
+- Type check, 201 tests and build passed. Five separate scripted browser games on Normal scored 17,975 on Luna, 18,878 on Mars, 19,753 on Venus, 20,931 on Saturn and 7,840 on Neptune. All five local database records agree with the result screens. Neptune lost in the final round. The Mars win captured 5,623 frames in 93.76 seconds with two frame intervals longer than 23 ms. Simulated phone controls on Mars showed a held jump, dash, pause and resume. Physical devices remain untested.
+- Matched two six-second sections of the uninterrupted Mars replay to Office and a third to Showdown take two. The first eleven seconds of the story video use the existing illustrated opening, followed by the current run. The game still falls short of the reference in expression, transitions and following the action when a crowd is on top of a platform. Keep the comparison open.
+
 ## 2026-12-12 · A tip of the hat
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

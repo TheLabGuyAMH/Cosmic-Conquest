@@ -113,5 +113,12 @@
   "spill3": 111,
   "spill4": 112,
   "salute": 113,
-  "sit": 114
+  "sit": 114,
+  "tinkle": 115,
+  "bat": 116,
+  "pitch0": 117,
+  "pitch1": 118,
+  "pitch2": 119,
+  "pitch3": 120,
+  "pitch4": 121
 }

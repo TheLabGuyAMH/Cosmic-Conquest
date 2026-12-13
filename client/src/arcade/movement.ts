@@ -89,7 +89,10 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     h.recoilMs = h.jumpBufferMs = h.coyoteMs = 0;
     // A drop must clear even the first dip of the sprung roof.
     const down = ride?.ferry || ride?.spring ? Math.max(120, (ride.y-ride.py!)/seconds + 30) : 120;
-    h.vy = parried ? launchVelocity(h.y, H.jumpVelocity * .87) : down;
+    // A downward slap loads the legs. The ceiling still limits the
+    // rebound, and catching on the way up never penalises the player.
+    const bounce = H.jumpVelocity * .87 + Math.min(74, Math.max(0,h.vy)*.14);
+    h.vy = parried ? launchVelocity(h.y, bounce) : down;
     h.released = undefined;
     h.liftDrift = h.spinSpeed = h.dashMs = h.airMs = 0;
     h.variableJump = false;

@@ -12,7 +12,7 @@ import { bounceMs, curtain, debris, landingMs, recoil, scatter } from "./spill";
 import { axle, cockpit as cockpitMount, driverPose } from "./cockpit";
 import { hunterFrame, finishMotion, finishSounds } from "./hunter";
 import Phaser from "phaser";
-import { leaveStreet } from "./pursuit";
+import { deputyFrame, leaveStreet, WINDUP } from "./pursuit";
 import { tumblePose } from "./tumble";
 import { crewMotion, crewPose } from "./crew";
 import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
@@ -113,7 +113,7 @@ export class FightScene extends Phaser.Scene {
     this.load.spritesheet("troupe", "./game/serial/troupe-"+world+".webp", {frameWidth:192,frameHeight:192});
     this.load.image("panorama", "./game/serial/panorama-" + world + ".webp");
     this.load.spritesheet("ferries", "./game/serial/ferries.webp", { frameWidth: 360, frameHeight: 120 });
-    for (const [name, frameWidth] of [["streaks",128], ["shoulders",256], ["sleeves",256], ["pivot",256], ["hazards",144], ["rush", 256], ["tumble", 256], ["guard", 256], ["promenade", 240], ["salute", 256], ["setback", 256], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96], ["reversal", 192]] as const) {
+    for (const [name, frameWidth] of [["deputy",144], ["streaks",128], ["shoulders",256], ["sleeves",256], ["pivot",256], ["hazards",144], ["rush", 256], ["tumble", 256], ["guard", 256], ["promenade", 240], ["salute", 256], ["setback", 256], ["stunts", 192], ["braced", 256], ["runner", 256], ["effects", 96], ["reversal", 192]] as const) {
       // New URLs keep old full-body sheets out of the jointed rig.
       const sheet = name === "tumble" ? "acrobat" : name === "guard" ? "gloves" : name;
       const src = "./game/serial/" + sheet + ".webp";
@@ -296,6 +296,12 @@ export class FightScene extends Phaser.Scene {
         playCrewVoice(routeFor(sim.boss.bounty).frame, e !== "throw", flying);
         this.lastCry = sim.t;
       }
+      if (e==="pitch" || (e==="throw" && sim.act<2)) {
+        const star = e==="throw";
+        const p = sim.projectiles.find(p => (star ? p.pink : p.windupY!==undefined) && p.age!==undefined && p.age>=0 && p.age<=ARCADE_STEP_MS);
+        playBlip(star ? "tinkle" : "pitch",routeFor(sim.boss.bounty).frame,1,p ? pan(p.x) : .25);
+        continue;
+      }
       if (e === "double") {
         this.shake(76,1.8);
         this.popText.setText("Double!");
@@ -337,7 +343,8 @@ export class FightScene extends Phaser.Scene {
         if (reverse) this.shake(105,3);
         this.popText.setText(reverse ? "Reversal!" : sim.returnPass ? "Return!" : sim.staggerMs ? "Counter!" : "Parry!");
         this.popMs = 650;
-        playBlip(reverse ? "reverse" : sim.staggerMs ? "counter" : "parry");
+        const cue = reverse ? "reverse" : sim.staggerMs ? "counter" : sim.act<2 ? "bat" : "parry";
+        playBlip(cue,0,1,player);
       } else if (e === "phase") {
         this.shake(320, 3);
         playBlip("phase");
@@ -765,7 +772,8 @@ export class FightScene extends Phaser.Scene {
         }
         if (!r.fired) {
           const growth = Math.min(1,r.age/790);
-          this.cel("effects",9,x-24,y-14,13+14*growth*growth);
+          const ready = r.age<460 ? 0 : r.age<610 ? 1 : r.age<724 ? 2 : 3;
+          this.cel("deputy",ready,x-(wide ? 22 : 17),y-14+16*growth,20+17*growth);
         }
       }
       for (const b of sim.bursts) {
@@ -800,6 +808,15 @@ export class FightScene extends Phaser.Scene {
       if (released>=150) break;
       const x = lerp(shot.px, shot.x)+shot.vx*released/1000;
       const y = lerp(shot.py, shot.y)+shot.vy*released/1000;
+      if (shot.deputy) {
+        const scale = 1-released/150;
+        const angle = Math.atan2(shot.vy,shot.vx);
+        this.cel("streaks",0,x-15,y-15*Math.sin(angle),60*scale).setRotation(angle);
+        this.cel("effects",5,x-22,y-13,15*scale);
+        this.cel("effects",5,x-31,y+8,11*scale);
+        this.cel("deputy",7,x,y,38*scale).setFlipX(true).setRotation(angle);
+        continue;
+      }
       if (released) {
         const faded = 1-released/150;
         if (shot.big) this.cel("stunts",5,x,y,39*faded).setRotation((sim.t+released)/97).setAlpha(faded);
@@ -830,7 +847,7 @@ export class FightScene extends Phaser.Scene {
 
     // Draw small, active hazards in front of clothing. The visor used
     // to hide a falling stamp immediately before the hit froze play.
-    const foreground: { frame:number; x:number; y:number; size:number; angle:number }[] = [];
+    const foreground: { frame:number; x:number; y:number; size:number; angle:number; face?:number }[] = [];
     for (const p of sim.projectiles) {
       if (released) {
         if (p.motion==="flood") {
@@ -870,6 +887,13 @@ export class FightScene extends Phaser.Scene {
       }
       if (p.motion && this.drawFinale(p,x,y)) continue;
       if (y > a.ground + Math.max(4,p.r) || y < 34) continue;
+      if (p.windupY!==undefined && p.age!<0) {
+        // Wind the token up in the lane that will actually fire.
+        const u = 1+p.age!/WINDUP;
+        const lift = (p.windupY-y)*(1-u)**2 - 9*Math.sin(Math.PI*u);
+        this.drawToken(route.frame,x,y+lift,14+10*u,route.frame===2 ? 0 : (u-1)*Math.PI);
+        continue;
+      }
       if ((p.age ?? 0) < 0) {
         if (p.warningMs) this.drawLane(p,x,y,route.frame);
         continue;
@@ -922,12 +946,10 @@ export class FightScene extends Phaser.Scene {
       const dx = p.x - p.px, dy = p.y - p.py;
       const tint = p.pink ? PINK : 0xffcd77;
       g.fillStyle(tint,.57).fillTriangle(x-dx*8,y-dy*8,x+dy*1.8,y-dx*1.8,x-dy*1.8,y+dx*1.8);
-      if (p.pink) {
-        g.fillStyle(INK).fillCircle(x,y,size*.63);
-        g.fillStyle(PINK).fillCircle(x,y,size*.56);
-        g.lineStyle(1.4,PAPER).strokeCircle(x,y,size*.51);
-      }
-      foreground.push({frame:p.pink ? 9 : route.frame,x,y,size,angle:p.pink || route.frame===2 ? 0 : sim.t/320});
+      // Keep foreground ink in front of the platforms and the hunter.
+      const face = p.pink ? deputyFrame(p.age ?? sim.t) : undefined;
+      const angle = route.frame===2 ? 0 : p.windupY!==undefined ? p.age!/274 : sim.t/320;
+      foreground.push({frame:p.pink ? 9 : route.frame,x,y,size,angle,face});
     }
     if (!released && sim.returnPass) {
       const p = sim.returnPass;
@@ -966,15 +988,12 @@ export class FightScene extends Phaser.Scene {
     }
     const reply = sim.crossing?.rebound;
     const age = reply ? sim.crossing!.age-reply.start : Infinity;
-    if (h.parryMs && !finish && age>395) {
-      const u = 1-h.parryMs/305;
-      const radius = 11 + 43*u;
-      g.lineStyle(4*(1-u),PINK,1-u).strokeCircle(x,feet-32,radius);
-      for (let i=0; i<6; i++) {
-        const angle = i*Math.PI/3 + u;
-        this.cel("effects",9,x+Math.cos(angle)*radius,feet-32+Math.sin(angle)*radius,19-13*u)
-          .setAlpha(1-u*u);
-      }
+    const point = sim.catchPoint;
+    if (point && sim.t-point.at<266 && !finish) {
+      const ms=sim.t-point.at;
+      const frame=ms<48 ? 12 : ms<100 ? 13 : ms<164 ? 14 : 15;
+      this.cel("deputy",frame,point.x,point.y,60+ms*.29)
+        .setAlpha(Math.min(1,(266-ms)/94));
     }
     if (dash) {
       const sign = h.dashDir;
@@ -1011,7 +1030,7 @@ export class FightScene extends Phaser.Scene {
       const size = [53,67,84,102,111,120,128,136,141,147,151,154][i];
       this.cel("reversal",i,reply.star.x,reply.star.y,size*(a.width > 400 ? 1 : .78));
     }
-    for (const p of foreground) this.drawToken(p.frame,p.x,p.y,p.size,p.angle);
+    for (const p of foreground) this.drawToken(p.frame,p.x,p.y,p.size,p.angle,p.face);
     if (sim.injury) {
       const { x,y,at,token } = sim.injury;
       const ms = sim.t + this.overMs - at;
@@ -1028,8 +1047,12 @@ export class FightScene extends Phaser.Scene {
     this.drawHud(a);
   }
 
-  private drawToken(frame:number,x:number,y:number,size:number,angle:number) {
-    for (const [offset,ink] of [[5,0x31151b],[2.5,frame===9 ? PINK : 0xfff6bc]]) {
+  private drawToken(frame:number,x:number,y:number,size:number,angle:number,face=0) {
+    if (frame===9) {
+      this.cel("deputy",face,x,y,size+12);
+      return;
+    }
+    for (const [offset,ink] of [[5,0x31151b],[2.5,0xfff6bc]]) {
       for (const [sx,sy] of [[-1,0],[1,0],[0,-1],[0,1]]) {
         this.cel("effects",frame,x+sx*offset*.47,y+sy*offset*.47,size+offset)
           .setRotation(angle).setTint(ink).setTintMode(Phaser.TintModes.FILL);

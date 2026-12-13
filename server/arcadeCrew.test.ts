@@ -156,3 +156,72 @@ test("street foes keep moving after the last hit without spawning another attack
     assert.equal(JSON.stringify(s),before);
   }
 });
+
+const idle={jump:false,fire:false,dash:false,left:false,right:false,drop:false,special:false};
+
+test("the second throw waits 18 ticks on the opposite side of the star, even with a hunter right at the mouth",()=>{
+  for (const boss of cases) for(const wide of [true,false]) for(const high of [true,false])
+    for (const near of [true,false]) for(const elevated of [true,false]) for(const mode of ["normal","easy"] as const) {
+      const s=newSim(boss,mode,1,wide);
+      s.beat=40; s.reel=0;
+      const r=runner(201,0,high);
+      r.age=816; r.fired=false;
+      s.runners.push(r);
+      s.hero.x=near ? 189 : 36;
+      if(elevated) {
+        s.hero.y=102;
+        s.hero.grounded=false;
+      }
+      s.hero.hurtMs=4000;
+      step(s,idle);
+      const [pink,token]=s.projectiles;
+      assert.ok(pink.pink);
+      assert.equal(s.projectiles.length,mode==="easy" ? 1 : 2);
+      if(mode==="easy") continue;
+      assert.ok(!token.pink && token.windupY!==undefined);
+      assert.ok(token.y<=s.arena.ground-15 && token.y>48);
+      if(pink.vy>=0) assert.ok(token.y<=s.arena.ground-134);
+      const x=token.x;
+      for(let i=0;i<90;i++){
+        assert.equal(s.events.includes("pitch"),i===18);
+        if(i<18) assert.ok(token.age!<0 && token.x===x);
+        if(i>18) assert.ok(token.age!>0 && token.x<x);
+        if(s.projectiles.includes(pink)) assert.ok(Math.abs(pink.y-token.y)>=35);
+        step(s,idle);
+      }
+    }
+});
+
+test("a parry at the glove returns one star and one card, only the first body falls",()=>{
+  for (const wide of [true,false]) {
+    const speeds=[];
+    for(const vy of [-200,500]){
+      const s=newSim(cases[1],"normal",17,wide);
+      s.beat=40; s.reel=0;
+      const h=s.hero;
+      h.y-=12;
+      h.grounded=false;
+      h.vy=vy;
+      const x=h.x+18, y=s.arena.ground-31;
+      s.projectiles.push({x,y,px:x,py:y,vx:-154,vy:0,r:7,pink:true,age:540});
+      step(s,{...idle,jump:true});
+      speeds.push(-h.vy);
+      assert.equal(h.hp,ARCADE_HERO.hp);
+      assert.deepEqual(s.catchPoint,{x,y,at:s.t});
+      assert.equal(s.shots[0].px,x);
+      assert.ok(s.shots[0].deputy && s.shots[0].vx>0);
+      for (const sx of [171,279]) {
+        const r=runner(sx,y,false);
+        r.age=1030; r.hp=4;
+        s.runners.push(r);
+      }
+      for(let i=0;i<20;i++) step(s,idle);
+      assert.equal(s.shots.length,0);
+      assert.equal(s.catchPoint,undefined);
+      assert.equal(s.runners.length,1);
+      assert.equal(s.runners[0].hp,4);
+      assert.deepEqual([s.stats.cleared,s.stats.parries,s.meter,s.stats.shotsHit],[1,1,1,0]);
+    }
+    assert.ok(speeds[1]>speeds[0]+60);
+  }
+});

@@ -12,7 +12,7 @@ import { hunterFrame } from "./hunter";
 import { releaseMachine, advanceMachine, obstacleWidth } from "./machinery";
 import { RECOIL_MS, beforeMove, launchVelocity, moveHunter, type Lift } from "./movement";
 import { knockOut, type Tumble } from "./tumble";
-import { advanceRoute, shootCrew, type Runner } from "./pursuit";
+import { advancePitch, advanceRoute, batBack, shootCrew, type Runner } from "./pursuit";
 import { routeFor, REEL_MS, ARCADE_EASY, ARCADE_HERO, ARCADE_STEP_MS, arcadeBossHp, type ArcadeAttack, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 
 // The fight itself, with no drawing and no browser: one fixed step at a time, so the same
@@ -56,6 +56,7 @@ export type Projectile = {
   w?: number; h?: number;
   pink: boolean;
   crew?: boolean;
+  windupY?: number;
   motion?: ArcadeAttack["kind"];
   age?: number;
   warningMs?: number;
@@ -63,7 +64,7 @@ export type Projectile = {
   center?: number;
   startY?: number;
 };
-type Shot = { x: number; y: number; px: number; py: number; vx: number; vy: number; damage: number; big: boolean };
+type Shot = { x: number; y: number; px: number; py: number; vx: number; vy: number; damage: number; big: boolean; deputy?: boolean };
 
 export interface Sim {
   t: number;
@@ -82,6 +83,7 @@ export interface Sim {
   boardingMs: number;
   suspension: { y: number; v: number };
   impact: { x: number; y: number };
+  catchPoint?: { x:number; y:number; at:number };
   injury?: { x:number; y:number; at:number; token?:number; visor?:ReturnType<typeof hunterFrame> };
   throwMs: number;
   staggerMs: number;
@@ -127,7 +129,7 @@ export interface Sim {
   shakeMs: number;
   over: "won" | "lost" | null;
   // Things the screen may want to sound or flash, cleared each step
-  events: ("scuff" | "gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
+  events: ("pitch" | "scuff" | "gather" | "spring" | "plunge" | "double" | "splat" | "flop" | "skid" | "vault" | "stomp" | "brace" | "ferry" | "step" | "plant" | "lock" | "arrive" | "swish" | "heel" | "rung" | "windup" | "slide" | "swoop" | "finale" | "whistle" | "crash" | "accent" | "land" | "machine" | "pop" | "throw" | "jump" | "dash" | "scene" | "duel" | "shot" | "hit" | "hurt" | "parry" | "special" | "phase" | "won" | "lost")[];
 }
 
 // mulberry32, seeded by the server, so the boss's rain falls the same way for the same run
@@ -284,6 +286,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   const dt = ARCADE_STEP_MS;
   const s = dt / 1000;
   sim.t += dt;
+  if (sim.catchPoint && sim.t-sim.catchPoint.at >= 266) sim.catchPoint = undefined;
   if (sim.injury && sim.t-sim.injury.at >= 214) sim.injury = undefined;
   if (sim.reel > 0) {
     sim.reel = Math.max(0, sim.reel - dt);
@@ -357,6 +360,10 @@ export function step(sim: Sim, input: ArcadeInput): void {
     if (pink || (star && overlapsHero(sim,star,ARCADE_HERO.parryReach))) {
       if (pink) {
         if (pink.crew) sim.returnPass = sendBack(pink);
+        else {
+          sim.catchPoint={x:pink.x,y:pink.y,at:sim.t};
+          if (chase) batBack(sim,pink);
+        }
         sim.projectiles.splice(sim.projectiles.indexOf(pink), 1);
       } else turnBack(sim);
       sim.stats.parries++;
@@ -425,7 +432,8 @@ export function step(sim: Sim, input: ArcadeInput): void {
   // A diving body turns broadside. Lower shots that would hit an
   // upright torso must pass beneath it until the feet unfold.
   sim.shots = sim.shots.filter((shot) => {
-    if (chase) return shot.x < a.width + 8 && !shootCrew(sim, shot.x, shot.y);
+    if (chase) return shot.x < a.width + 8 && shot.y > 26 && shot.y < a.ground + 3 &&
+      !shootCrew(sim, shot.x, shot.y, shot.deputy);
     if (Math.abs(shot.x - targetX) > (flat ? 46 : 30) || Math.abs(shot.y - targetY) > (flat ? 15 : 46))
       return shot.x > -10 && shot.x < a.width && shot.y > -10 && shot.y < a.ground + 10;
     if (shot.big && sim.attack.state === "telegraph" && sim.counterStreak < 2) {
@@ -478,6 +486,10 @@ export function step(sim: Sim, input: ArcadeInput): void {
     const age = (p.age ?? 0) / 1000;
     if (p.crew) {
       advanceCrew(sim,p,dt);
+      continue;
+    }
+    if (p.windupY!==undefined) {
+      advancePitch(sim,p,dt);
       continue;
     }
     if (p.motion && advanceFinale(p,sim,s)) continue;
