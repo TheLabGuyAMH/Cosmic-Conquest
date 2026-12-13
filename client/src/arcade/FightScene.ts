@@ -641,6 +641,17 @@ export class FightScene extends Phaser.Scene {
             55+56*Math.sin(Math.PI*u)).setAlpha(1-u*u);
         }
       }
+      // Vent steam at the couplings, behind both poses. A plume over the
+      // centre hides the driver at the exact instant the player is aiming.
+      if (!down && change>.21 && change<.64) {
+        const u = (change-.21)/.43;
+        const puff = Math.sin(u*Math.PI);
+        const extent = bedWidth(wide);
+        for (const side of [-1,1]) {
+          this.cel("effects",8,bx+extent*(.29+.19*u)*side,a.ground-19-32*u,
+            extent*(.23+.17*puff)).setAlpha(.86*puff);
+        }
+      }
       if (fall) {
         const x = Math.max(119*fall.size,b.x+42+fall.dx);
         const y = a.ground;
@@ -754,11 +765,6 @@ export class FightScene extends Phaser.Scene {
       } else if (sim.stance && !down) {
         this.drawParts(stanceParts(sim,sim.stance,alpha),lerp(b.px,b.x)+42,feet,1,undefined,1);
       } else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
-      if (!down && change>.21 && change<.64) {
-        const u = (change-.21)/.43;
-        for(const side of [-1,0,1]) this.cel("effects",8,bx+(19+79*u)*side,a.ground-28-56*u,
-          74+59*Math.sin(u*Math.PI)).setAlpha(Math.sin(u*Math.PI));
-      }
       if (!down && sim.bossFlashMs > this.overMs) {
         const t = 1-(sim.bossFlashMs-this.overMs)/60;
         this.cel("streaks",8+Math.floor(4*t),sim.impact.x,sim.impact.y,22+23*t)
