@@ -394,16 +394,15 @@ export class FightScene extends Phaser.Scene {
 
   // A warm ink keyline keeps the small cast legible over busy location art.
   private actor(key: string, frame: number, x: number, y: number, size: number, flip = false, turn = 0) {
-    const hunter = key === "salute" || key === "setback";
     const crew = key === "troupe";
-    const edge = hunter ? 1.25 : crew ? 1.6 : 1.15;
-    if (hunter || crew) {
+    const edge = crew ? 1.6 : 1.15;
+    if (crew) {
       for (const [dx,dy] of [[-3,1],[3,1],[0,4],[0,-3],[-2,-2],[2,-2],[-2,3],[2,3]]) {
         this.cel(key,frame,x+dx,y+dy,size+2).setFlipX(flip).setRotation(turn).setTint(0x101121).setTintMode(Phaser.TintModes.FILL);
       }
     } else this.cel(key,frame,x+1,y+2,size+3).setFlipX(flip).setRotation(turn).setTint(0x241207).setTintMode(Phaser.TintModes.FILL);
     for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      this.cel(key,frame,x+dx*edge,y+dy*edge,size).setFlipX(flip).setRotation(turn).setTint(hunter ? 0xfff7cf : 0xffefbd).setTintMode(Phaser.TintModes.FILL);
+      this.cel(key,frame,x+dx*edge,y+dy*edge,size).setFlipX(flip).setRotation(turn).setTint(0xffefbd).setTintMode(Phaser.TintModes.FILL);
     }
     return this.cel(key,frame,x,y,size).setFlipX(flip).setRotation(turn);
   }
@@ -992,12 +991,13 @@ export class FightScene extends Phaser.Scene {
     const facing = dash ? h.dashDir : aimSide(sim);
     const tint = this.opts.suit.color === "#b9bec4" ? 0x808080 : color(this.opts.suit.color);
     const opacity = !held && !finish && h.hurtMs>0 && Math.floor(h.hurtMs/90)%2 ? .78 : 1;
-    if (art.articulated) {
-      this.drawParts(hunterParts(art),x,feet,facing,tint,opacity);
-    } else {
-      this.actor(art.key,art.frame,x,feet-art.sole,art.size,facing<0)
-        .setTint(tint).setTintMode(Phaser.TintModes.OVERLAY).setAlpha(opacity);
-    }
+    // Use the same two ink contours for the jointed hunter and the
+    // full-body ending. The new cels have cooler highlights in the canvas.
+    const parts = art.articulated ? hunterParts(art) : [{
+      sheet:art.key, frame:art.frame, size:art.size, x:0, y:-art.sole, angle:0, far:false,
+    }];
+    const fabric = !art.articulated && tint===0x808080 ? 0x897867 : tint;
+    this.drawParts(parts,x,feet,facing,fabric,opacity);
     if (h.fireCooldown > 59 && h.hurtMs < 820 && !h.guardMs && h.parryMs <= 90 && !sim.over) {
       const frame = Math.min(3,Math.floor((1000/ARCADE_HERO.fireRate-h.fireCooldown)/ARCADE_STEP_MS));
       const angle = art.articulated ? art.aim?.pitch ?? 0 : 0;

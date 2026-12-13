@@ -42,7 +42,9 @@ function tempo(f: ReturnType<typeof finishMotion>) {
 }
 export function finishPose(sim: Sim, f: ReturnType<typeof finishMotion>) {
   const lost = sim.over === "lost";
-  const size = 88*scaleOf(sim);
+  // The hat-to-sole height on the upright cels is 229–232 of 256
+  // pixels. Match the 84-unit armed stance, not the full image box.
+  const size = 94*scaleOf(sim);
   const weight = Math.min(1,f.impact/660);
   const clock = f.contact/tempo(f);
   let frame: number;

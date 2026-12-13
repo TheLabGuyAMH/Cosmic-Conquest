@@ -234,3 +234,20 @@ test("the hunter hits the floor once, brakes and finishes both gestures before t
     }
   }
 });
+
+test("the upright ending matches the 84-unit in-play silhouette in both layouts",()=>{
+  for(const wide of [true,false]) {
+    const s=stage(wide);
+    const stance=standingPose(s,true);
+    for(const result of ["won","lost"] as const) {
+      s.over=result;
+      const f=finishMotion(s,result==="won" ? 1500 : 0);
+      const art=hunterFrame(s,false,f);
+      assert.ok(!art.articulated);
+      assert.equal(art.frame,result==="won" ? 15 : 0);
+      // Measured non-transparent spans, without the shared outline.
+      const span=(result==="won" ? 232 : 234)*art.size/256;
+      assert.ok(Math.abs(span/stance.scale-84)<2);
+    }
+  }
+});
