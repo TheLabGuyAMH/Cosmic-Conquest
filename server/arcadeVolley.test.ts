@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ARCADE_BOSSES } from "./arcadeBosses.js";
 import { newSim,step } from "../client/src/arcade/sim.js";
 import { overlapsHero } from "../client/src/arcade/contact.js";
-import { cover, scattering, tokenPose } from "../client/src/arcade/volley.js";
+import { breakVolley, cover, scattering, tokenPose } from "../client/src/arcade/volley.js";
 import slots from "../client/src/generated/foley.json";
 
 const idle={left:false,right:false,jump:false,dash:false,special:false,fire:false};
@@ -112,6 +112,41 @@ test("a falling star can reach an open palm on the same tick as a rising visor",
       assert.ok(before-h.y<10 && h.vy < -420);
       assert.equal(h.guardMs,0);
       assert.ok(h.parryMs && h.contact);
+    }
+  }
+});
+
+test("a centre star only knocks the two closest stamps out of seven",()=>{
+  const s=newSim(ARCADE_BOSSES["red-sands"],"normal",4,true);
+  s.act=2;s.phase=3;s.reel=0;
+  const fan=Array.from({length:7},(_,slot)=>{
+    const y=168+34*(slot-3);
+    return {x:226,y,px:226,py:y,r:7,vx:-125,vy:0,pink:slot===3,volley:{at:1,slot,dx:0,dy:0}};
+  });
+  s.projectiles.push(...fan);
+  const tossed=breakVolley(s,fan[3])!;
+  assert.deepEqual(tossed.map(p=>p.y).sort((a,b)=>a-b),[134,202]);
+  assert.deepEqual(s.projectiles.map(p=>p.volley!.slot),[0,1,3,5,6]);
+});
+
+test("both early and last-tick catches deflect only until fire resumes",()=>{
+  for(const late of [false,true]){
+    const s=newSim(ARCADE_BOSSES["red-sands"],"normal",4,true);
+    s.act=2;s.reel=0;
+    step(s,{...idle,jump:true});
+    const h=s.hero;
+    const send=(y:number,pink:boolean)=>{
+      const x=h.x+11;
+      s.projectiles.push({x,y,px:x,py:y,r:7,vx:0,vy:pink?240:0,pink});
+    };
+    send(h.y+(late?-43:10),true);
+    step(s,{...idle,jump:true,fire:true});
+    assert.equal(h.parryMs,305);
+    for(let tick=1;tick<=13;tick++){
+      send(h.y+22,false);
+      step(s,{...idle,fire:true});
+      assert.equal(s.stats.hitsTaken,Number(tick===13));
+      assert.equal(s.events.includes("shot"),tick===13);
     }
   }
 });

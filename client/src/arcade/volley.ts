@@ -46,17 +46,18 @@ export function spread(at:number,slot:number,count:number,angle:number):Volley {
 export function breakVolley(sim:Sim,star:Projectile) {
   const v=star.volley;
   if (!v) return;
-  const loose:Knockaway[]=[];
-  sim.projectiles=sim.projectiles.filter(p=>{
-    const other=p.volley;
-    if (!other || other.at!==v.at || p.pink || Math.abs(other.slot-v.slot)>2) return true;
-    const x=p.x-star.x,y=p.y-star.y;
-    const distance=Math.hypot(x,y);
-    if(distance>90) return true;
-    // Send the outer neighbour farther and turn both away from the glove.
-    const along=distance>1 ? y/distance : Math.sign(v.slot-other.slot);
-    loose.push({x:p.x,y:p.y,vx:156+Math.abs(v.slot-other.slot)*42,vy:along*142-157});
-    return false;
+  // In a centred spread there are neighbours on both sides. Choose by
+  // actual distance so array order cannot sweep a whole half of the fan.
+  const distance=(p:Projectile)=>Math.hypot(p.x-star.x,p.y-star.y);
+  const nearest=sim.projectiles
+    .filter(p=>p.volley?.at===v.at && !p.pink && Math.abs(p.volley.slot-v.slot)<=2 && distance(p)<=90)
+    .sort((a,b)=>distance(a)-distance(b)).slice(0,2);
+  sim.projectiles=sim.projectiles.filter(p=>!nearest.includes(p));
+  const loose:Knockaway[]=nearest.map(p=>{
+    const gap=distance(p);
+    const side=v.slot-p.volley!.slot;
+    const along=gap>1 ? (p.y-star.y)/gap : Math.sign(side);
+    return {x:p.x,y:p.y,vx:156+Math.abs(side)*42,vy:along*142-157};
   });
   if(loose.length) sim.events.push("scatter");
   return loose;
