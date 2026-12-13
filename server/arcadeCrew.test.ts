@@ -225,3 +225,30 @@ test("a parry at the glove returns one star and one card, only the first body fa
     assert.ok(speeds[1]>speeds[0]+60);
   }
 });
+
+test("a hunter standing inside the warning keeps all hearts until the pitch sounds",()=>{
+  for(const wide of [true,false]){
+    const s=newSim(cases[1],"normal",4,wide);
+    s.beat=40; s.reel=0;
+    const r=runner(189,0,false);
+    r.age=816; r.fired=false;
+    s.runners.push(r);
+    s.hero.y-=100;
+    step(s,idle);
+    const token=s.projectiles.find(p=>p.windupY!==undefined)!;
+    // Isolate the real low pitch and stand directly in its path.
+    s.projectiles=[token];
+    s.runners=[];
+    s.hero.x=token.x-ARCADE_HERO.width/2;
+    s.hero.y=s.arena.ground-ARCADE_HERO.height;
+    for(let i=1;i<=18;i++){
+      assert.equal(s.hero.hurtMs,0);
+      assert.equal(s.hero.hp,ARCADE_HERO.hp);
+      assert.ok(token.age!<0);
+      step(s,idle);
+    }
+    assert.ok(s.events.includes("pitch") && s.events.includes("hurt"));
+    assert.equal(s.hero.hp,ARCADE_HERO.hp-1);
+    assert.equal(s.injury?.token,1);
+  }
+});
