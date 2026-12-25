@@ -1,5 +1,11 @@
 # Cosmic Conquest — Game Plan
 
+## December 25, 2026 · Five full adventures
+
+[All five adventures](mars/README.md) now pair the hunter’s investigation with a move the player can use in a fight. Follow a syrup trail on Luna, route freight on Mars, open a locker on Venus, trace a gear on Saturn or plot a dive on Neptune. Each story has two chase sections, three rounds against the culprit and an illustrated ending. Players can use their discovery or rely on the blaster and cards.
+
+Closing each solo case opens its adventure and its original ranked chase on the same Arcade card. Each adventure keeps local bests by difficulty and route. Starting from a practice checkpoint leaves those bests alone.
+
 ## December 24, 2026 · Return to Sender
 
 The [full Mars adventure](mars/README.md) uses A and C’s character animation and B’s investigation and combat. Ares Valley and the depot reveal the missing tower’s weight, the cover story and the local water valves. Route the shipment onto the right line and lure Quill’s stamps onto the blue seals. The other route leaves the hunter with a blaster and cards. Both recover the Rain-Makers and bring Quill to justice.
@@ -100,7 +106,7 @@ missing lines like the others.
 | 6. Deeper gear | Suits (**live**: red/teal/gold, worn in the office and in showdowns), weapons that change showdowns, gadgets, ship paint | **Started** — the Red Bandana (2,050 CR) forgives one jumpy draw and does not widen the window. The full Outfitters now costs the 6,100 CR the five contracts pay. Ray-gun and holster add draw time in every showdown; in a Standoff (phase 8) the ray-gun also deals a fifth card, the holster plays first, and the bandana forgives one costly card. |
 | 7. Co-op | Team up with friends on a bounty (shared clues, split reward) | **Built as the mole bounty** (2026-12-10, phase 8 step 3): "Play with friends" on the start menu, played in turns, not live |
 | 8. The Standoff | A card duel between naming the culprit and the quick-draw: the hunter's deck is their notebook (see "The Standoff" below) | **Steps 1 and 2 built** (2026-11-15, 2026-12-10): replays of every case, villain decks dealt from pools, one twist per case, Bluffs, the bandana take-back. Step 3's first part (the mole bounty, phase 7's co-op played in turns) is built; its team Standoff, where the mole slips a bad card into the hand, waits for the first play-test. |
-| 9. Arcade | Each closed case opens a two-stop chase and a three-phase duel on the Arcade chart. Scores stay separate from case credits. | **Playable** (2026-12-12). Five episodes, one for each live solo case, with story pages, moving platforms, matching enemies, illustrated rivals, original music and cast audio. Phone controls and keyboard use the same simulation. |
+| 9. Arcade | Each closed case opens a full adventure and a ranked chase on the Arcade chart. Only ranked chases post scores. | **Playable** (2026-12-25). Five episodes, one for each live solo case, with story pages, moving platforms, matching enemies, illustrated rivals, original music and cast audio. Phone controls and keyboard use the same simulation. |
 
 ## The Standoff (owner's direction, 2026-11-13 to 2026-11-15)
 

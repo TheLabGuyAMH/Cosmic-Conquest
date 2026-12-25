@@ -1,3 +1,5 @@
+import { routeFor } from "../shared/arcade";
+import { activated, courses, directions, practiceShot, primed } from "./counters";
 import { newSim, step, type ArcadeInput, type Projectile } from "../client/src/arcade/sim";
 import type { ArcadeBoss, ArcadeMode } from "../shared/arcade";
 
@@ -50,6 +52,10 @@ const express: import("../client/src/arcade/course").Course = {
 // layout and rules for the same-shot comparison, including the random seed.
 export class Episode {
   readonly sim;
+  readonly world: number;
+  get ready() {
+    return this.world !== 1 && this.open && primed(this.sim, this.world, this.seal);
+  }
   readonly rules;
   readonly hearts;
   rain = 0;
@@ -88,18 +94,21 @@ export class Episode {
     readonly adventure = false,
     readonly checkpoint: 0 | 1 | 2 = 0,
   ) {
-    this.rules = adventure ? { ...variants.B, hp: 810, hearts: 10 } : variants[kind];
+    this.world = routeFor(boss.bounty).frame;
+    this.rules = adventure
+      ? { ...variants.B, hp: [685, 810, 735, 765, 815][this.world], hearts: [11, 10, 12, 12, 13][this.world] }
+      : variants[kind];
     const data = structuredClone(boss);
     data.hp = this.rules.hp;
     data.restMs = this.rules.rest;
     const [street, train, cab] = data.phases;
     const stamp = street.attacks[0];
     if (adventure) {
-      // Quill opens each round with the same trick. Later volleys vary by vehicle.
+      // Each rival opens each round with the trick taught in the chase.
       const choose = (phase: typeof street, order: number[]) => order.map((i) => phase.attacks[i]);
-      street.attacks = choose(street, [0, 2, 1, 0, 4, 5, 3]);
+      street.attacks = choose(street, this.world === 1 ? [0, 2, 1, 0, 4, 5, 3] : [0, 1, 2, 0, 3, 4, 5]);
       train.attacks = choose(train, [0, 1, 2, 0, 3, 4]);
-      cab.attacks = choose(cab, [2, 1, 0, 2, 3, 4, 5]);
+      cab.attacks = choose(cab, this.world === 1 ? [2, 1, 0, 2, 3, 4, 5] : [2, 1, 0, 2, 3, 4, 5, 6]);
     } else if (kind === "B") {
       street.attacks = [stamp, street.attacks[2], stamp, street.attacks[4]];
       train.attacks = [stamp, train.attacks[1], stamp, train.attacks[2]];
@@ -123,10 +132,10 @@ export class Episode {
     this.sim.reel = 0;
     this.sim.meter = 1;
     if (adventure) {
-      this.sim.course = express;
+      this.sim.course = courses[this.world] ?? express;
       this.sim.act = checkpoint;
       if (checkpoint) this.sim.reel = 3000;
-      else this.note("Jump the striped carts or ride a lift", 3200);
+      else this.note("Jump the stripes or ride a lift", 3200);
     }
   }
   get seal() {
@@ -148,6 +157,10 @@ export class Episode {
       this.late = true;
       return;
     }
+    this.disarm();
+  }
+  private disarm() {
+    const s = this.sim;
     if (s.act < 2) {
       this.practiceHit = true;
       this.assists++;
@@ -156,7 +169,7 @@ export class Episode {
       s.meter = Math.min(5, s.meter + 1);
       s.hero.hp = Math.min(this.hearts, s.hero.hp + 1);
       s.events.push("parry", "board");
-      this.note("Valve primed!  +1 card", 1850);
+      this.note(this.world === 1 ? "Valve primed!  +1 card" : "Counter ready!  +1 card", 1850);
       return;
     }
     this.dryPhase = s.phase;
@@ -174,7 +187,13 @@ export class Episode {
     s.meter = Math.min(5, s.meter + 1);
     s.events.push("crash", "parry");
     this.note(
-      (this.kind === "C" ? "Return to sender!" : this.kind === "B" ? "Switch tripped!" : "Cloudburst!") +
+      (this.world !== 1
+        ? ["Cherry returned!", "", "Gust reversed!", "Clock jammed!", "Pearl launched!"][this.world]
+        : this.kind === "C"
+          ? "Return to sender!"
+          : this.kind === "B"
+            ? "Switch tripped!"
+            : "Cloudburst!") +
         "  −" +
         damage,
       this.rain,
@@ -185,11 +204,22 @@ export class Episode {
     const at = (ms: number) => previous < ms && s.travelMs >= ms;
     if (this.routed && at(s.act ? 7300 : 5100)) {
       this.lane = s.act;
-      this.note("Stand on blue until the ring appears", 2400);
+      this.note(
+        this.world === 1
+          ? "Stand on blue until the ring appears"
+          : "Stand on blue  /  " + directions[this.world],
+        2400,
+      );
     }
     if (this.practiceSeal && !this.practiceFired && at(s.act ? 9750 : 7600)) {
       const x = s.hero.x + 11;
       this.practiceFired = true;
+      if (this.world !== 1) {
+        s.projectiles.push(practiceShot(s, this.world, this.seal));
+        s.events.push("throw");
+        this.note(directions[this.world], 1550);
+        return;
+      }
       s.projectiles.push({
         motion: "stamp",
         x,
@@ -212,7 +242,7 @@ export class Episode {
     if (at(13200))
       this.note(s.act ? "Watch the high carriers dive" : "Jump again at a pink star to catch it", 2300);
     if (at(21200))
-      this.note(s.act ? "Two hearts back at the locomotive" : "Spend a card for a heavy shot", 2200);
+      this.note(s.act ? "Recover two hearts at the showdown" : "Save your cards for the boss", 2200);
   }
   update(input: ArcadeInput) {
     const s = this.sim;
@@ -221,6 +251,7 @@ export class Episode {
     if (s.over) return;
     const old = s.t,
       previous = s.travelMs;
+    const origin = s.hero.x + 11;
     step(s, input);
     const dt = s.t - old;
     this.noteMs = Math.max(0, this.noteMs - dt);
@@ -236,7 +267,14 @@ export class Episode {
       }
       if (s.act === 2) {
         s.hero.hp = Math.min(this.hearts, s.hero.hp + (this.kind === "C" ? 1 : 2));
-        this.note(this.routed ? "Bait a stamp onto the seal" : "Bypass open • fight with your blaster", 4800);
+        this.note(
+          this.routed
+            ? this.world === 1
+              ? "Bait a stamp onto the seal"
+              : directions[this.world]
+            : "Bypass open • fight with your blaster",
+          4800,
+        );
       }
     }
     if (s.events.includes("dash")) this.dashAt = s.t;
@@ -245,10 +283,16 @@ export class Episode {
       this.late = false;
       if (this.adventure) {
         s.hero.hp = Math.min(this.hearts, s.hero.hp + 2);
-        this.note(s.phase === 2 ? "Mail wagon  /  Resupplied" : "Last car  /  Resupplied", 1450);
+        this.note(s.phase === 2 ? "Round 2  /  Resupplied" : "Final round  /  Resupplied", 1450);
       }
     }
     if (!s.over && !s.reel && this.open) {
+      if (this.world !== 1) {
+        // The clock brake needs a card even if the last one was spent early.
+        if (this.world === 3 && this.ready && s.meter === 0 && !s.events.includes("special")) s.meter = 1;
+        if (activated(s, this.world, this.seal, origin, input)) this.disarm();
+        return;
+      }
       for (const p of s.projectiles) {
         if (p.motion === "stamp" && p.py < s.arena.ground - 12 && p.y >= s.arena.ground - 12) {
           this.trip(p);

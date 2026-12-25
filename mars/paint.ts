@@ -25,13 +25,14 @@ const dims: Record<string, number> = {
   boarding: 320,
   pilot: 384,
   spill: 320,
+  promenade: 240,
   deputy: 144,
   volley: 144,
   hazards: 144,
   streaks: 128,
   effects: 96,
-  "troupe-1": 192,
-  "leap-1": 192,
+  troupe: 192,
+  leap: 192,
   stunts: 192,
   ferries: 360,
   decks: 640,
@@ -54,8 +55,9 @@ export class Stage {
     readonly c: CanvasRenderingContext2D,
     readonly art: Record<string, HTMLImageElement>,
     readonly k: Edition,
+    tint?: string[],
   ) {
-    [this.ink, this.paper, this.gold, this.red, this.ice] = colors[k];
+    [this.ink, this.paper, this.gold, this.red, this.ice] = tint ?? colors[k];
   }
   get title() {
     return this.k === "B" ? "Space" : "Pulp";
@@ -210,6 +212,7 @@ export class Stage {
       }
   }
   battle(e: Episode, end: number) {
+    const world = e.world;
     const s = e.sim,
       c = this.c,
       h = s.hero,
@@ -221,7 +224,7 @@ export class Stage {
     c.save();
     this.landscape(t, s.act);
     if (s.shakeMs > 0 && !this.reduce) c.translate(1.5 * Math.sin(t / 8), 1.2 * Math.cos(t / 13));
-    if (s.act < 2) {
+    if (s.act < 2 && world === 1) {
       const trainX = w + 180 - (this.reduce ? 0.48 : s.travelMs / e.legMs) * (w + 520);
       c.save();
       c.globalAlpha = 0.72;
@@ -236,7 +239,7 @@ export class Stage {
     }
     this.rail(s.travelMs || t, g, s.act);
     for (const l of s.ledges) {
-      this.cel("ferries", s.act === 0 ? 2 : 3, l.x + l.w / 2, l.y + l.w / 7, l.w);
+      this.cel("ferries", world * 2 + Math.min(s.act, 1), l.x + l.w / 2, l.y + l.w / 7, l.w);
       this.box(l.x + 3, l.y, l.w - 6, 2, this.ice);
     }
     for (const f of s.hurdles) {
@@ -246,7 +249,12 @@ export class Stage {
         for (let j = 0; j < 6; j++)
           this.box(cx - f.w / 2 + (j * f.w) / 6, g - 4, f.w / 6, 4, j % 2 ? "#fb5931" : this.paper);
       }
-      this.cel("hazards", 4 + (Math.floor(t / 80) % 4), cx, g - f.h / 2 - 5, e.adventure ? 92 : 75);
+      if (world === 1)
+        this.cel("hazards", 4 + (Math.floor(t / 80) % 4), cx, g - f.h / 2 - 5, e.adventure ? 92 : 75);
+      else {
+        this.cel("promenade", world, cx, g - f.h + f.w / 2 - 1, f.w);
+        this.box(cx - f.w / 2, g - 3, f.w, 3, this.gold);
+      }
     }
     if (s.act === 2) {
       const b = a.boss,
@@ -259,21 +267,26 @@ export class Stage {
       const z = wide ? 1 : 0.76;
       this.oval(x, g - 1, 59 * z, 6, "#1a121bbe");
       const seat = e.adventure ? takeSeat(s) : undefined;
-      const fall = e.adventure && s.over === "won" ? curtain(end, y, g, 1, wide) : undefined;
+      const fall = e.adventure && s.over === "won" ? curtain(end, y, g, world, wide) : undefined;
       const reaction = e.adventure ? recoil(s) : undefined;
       if (s.phase === 2 || seat) {
         const left = x - 89 * z + (jump?.approach ?? 0) * 230;
         const top = g - (jump?.roof ?? rail(s));
-        this.cel("decks", 1, x + (jump?.approach ?? 0) * 230, top + 13 * z, 191 * z);
-        this.box(left, top, 178 * z, 10, this.ink);
-        this.box(left, top, 178 * z, 4, this.gold);
-        this.box(left + 6, top + 9, 166 * z, 9, this.red);
-        for (let i = 0; i < 4; i++) {
-          const q = left + (22 + 45 * i) * z;
-          this.oval(q, g - 10 * z, 10 * z, 10 * z, this.ink);
-          this.oval(q, g - 10 * z, 5 * z, 5 * z, this.paper);
-          this.oval(q + 3 * Math.sin(t / 80), g - 10 * z + 3 * Math.cos(t / 80), 2, 2, this.red);
-          this.box(q - 10 * z, top + 10, 20 * z, 4, this.gold, 1);
+        if (this.art.bed) {
+          const bw = wide ? 224 : 164;
+          c.drawImage(this.art.bed, x + (jump?.approach ?? 0) * 230 - bw / 2, top - 5, bw, g - top + 9);
+        } else {
+          this.cel("decks", 1, x + (jump?.approach ?? 0) * 230, top + 13 * z, 191 * z);
+          this.box(left, top, 178 * z, 10, this.ink);
+          this.box(left, top, 178 * z, 4, this.gold);
+          this.box(left + 6, top + 9, 166 * z, 9, this.red);
+          for (let i = 0; i < 4; i++) {
+            const q = left + (22 + 45 * i) * z;
+            this.oval(q, g - 10 * z, 10 * z, 10 * z, this.ink);
+            this.oval(q, g - 10 * z, 5 * z, 5 * z, this.paper);
+            this.oval(q + 3 * Math.sin(t / 80), g - 10 * z + 3 * Math.cos(t / 80), 2, 2, this.red);
+            this.box(q - 10 * z, top + 10, 20 * z, 4, this.gold, 1);
+          }
         }
       }
       const dest = s.attack.state === "telegraph";
@@ -282,7 +295,7 @@ export class Stage {
       const B = this.k === "B";
       if (s.phase === 3) {
         const img = this.art.rig;
-        const p = cockpit(1, w, g, x, y, img.height / img.width);
+        const p = cockpit(world, w, g, x, y, img.height / img.width);
         if (B) {
           // His boots are behind the rail. Both hands and the stamp clear it.
           const height = 167 * z;
@@ -403,7 +416,14 @@ export class Stage {
         c.fillStyle = light;
         c.fillRect(px - 29, g - 96, 58, 96);
       }
-      this.prop(false, px, g - 6, 58);
+      if (world === 1) this.prop(false, px, g - 6, 58);
+      else {
+        this.oval(px, g - 12, 27, 7, this.ink);
+        this.oval(px, g - 12, 23, 5, this.ice);
+        this.cel("volley", world * 6 + (e.ready ? 1 : 4), px, g - 28, 29);
+        if (e.ready) this.oval(px, g - 66, 14, 12, this.ice);
+        if (e.ready) this.text("!", px, g - 65, 18, this.ink, "center", this.title);
+      }
       this.box(px - 29, g - 6, 58, 10, this.ice, 3);
       for (let i = -1; i <= 1; i++) this.box(px + i * 14 - 4, g - 4, 8, 5, this.ink, 2);
 
@@ -412,14 +432,14 @@ export class Stage {
       this.box(px + 29, g - 11, 1, 9, this.paper);
     }
     for (const r of s.runners) {
-      const m = crewMotion(1, r.age, r.high);
+      const m = crewMotion(world, r.age, r.high);
       this.oval(r.x, g, 20, 3, "#13132391");
-      this.cel("troupe-1", crewPose(r, m.frame), r.x, r.y - 7, wide ? 74 : 66, m.angle);
+      this.cel("troupe", crewPose(r, m.frame), r.x, r.y - 7, wide ? 74 : 66, m.angle);
       if (!r.fired) this.cel("deputy", Math.min(3, Math.floor(r.age / 220)), r.x - 20, r.y - 13, 28);
     }
     for (const b of s.bursts) {
       const p = tumblePose(b, 0);
-      if (p.landed < 212) this.cel("troupe-1", p.frame, p.x, p.y, 66, p.turn);
+      if (p.landed < 212) this.cel("troupe", p.frame, p.x, p.y, 66, p.turn);
     }
     const landing = s.over ? finishMotion(s, end) : undefined;
     const feet = landing?.feet ?? h.y + 46,
@@ -481,9 +501,77 @@ export class Stage {
           if (p.age! > -650) this.text("◀", w - 15, g - 50, 18, "#ffa6cf");
           continue;
         }
-        this.cel("leap-1", flight(1, p.age!).frame, x, y, 68);
+        this.cel("leap", flight(world, p.age!).frame, x, y, 68);
         this.cel("effects", 9, x, y - 34, 20);
         continue;
+      }
+      const warn = (p.age ?? 0) < 0;
+      // Paint the exact footprint used by the simulation, including the
+      // warning interval before the moving platform or column can hurt.
+      if (p.motion === "broil" || p.motion === "flood") {
+        const flood = p.motion === "flood",
+          hue = flood ? this.ice : "#ff6737",
+          span = p.w!;
+        if (warn) {
+          this.box(x, g - 48, span, 48, hue + "43");
+          this.box(x, g - 3, span, 3, hue);
+          this.text("▲", x + span / 2, g - 24, 15, this.paper);
+        } else {
+          this.box(x, y, span, p.h!, hue + "dc");
+          for (let j = 5; j < span; j += 11) {
+            this.oval(x + j, y + 2, 6, 3 + 2 * Math.sin(t / 96 + j), flood ? this.paper : this.gold);
+            if (!flood) this.cel("effects", 7, x + j, y - 5, 21);
+          }
+        }
+        continue;
+      }
+      if (p.motion === "blowhole") {
+        if (warn) {
+          this.box(x, g - 82, 30, 82, this.ice + "50");
+          this.text("▲", x + 15, g - 30, 16, this.paper);
+        } else {
+          this.box(x, y, 30, Math.max(1, g - y), "#2ecad9");
+          for (let r = 0; r < g - y; r += 7)
+            this.oval(x + 7 + Math.sin(r / 12 + t / 66) * 3, y + r, 4, 6, this.paper);
+          this.cel("stunts", 4, x + 15, y + 8, 54);
+        }
+        continue;
+      }
+      if (p.motion === "searchlight") {
+        if (warn) {
+          c.beginPath();
+          c.moveTo(a.boss.x + 8, a.boss.y + 37);
+          c.lineTo(x - 31, g);
+          c.lineTo(x + 31, g);
+          c.closePath();
+          c.fillStyle = p.age! < -580 ? "#fff5b353" : "#ffad45a0";
+          c.fill();
+          this.oval(x, g - 4, 31, 6, this.gold);
+        }
+        this.cel("stunts", 2, x, y, 70);
+        continue;
+      }
+      if (p.motion === "pendulum" && !warn) {
+        c.beginPath();
+        c.moveTo(p.center!, g - 87);
+        c.lineTo(x, y);
+        c.lineWidth = 3;
+        c.strokeStyle = this.gold;
+        c.stroke();
+        this.cel("stunts", world, x, y, 46, -t / 125);
+        continue;
+      }
+      if (p.motion === "griddle" || p.motion === "return") {
+        this.cel("stunts", world, x, y, 55, world === 0 ? -t / 100 : 0, p.vx > 0);
+        continue;
+      }
+      if (p.motion === "rewind") {
+        if (!this.reduce)
+          this.box(Math.min(x, p.center!), y - 1, Math.abs(x - p.center!), 2, this.gold + "89");
+        if (warn) {
+          this.text("◀", x, y, 16, this.gold);
+          continue;
+        }
       }
       if (p.w) {
         if ((p.age ?? 0) < 0) {
@@ -492,7 +580,7 @@ export class Stage {
         }
         this.cel(
           "hazards",
-          4 + (Math.floor(t / 79) % 4),
+          world * 4 + (Math.floor(t / 79) % 4),
           x + p.w / 2,
           y + p.h! / 2 - 3,
           p.w * 1.38,
@@ -501,12 +589,13 @@ export class Stage {
         );
         continue;
       }
-      const warn = (p.age ?? 0) < 0;
+
       if (warn && p.warningMs) {
         const amt = -p.age! / p.warningMs,
-          trap = p.motion === "stamp" && e.open && Math.abs(x - e.seal) < 29;
+          trap = (p.motion === "stamp" || p.motion === "tide") && e.open && Math.abs(x - e.seal) < 29;
         const hue = trap ? this.ice : "#ffba58";
-        this.box(x - 1, y, 2, g - y, hue + "c4");
+        const start = p.motion === "tide" ? g - 110 : y;
+        this.box(x - 1, start, 2, g - start, hue + "c4");
         this.box(x - 12, g - 5, 24, 4, hue);
         c.beginPath();
         c.strokeStyle = hue;
@@ -517,12 +606,12 @@ export class Stage {
       if (p.motion === "chute") this.cel("stunts", 1, x, y - 8, 68);
       else if (p.pink) this.cel("deputy", deputyFrame(p.age ?? t), x, y, 38);
       else {
-        const f = tokenPose(p, 1);
+        const f = tokenPose(p, world);
         this.oval(x, y, p.r + 2, p.r + 2, this.paper);
-        this.cel("volley", 6 + f.face, x, y, 2 * p.r + 16, f.angle, f.flip);
+        this.cel("volley", world * 6 + f.face, x, y, 2 * p.r + 16, f.angle, f.flip);
       }
     }
-    if (s.returnPass) this.cel("leap-1", 5, s.returnPass.x, s.returnPass.y, 76, t / 102);
+    if (s.returnPass) this.cel("leap", 5, s.returnPass.x, s.returnPass.y, 76, t / 102);
     if (s.injury)
       this.cel("streaks", 8 + Math.min(3, Math.floor((t - s.injury.at) / 54)), s.injury.x, s.injury.y, 58);
     if (e.rain > 0) {
@@ -534,7 +623,9 @@ export class Stage {
           const u = (age - i * 13) / 370;
           if (u < 0 || u > 1) continue;
           const y = g - 9 - (g - endY) * u - (290 + 48 * Math.cos(i)) * u * (1 - u);
-          this.oval(e.seal + (right - e.seal) * u, y, 4, 3, i % 4 ? this.ice : this.paper);
+          const px = e.seal + (right - e.seal) * u;
+          if (world === 1) this.oval(px, y, 4, 3, i % 4 ? this.ice : this.paper);
+          else if (i % 6 === 0) this.cel("volley", world * 6 + i / 6, px, y, 33, u * 5, true);
         }
       }
       if (e.kind === "C") {
@@ -549,7 +640,17 @@ export class Stage {
             u * 9,
           );
       }
-      for (let i = 0; i < (this.reduce ? 0 : 90); i++) {
+      if (world !== 1 && !this.reduce) {
+        for (let i = 0; i < 36; i++) {
+          const x = (i * 137 + t * 0.16) % w,
+            y = (i * 59 + t * 0.07) % g;
+          if (world === 0) this.text("✦", x, y, 11, this.gold);
+          if (world === 2) this.box(x, y, 14 + (i % 27), 2, this.paper + "88");
+          if (world === 3) this.text("✧", x, g - y, 13, this.gold);
+          if (world === 4) this.oval(x, g - y, 2 + (i % 5), 2 + (i % 5), this.ice + "99");
+        }
+      }
+      for (let i = 0; i < (this.reduce || world !== 1 ? 0 : 90); i++) {
         const xx = (i * 89 + Math.floor(i / 5) * 12) % w,
           yy = (t * 0.52 + i * 71) % g;
         this.box(xx, yy, 1.5, 8, this.ice + "b0");

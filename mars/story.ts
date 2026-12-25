@@ -1,6 +1,6 @@
 // These cards live in the case-locked document and the owner's offline copy.
 type Lead = { x: number; y: number; title: string; text: string };
-type Stop = { place: string; next: string; prompt: string; leads: Lead[] };
+export type Stop = { place: string; next: string; prompt: string; leads: Lead[] };
 export const stops: Record<"farm" | "depot", Stop> = {
   farm: {
     place: "Ares Valley • Friday",
@@ -53,4 +53,21 @@ export const stops: Record<"farm" | "depot", Stop> = {
       },
     ],
   },
+};
+
+export const freight = {
+  line: "The blue seal is on the local line. Choose the siding that can carry 410 lb without leaving Mars.",
+  tower: "The tower weighs 410 lb. Look for water and a chrome fin.",
+  parcel: "A Rain-Maker weighs 410 lb and leaks water. Inspect the freight, then tag the shipment.",
+  bridge: "The bridge can’t carry 410 lb. The crate took the bypass. Reroute it or fight with your blaster.",
+  divert: "The crate is on the outbound line. Reroute it or fight ",
+  brief: "Someone stole the rain. Catch the 2:10 before the last drop leaves Mars.",
+  lost: " hid a stolen Rain-Maker in the mail. Find it before the Phobos express leaves.",
+  ending: "You take the cab and reverse the train. The Rain-Makers head home. ",
+  limits: ["Local • 450", "Local • 200", "Phobos • 500"],
+  details: [
+    "Local • Rated for 450 lb. Blue valves along the line.",
+    "Local • This bridge carries just 200 lb.",
+    "Express • Carries 500 lb straight to Phobos.",
+  ],
 };

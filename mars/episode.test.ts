@@ -1,11 +1,29 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { arcadeBossFor } from "../server/arcadeBosses";
+import { mysteries } from "./mysteries";
+import { routeFor } from "../shared/arcade";
 import { Episode, type Edition } from "./episode";
 import runs from "./inputs.json";
+import worldRuns from "./world-inputs.json";
 import adventure from "./adventure.json";
 
 const boss = arcadeBossFor("red-sands")!;
+test("each adventure matches its arcade world and has two solvable stops and three complete rounds", () => {
+  for (const story of mysteries) {
+    const route = routeFor(story.id);
+    assert.equal(route.frame, story.world);
+    assert.equal(route.title, story.title);
+    for (const stop of story.leads) assert.equal(stop.leads.length, 3);
+    for (const choice of [story.puzzle, story.device]) {
+      assert.equal(choice.choices.length, 3);
+      assert.ok(choice.choices[choice.answer]);
+    }
+    const episode = new Episode(arcadeBossFor(story.id)!, "B", "normal", true, true, 210, true);
+    assert.equal(episode.sim.boss.phases.length, 3);
+    for (const phase of episode.sim.boss.phases) assert.ok(phase.attacks.every(Boolean));
+  }
+});
 const idle = { jump: false, left: false, right: false, fire: false, dash: false, special: false };
 function fall(game: Episode, delta = 0) {
   const { sim } = game;
@@ -89,18 +107,29 @@ test("taking hits ends every edition and replay starts clean", () => {
 
 // Each token records a change in held buttons, starting with its simulation frame.
 // Replay the controls alone, with automatic fire and the selected freight route.
-for (const { edition, wide, mode, tape, routed, full } of [
-  ...runs.map((r) => ({ ...r, routed: true, full: false })),
-  ...adventure.map((r) => ({ ...r, edition: "B", full: true })),
+for (const { id, edition, wide, mode, tape, routed, full } of [
+  ...runs.map((r) => ({ ...r, id: boss.bounty, routed: true, full: false })),
+  ...adventure.map((r) => ({ ...r, id: boss.bounty, edition: "B", full: true })),
+  ...worldRuns.map((r) => ({ ...r, edition: "B", full: true })),
 ]) {
   test(
-    (full ? "Story " + (routed ? "valves" : "bypass") : edition) +
+    id +
+      " / " +
+      (full ? "Story " + (routed ? "counter" : "bypass") : edition) +
       " / " +
       mode +
       (wide ? " wide" : " portrait") +
       " reaches the verdict",
     () => {
-      const game = new Episode(boss, edition as Edition, mode as "easy" | "normal", wide, routed, 210, full);
+      const game = new Episode(
+        arcadeBossFor(id)!,
+        edition as Edition,
+        mode as "easy" | "normal",
+        wide,
+        routed,
+        210,
+        full,
+      );
       const changes = new Map<number, string>();
       for (const token of tape.split(" ")) {
         const [, frame, keys] = token.match(/^(\d+)([LRDJSX]*)$/)!;
@@ -127,7 +156,7 @@ for (const { edition, wide, mode, tape, routed, full } of [
       if (full) {
         assert.equal(game.assists, routed ? 2 : 0);
         assert.equal(game.drains, routed ? 3 : 0);
-        assert.ok(game.sim.t > 100000);
+        assert.ok(game.sim.t > (id === boss.bounty ? 100000 : 75000));
       } else assert.ok(game.drains > 0);
     },
   );

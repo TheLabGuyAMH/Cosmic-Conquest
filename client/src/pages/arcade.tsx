@@ -32,6 +32,16 @@ const loadArena = () => import("@/arcade/PhaserGame");
 const PhaserGame = lazy(() => loadArena().then((m) => ({ default: m.PhaserGame })));
 
 const BOSSES_KEY = ["/api/arcade/bosses"];
+function playAdventure(id: string) {
+  const path = id === "red-sands" ? "mars" : "story/" + encodeURIComponent(id);
+  window.location.assign(API_BASE + "/api/arcade/" + path);
+}
+const introductions: Record<string, string> = {
+  "heart-of-luna": "Follow the malt trail and turn a cherry against",
+  "venus-fog": "Crack the locker code and turn the wind against",
+  "saturn-orrery": "Track the missing gear and outwit",
+  "neptune-deep": "Plot a dive and send a pearl back at",
+};
 const MODE_KEY = "cc_arcade_mode";
 
 // The fight screens share one extra history entry, so the phone's back button returns to
@@ -72,7 +82,7 @@ export default function Arcade() {
   }, [opening, sound, theme]);
   const [mode, setModeState] = useState<ArcadeMode>(readMode);
   const [selected, select] = useState<string | undefined>(() =>
-    new URLSearchParams(window.location.search).has("mars") ? "red-sands" : undefined);
+    new URLSearchParams(window.location.search).has("mars") ? "red-sands" : new URLSearchParams(window.location.search).get("adventure") ?? undefined);
   const [board, setBoard] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -162,9 +172,9 @@ export default function Arcade() {
       if (key.next || key.previous) {
         const i = (ports.indexOf(current) + (key.next ? 1 : -1) + ports.length) % ports.length;
         select(ports[i].bounty);
-      } else if (key.confirm && current.unlocked && current.bounty === "red-sands") {
-        window.location.assign(API_BASE+"/api/arcade/mars");
-      } else if ((key.confirm || key.start) && current.unlocked) void pick(current.bounty);
+      } else if (key.confirm && current.unlocked) {
+        playAdventure(current.bounty);
+      } else if (key.start && current.unlocked) void pick(current.bounty);
       else if (key.card && current.unlocked) setBoard(current.bounty);
     } else if (view.kind === "intro") {
       if (key.back) toCard();
@@ -207,7 +217,7 @@ export default function Arcade() {
         />
       )}
       {controller && <p className="arcade-keys">{
-        board ? "Right button to close" : view.kind === "card" ? "D-pad to select · Bottom button to play · Left button for scores"
+        board ? "Right button to close" : view.kind === "card" ? "D-pad to select · Bottom for adventure · Start for ranked chase · Left for scores"
         : view.kind === "intro" ? "D-pad for difficulty · Start to fight · Right button for map"
         : (view.report.defeated ? "Bottom button for next unlocked episode · " : "") + "Start to retry · Right button for map"}</p>}
       {board && <BoardSheet bounty={board} onClose={() => setBoard(null)} />}
@@ -270,15 +280,14 @@ function FightCard({
           {current.unlocked ? <>
             {current.bounty === "red-sands"
               ? <p>Follow the stolen rain from the farm to the 2:10 express. Turn <strong>{current.name}’s</strong> stamp against him.</p>
-              : <p>Get past the {route.crew} and {route.flyers} to face <strong>{current.name}</strong>.</p>}
+              : <p>{introductions[current.bounty]} <strong>{current.name}</strong>.</p>}
             <p className="route-best">{current.best !== undefined ? "Best score · "+current.best.toLocaleString() : "Two stops & a showdown"}</p>
             <ModeSwitch mode={mode} onMode={onMode} />
             <div className="arcade-row">
-              {current.bounty === "red-sands" &&
-                <button className="retro-btn gold" onClick={() => window.location.assign(API_BASE+"/api/arcade/mars")}
-                  data-testid="button-mars-adventure" disabled={busy !== null}>Play adventure</button>}
-              <button className={current.bounty === "red-sands" ? "retro-btn" : "retro-btn gold"} onClick={() => onPick(current.bounty)} disabled={busy !== null}
-                data-testid={"button-fight-"+current.bounty}>{busy ? "Loading…" : current.bounty === "red-sands" ? "Ranked chase" : "Play episode"}</button>
+              <button className="retro-btn gold" onClick={() => playAdventure(current.bounty)}
+                data-testid={current.bounty === "red-sands" ? "button-mars-adventure" : "button-adventure-" + current.bounty} disabled={busy !== null}>Play adventure</button>
+              <button className="retro-btn" onClick={() => onPick(current.bounty)} disabled={busy !== null}
+                data-testid={"button-fight-"+current.bounty}>{busy ? "Loading…" : "Ranked chase"}</button>
               <button className="retro-btn teal" onClick={() => onBoard(current.bounty)} data-testid={"button-board-"+current.bounty}>Board</button>
             </div>
           </> : <>

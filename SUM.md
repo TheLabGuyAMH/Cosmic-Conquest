@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-25 · Luna, Venus, Saturn and Neptune
+
+[Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)
+
+> Continue with the other levels
+
+**Decision.** Apply the Mars choice of A and C’s character animation and B’s investigation and combat across the remaining four worlds. Keep the angular hero study separate.
+
+**Implementation choices, unreviewed by Anthony.** Use each existing rival’s signature attack as the payoff for a clue. Give the hunter two practice opportunities, a blaster route, a way to revisit field notes and an illustrated recovery scene. Preserve each solo case unlock, the original ranked chase and its scores. Provide a single private offline collection and a phone preview because Anthony previously reported trouble opening the video remotely.
+
 ## 2026-12-24 · Full Mars adventure
 
 [Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)

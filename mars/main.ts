@@ -1,19 +1,30 @@
-import { stops } from "./story";
+import type { Stop } from "./story";
+import type { Mystery } from "./mysteries";
+import { exhibit, ending } from "./exhibits";
+import { prompts } from "./counters";
 import { Stage } from "./paint";
 import { Sound, type Bank } from "./audio";
-import { Episode, type Edition, actions, cargo, names, lanes } from "./episode";
+import { Episode, type Edition, names, lanes } from "./episode";
 import { readPad, edges } from "../client/src/arcade/gamepad";
 import { ARCADE_STEP_MS, type ArcadeMode } from "../shared/arcade";
 import type { ArcadeBoss } from "../shared/arcade";
 
 declare const MEDIA: {
   adventure?: boolean;
+  story?: Mystery;
+  stops: Record<"farm" | "depot", Stop>;
+  freight: typeof import("./story").freight;
+  cargo: string[][];
+  actions: Record<Edition, string>;
   online?: boolean;
   edition: Edition;
   art: Bank;
   audio: Bank;
   boss: ArcadeBoss;
 };
+const { story, stops, freight, cargo, actions } = MEDIA;
+const rival = story?.rival ?? MEDIA.boss.name.split(" ").at(-1)!;
+const heading = story?.title ?? "Return to Sender";
 const k = MEDIA.edition;
 const full = !!MEDIA.adventure;
 const matched = !full && location.hash === "#matched",
@@ -22,7 +33,7 @@ const canvas = document.querySelector("canvas")!,
   c = canvas.getContext("2d", { alpha: false })!;
 const screenReader = document.getElementById("access")!;
 const art: Record<string, HTMLImageElement> = {};
-const page = new Stage(c, art, k);
+const page = new Stage(c, art, k, story?.tint);
 const { paper, ink, red, gold, ice, title } = page;
 const box = page.box.bind(page),
   txt = page.text.bind(page);
@@ -33,6 +44,7 @@ let w = 640,
   H = 360,
   mid = 320;
 type Scene = "farm" | "depot" | "ending" | "title" | "inspect" | "switch" | "brief" | "play" | "result";
+let notes: { from: "inspect" | "switch"; choice: number } | undefined;
 let scene: Scene = "title",
   episode: Episode,
   mode: ArcadeMode = "normal",
@@ -62,7 +74,7 @@ if (MEDIA.online) {
 }
 const modeKey = () =>
   full
-    ? "cc-mars-story-" + mode + (routed ? "-valves" : "-bypass")
+    ? (story ? "cc-story-" + story.id + "-" : "cc-mars-story-") + mode + (routed ? "-valves" : "-bypass")
     : "cc-mars-1-" + k + "-" + rules + "-" + mode;
 const standard = () => (wide() ? 360 : 540);
 function resize() {
@@ -169,7 +181,15 @@ function start(checkpoint: 0 | 1 | 2 = 0) {
   change("play");
 }
 function face() {
-  const strip = scene === "result" && episode.sim.over === "won" ? 0 : 2;
+  const strip = story
+    ? scene === "title"
+      ? 0
+      : scene === "result" && episode.sim.over === "won"
+        ? 0
+        : 2
+    : scene === "result" && episode.sim.over === "won"
+      ? 0
+      : 2;
   const top = wide() ? H : 265;
   page.cover(0, 0, w, top, strip);
   const grad = c.createLinearGradient(0, top * 0.27, 0, top);
@@ -189,15 +209,24 @@ function face() {
     gold,
   );
   box(w - l - 109, 13, 109, 24, red, 2);
-  txt("MARS   •   2:10", w - l - 55, 25, 12, "#fff");
+  txt(story ? story.planet.toUpperCase() : "MARS   •   2:10", w - l - 55, 25, 12, "#fff");
   const won = scene === "result" && episode.sim.over === "won";
   const y = wide() ? 196 : 231;
-  let headline = scene === "result" ? (won ? "Rain on Mars!" : "Train departed") : "Return to Sender";
+  const headline =
+    scene === "result"
+      ? won
+        ? (story?.finale ?? "Rain on Mars!")
+        : story
+          ? "Slipped away"
+          : "Train departed"
+      : heading;
   txt(headline, mid + 2, y + 3, wide() ? 56 : 42, red, "center", title, w - 24);
   txt(headline, mid, y, wide() ? 56 : 42, paper, "center", title, w - 24);
   if (scene === "title") {
     txt(
-      full ? "An Ares Valley adventure" : names[k] + (matched ? "  /  Matched rules" : "  /  Edition " + k),
+      full
+        ? (story?.subtitle ?? "An Ares Valley adventure")
+        : names[k] + (matched ? "  /  Matched rules" : "  /  Edition " + k),
       mid,
       y + 39,
       17,
@@ -206,9 +235,7 @@ function face() {
       k === "B" ? "Space" : "Ink",
     );
     para(
-      full
-        ? "Someone stole the rain. Catch the 2:10 before the last drop leaves Mars."
-        : "Quill hid a stolen Rain-Maker in the mail. Find it before the Phobos express leaves.",
+      full ? (story?.opening ?? freight.brief) : rival + freight.lost,
       mid,
       y + 68,
       w - 36,
@@ -246,7 +273,13 @@ function face() {
   } else {
     const sim = episode.sim;
     txt(
-      won ? "Ares Valley gets its water back." : "Quill got away with the shipment.",
+      story
+        ? won
+          ? story.planet + "  /  Case closed"
+          : rival + " escaped this time."
+        : won
+          ? "Ares Valley gets its water back."
+          : rival + " got away with the shipment.",
       mid,
       y + 41,
       15,
@@ -254,9 +287,11 @@ function face() {
     );
     txt(
       sim.stats.cleared +
-        " parcels   /   " +
+        (story ? " rivals   /   " : " parcels   /   ") +
         episode.drains +
-        " cloudbursts   /   " +
+        " " +
+        (story?.burst ?? "cloudbursts") +
+        "   /   " +
         score.toLocaleString("en-US") +
         " pts",
       mid,
@@ -268,14 +303,20 @@ function face() {
       const checkpoint = !won && sim.act > 0;
       button(
         checkpoint ? "resume" : "again",
-        checkpoint ? (sim.act === 2 ? "Retry Quill" : "Retry depot") : "Replay chase",
+        checkpoint
+          ? sim.act === 2
+            ? "Retry " + rival
+            : story
+              ? "Retry chase 2"
+              : "Retry depot"
+          : "Replay chase",
         mid - 165,
         by,
         126,
         37,
         true,
       );
-      button("rewire", "Switch", mid - 32, by, 82, 37);
+      button("rewire", story ? "Setup" : "Switch", mid - 32, by, 82, 37);
       button("menu", "Title", mid + 57, by, MEDIA.online ? 50 : 105, 37);
       if (MEDIA.online) button("exit", "Arcade", mid + 112, by, 56, 37, false, 11);
       const record = episode.checkpoint
@@ -286,7 +327,7 @@ function face() {
       txt(
         record +
           "   •   " +
-          (routed ? "Valves" : "Bypass") +
+          (routed ? (story ? "Counter" : "Valves") : "Bypass") +
           "   •   " +
           (mode === "easy" ? "Easy" : "Normal"),
         mid,
@@ -356,9 +397,16 @@ function searchSite(place: "farm" | "depot") {
   }
   box(x, y, pw, ph, paper, 4);
   for (let i = 0; i < 6; i++) page.oval(x + ((i + 0.5) * pw) / 6, y + 1, 3, 3, ink);
-  txt(place === "farm" ? "FIELD NOTES" : "FREIGHT OFFICE", center, y + 23, 11, red);
+  txt(place === "farm" ? "FIELD NOTES" : story ? "CASE FILE" : "FREIGHT OFFICE", center, y + 23, 11, red);
   txt(
-    clue?.title ?? (place === "farm" ? "The missing rain" : "Last call"),
+    clue?.title ??
+      (story
+        ? place === "farm"
+          ? "The trail begins"
+          : "A second lead"
+        : place === "farm"
+          ? "The missing rain"
+          : "Last call"),
     center,
     y + 48,
     wide() ? 21 : 24,
@@ -369,7 +417,16 @@ function searchSite(place: "farm" | "depot") {
   );
   box(x + 14, y + 65, pw - 28, 1, "#b17951");
   para(clue?.text ?? stop.prompt, center, y + 83, pw - 24, wide() ? 13 : 14, ink);
-  if (seen === 7) button("next", stop.next, x + 11, y + ph - 53, pw - 22, 39, true);
+  if (seen === 7)
+    button(
+      "next",
+      notes ? (place === "farm" ? "Next page" : "Back to choice") : stop.next,
+      x + 11,
+      y + ph - 53,
+      pw - 22,
+      39,
+      true,
+    );
   else {
     txt("Inspect the numbered clues", center, y + ph - 37, 12, red);
     for (let i = 0; i < 3; i++)
@@ -378,6 +435,13 @@ function searchSite(place: "farm" | "depot") {
   if (wide()) txt("1 / 2 / 3    Inspect         Enter    Next clue         M    Sound", mid, H - 19, 11);
 }
 function homecoming() {
+  if (story) {
+    const elapsed = now - entered;
+    ending(page, story, elapsed);
+    para(elapsed < 4350 ? story.rescue : story.epilogue, mid, H - 60, w - 30, wide() ? 14 : 13);
+    button("skip", "Results", w - 89, 11, 78, 33);
+    return;
+  }
   const elapsed = now - entered,
     cut = elapsed < 4250;
   if (cut) {
@@ -406,8 +470,10 @@ function homecoming() {
   para(
     cut
       ? episode.drains
-        ? "A final stamp on the paperwork sends the whole shipment home. Quill gets a one-way ticket to lock-up."
-        : "You take the cab and reverse the train. The Rain-Makers head home. Quill heads to lock-up."
+        ? "A final stamp on the paperwork sends the whole shipment home. " +
+          rival +
+          " gets a one-way ticket to lock-up."
+        : freight.ending + rival + " heads to lock-up."
       : "Sprinkles opens his umbrella. “First time in a month I’ve needed this, boss.”",
     mid,
     H - 53,
@@ -417,7 +483,60 @@ function homecoming() {
   button("skip", "Results", w - 89, 11, 78, 33);
 }
 
+function decision(m: Mystery) {
+  const device = scene === "switch",
+    info = device ? m.device : m.puzzle;
+  const selected = device ? track : reading;
+  const top = wide() ? 86 : 134,
+    gap = 8,
+    pad = wide() ? 18 : 10,
+    bw = (w - pad * 2 - 2 * gap) / 3;
+  page.landscape(page.reduce ? 0 : now * 0.2, device ? 1 : 0);
+  box(0, 0, w, H, ink + "66");
+  box(0, 0, w, top - 7, ink);
+  txt(info.title, mid, wide() ? 22 : 27, wide() ? 28 : 25, gold, "center", title);
+  para(info.question, mid, wide() ? 49 : 61, w - 28, wide() ? 13 : 14);
+  const bh = wide() ? 117 : 136;
+  for (let j = 0; j < 3; j++) {
+    const x = pad + j * (gap + bw);
+    const chosen = j === selected;
+    box(x, top, bw, bh, chosen ? ice : paper, 5);
+    box(x + 3, top + 3, bw - 6, bh - 6, ink, 3);
+    exhibit(page, m.world, x + bw / 2, top + (wide() ? 41 : 46), now, wide() ? 1.48 : 1.14, j, device);
+    button("pick" + j, info.choices[j][0], x + 5, top + bh - 43, bw - 10, 38, chosen, 14);
+    buttons.push({ id: "pick" + j, label: "", x, y: top, w: bw, h: bh - 43 });
+  }
+  const lower = top + bh + 10;
+  box(pad, lower, w - 2 * pad, H - lower - 10, ink, 5);
+  txt(
+    errorText ? "Check the clues" : selected < 0 ? "Your deduction" : info.choices[selected][0],
+    mid,
+    lower + 21,
+    18,
+    gold,
+    "center",
+    title,
+  );
+  para(
+    errorText || (selected < 0 ? "Inspect each option, then choose one." : info.choices[selected][1]),
+    mid,
+    lower + 47,
+    w - 2 * pad - 22,
+    wide() ? 13 : 14,
+  );
+  const row = H - (wide() ? 70 : 112);
+  button("notes", "Field notes", mid - (selected >= 0 ? 143 : 52), row, 104, 37);
+  if (selected >= 0) button("tag", device ? "Set mechanism" : "Confirm choice", mid - 31, row, 174, 37, true);
+  txt(
+    device ? "You can change this before the chase." : "Inspect another option to change your choice.",
+    mid,
+    H - (wide() ? 21 : 46),
+    11,
+  );
+}
+
 function caseFile() {
+  if (story) return decision(story);
   page.landscape(page.reduce ? 0 : now * 0.25, 1);
   box(0, 0, w, H, ink + "72");
   const switches = scene === "switch",
@@ -432,17 +551,7 @@ function caseFile() {
     "center",
     title,
   );
-  para(
-    switches
-      ? "The blue seal is on the local line. Choose the siding that can carry 410 lb without leaving Mars."
-      : full
-        ? "The tower weighs 410 lb. Look for water and a chrome fin."
-        : "A Rain-Maker weighs 410 lb and leaks water. Inspect the freight, then tag the shipment.",
-    mid,
-    wide() ? 51 : 67,
-    w - 42,
-    13,
-  );
+  para(switches ? freight.line : full ? freight.tower : freight.parcel, mid, wide() ? 51 : 67, w - 42, 13);
   const gap = 8,
     bw = (w - p * 2 - 2 * gap) / 3,
     top = wide() ? 107 : 161;
@@ -453,7 +562,7 @@ function caseFile() {
     box(x, top, bw, wide() ? 96 : 121, pick ? gold : paper, 4);
     box(x + 4, top + 4, bw - 8, wide() ? 88 : 113, ink, 2);
     txt(
-      switches ? ["Local • 450", "Local • 200", "Phobos • 500"][j] : "LOT 0" + (j + 1),
+      switches ? freight.limits[j] : "LOT 0" + (j + 1),
       mx,
       top + 16,
       11,
@@ -464,7 +573,7 @@ function caseFile() {
     );
     if (!switches) {
       if (j === 1 && seen & 2) page.prop(false, mx, top + (wide() ? 66 : 84), wide() ? 85 : 92);
-      else page.cel("troupe-1", [0, 8, 10][j], mx, top + (wide() ? 44 : 55), wide() ? 50 : 69);
+      else page.cel("troupe", [0, 8, 10][j], mx, top + (wide() ? 44 : 55), wide() ? 50 : 69);
     } else {
       const yy = top + (wide() ? 46 : 58);
       for (let m = -1; m <= 1; m += 2) box(mx + m * 13 - 1, yy - 15, 3, 32, j === 1 ? red : ice);
@@ -496,11 +605,7 @@ function caseFile() {
   para(
     switches
       ? full
-        ? [
-            "Local • Rated for 450 lb. Blue valves along the line.",
-            "Local • This bridge carries just 200 lb.",
-            "Express • Carries 500 lb straight to Phobos.",
-          ][track]
+        ? freight.details[track]
         : "Choose a track, then pull the switch."
       : reading < 0
         ? "Pick a parcel to read its inspection slip."
@@ -522,27 +627,48 @@ function caseFile() {
   );
 }
 function briefing() {
-  page.landscape(page.reduce ? 0 : now / 2, 1);
-  page.prop(true, mid + (wide() ? 95 : 60), wide() ? 143 : 172, wide() ? 304 : 224);
-  page.prop(false, mid - (wide() ? 154 : 105), wide() ? 143 : 172, wide() ? 205 : 127);
+  if (story) page.cover(0, 0, w, wide() ? 151 : 191, 1);
+  else {
+    page.landscape(page.reduce ? 0 : now / 2, 1);
+    page.prop(true, mid + (wide() ? 95 : 60), wide() ? 143 : 172, wide() ? 304 : 224);
+    page.prop(false, mid - (wide() ? 154 : 105), wide() ? 143 : 172, wide() ? 205 : 127);
+  }
   const y = wide() ? 151 : 191;
   box(0, y, w, H - y, ink);
-  txt(routed ? "The 2:10 to Phobos" : "Freight diverted!", mid, y + 23, 26, gold, "center", title);
+  txt(
+    story
+      ? routed
+        ? "Counter ready"
+        : "Blaster route"
+      : routed
+        ? "The 2:10 to Phobos"
+        : "Freight diverted!",
+    mid,
+    y + 23,
+    26,
+    gold,
+    "center",
+    title,
+  );
   para(
-    routed
-      ? actions[rules]
-      : full
-        ? track === 1
-          ? "The bridge can’t carry 410 lb. The crate took the bypass. Reroute it or fight with your blaster."
-          : "The crate is on the outbound line. Reroute it or fight Quill without the water valves."
-        : "No water trap this time. Reroute the crate or take Quill on with your blaster.",
+    story
+      ? routed
+        ? story.action
+        : "That setting leaves the mechanism idle. Change it or take on " + rival + " with your blaster."
+      : routed
+        ? actions[rules]
+        : full
+          ? track === 1
+            ? freight.bridge
+            : freight.divert + rival + " without the water valves."
+          : "No water trap this time. Reroute the crate or take " + rival + " on with your blaster.",
     mid,
     y + 51,
     w - 34,
     14,
   );
   para(
-    "Jump the carts. " +
+    (story ? "Jump the stripes. " : "Jump the carts. ") +
       (auto ? "Fire is automatic." : "Hold Z or Fire to shoot.") +
       " Tap Jump again at a pink star to catch it.",
     mid,
@@ -551,8 +677,8 @@ function briefing() {
     12,
   );
   const by = H - (wide() ? 73 : 129);
-  button("ride", "Board train  ▶", mid - 80, by, 160, 35, true);
-  if (!routed) button("rewire", "Reroute", mid - 167, by, 82, 35);
+  button("ride", story ? "Start chase  ▶" : "Board train  ▶", mid - 80, by, 160, 35, true);
+  if (story || !routed) button("rewire", story ? "Change" : "Reroute", mid - 167, by, 82, 35);
   button("auto", auto ? "Auto on" : "Auto off", mid + 86, by, 82, 35);
   para(
     full && navigator.maxTouchPoints > 0
@@ -569,21 +695,35 @@ function play() {
     s = e.sim,
     a = s.arena;
   if (s.reel && !paused) {
-    if (full && s.act === 1) {
+    if (full && !story && s.act === 1) {
       const img = art.depot,
         z = Math.max(w / img.width, H / img.height);
       c.drawImage(img, (w - img.width * z) / 2, 0, img.width * z, img.height * z);
     } else page.cover(0, 0, w, H, s.act);
     box(0, H - 104, w, 104, ink);
-    txt(s.act === 1 ? "Next stop • Freight depot" : "Rigby Quill", mid, H - 76, 24, gold, "center", title);
+    txt(
+      s.act === 1 ? (story?.leads[1].place ?? "Next stop • Freight depot") : MEDIA.boss.name,
+      mid,
+      H - 76,
+      24,
+      gold,
+      "center",
+      title,
+    );
     para(
-      s.act === 1
-        ? full
-          ? "Quill’s carriers are diving for the tracks. Watch the high lane."
-          : "The mail has legs. Watch for the wheels!"
-        : routed
-          ? actions[rules]
-          : "The switch is open. Keep firing!",
+      story
+        ? s.act === 1
+          ? story.stage
+          : routed
+            ? story.action
+            : "Keep firing and watch for the next attack."
+        : s.act === 1
+          ? full
+            ? rival + "’s carriers are diving for the tracks. Watch the high lane."
+            : "The mail has legs. Watch for the wheels!"
+          : routed
+            ? actions[rules]
+            : "The switch is open. Keep firing!",
       mid,
       H - 48,
       w - 32,
@@ -605,7 +745,13 @@ function play() {
   const pct = s.act === 2 ? s.bossHp / s.bossMaxHp : s.travelMs / e.legMs;
   const wid = wide() ? 217 : 136;
   txt(
-    s.act === 2 ? "QUILL   /   " + s.phase + " OF 3" : s.act === 1 ? "FREIGHT DEPOT" : "ARES VALLEY",
+    s.act === 2
+      ? rival.toUpperCase() + "   /   " + s.phase + " OF 3"
+      : story
+        ? story.leads[s.act].place.split(" •")[0].toUpperCase()
+        : s.act === 1
+          ? "FREIGHT DEPOT"
+          : "ARES VALLEY",
     mid,
     11,
     10.5,
@@ -616,11 +762,14 @@ function play() {
   if (wide()) button("audio", muted ? "Off" : "Sound", w - 110, 4, 60, 27, false, 11);
   txt("♠ " + s.meter, w - (wide() ? 143 : 70), 17, 14, gold);
   const targetLocked =
-    full &&
-    e.open &&
-    s.projectiles.some((p) => p.motion === "stamp" && p.y < a.ground - 12 && Math.abs(p.x - e.seal) < 29);
+    e.ready ||
+    (full &&
+      e.open &&
+      s.projectiles.some((p) => p.motion === "stamp" && p.y < a.ground - 12 && Math.abs(p.x - e.seal) < 29));
   const cue = targetLocked
-    ? "Move off blue!"
+    ? story
+      ? story.shortcut
+      : "Move off blue!"
     : s.cue || (e.noteMs > 0 && e.flash) || (full && s.line?.text) || "";
   if (cue) {
     const d = Math.min(w - 12, Math.max(114, cue.length * 7.5 + 25));
@@ -632,15 +781,19 @@ function play() {
     const p = s.projectiles.find(
       (p) => p.motion === "stamp" && p.y < a.ground - 12 && Math.abs(p.x - e.seal) < 29,
     );
-    const label = p
-      ? rules === "C"
-        ? Math.max(0, -p.age!) + ((a.ground - 12 - p.y) * 1000) / p.vy < 470
-          ? "DASH NOW"
-          : "WAIT"
-        : "MOVE!"
-      : full
-        ? "STAND"
-        : "BAIT";
+    const label = story
+      ? e.ready
+        ? prompts[e.world]
+        : "STAND"
+      : p
+        ? rules === "C"
+          ? Math.max(0, -p.age!) + ((a.ground - 12 - p.y) * 1000) / p.vy < 470
+            ? "DASH NOW"
+            : "WAIT"
+          : "MOVE!"
+        : full
+          ? "STAND"
+          : "BAIT";
     const y = a.ground + 1;
     box(e.seal - 30, y, 60, 15, ink, 3);
     txt(label, e.seal, y + 8, 10, ice);
@@ -663,12 +816,14 @@ function play() {
     if (!wide()) {
       txt(
         full && e.open
-          ? "Lure a stamp onto blue, then step away."
+          ? (story?.shortcut ?? "Lure a stamp onto blue, then step away.")
           : s.act === 2
             ? routed && !full
               ? actions[rules].split(".")[0]
               : "Keep firing!"
-            : "Jump the carts. Catch pink stars.",
+            : story
+              ? "Jump the stripes. Catch pink stars."
+              : "Jump the carts. Catch pink stars.",
         mid,
         400,
         12,
@@ -691,7 +846,7 @@ function play() {
   if (paused) {
     buttons = [];
     box(0, 0, w, H, "#081221d4");
-    txt("Train held", mid, H / 2 - 82, 36, gold, "center", title);
+    txt(story ? "Paused" : "Train held", mid, H / 2 - 82, 36, gold, "center", title);
     button("pause", "Resume", mid - 73, H / 2 - 43, 146, 34, true);
     button("again", "Restart", mid - 73, H / 2, 146);
     button("menu", "Title screen", mid - 73, H / 2 + 43, 146);
@@ -723,7 +878,7 @@ function draw() {
       .join(" • ");
   if (announcement !== line) {
     screenReader.textContent = announcement = line;
-    canvas.setAttribute("aria-label", "Return to Sender. " + line);
+    canvas.setAttribute("aria-label", heading + ". " + line);
   }
 }
 const held = new Set<string>(),
@@ -771,15 +926,16 @@ async function activate(id: string) {
       sound.pause(true);
     }
     starting = false;
+    notes = undefined;
     seen = 0;
     reading = parcel = -1;
     routed = false;
-    track = 1;
+    track = story ? -1 : 1;
     change(full ? "farm" : "inspect");
     return;
   }
   if (id === "exit" && MEDIA.online) {
-    location.assign("/?mars=1#/arcade");
+    location.assign(story ? "/?adventure=" + story.id + "#/arcade" : "/?mars=1#/arcade");
     return;
   }
   if (id === "motion") {
@@ -787,9 +943,29 @@ async function activate(id: string) {
     draw();
     return;
   }
+  if (id === "notes" && (scene === "inspect" || scene === "switch")) {
+    notes = { from: scene, choice: reading };
+    reading = 0;
+    seen = 7;
+    change("farm");
+    return;
+  }
   if (id === "next" && (scene === "farm" || scene === "depot")) {
     if (seen !== 7) {
       void activate("pick" + [0, 1, 2].find((i) => !(seen & (1 << i))));
+      return;
+    }
+    if (notes) {
+      if (scene === "farm") {
+        reading = 0;
+        change("depot");
+      } else {
+        const { from, choice } = notes;
+        notes = undefined;
+        seen = 0;
+        reading = choice;
+        change(from);
+      }
       return;
     }
     seen = 0;
@@ -854,8 +1030,12 @@ async function activate(id: string) {
   }
   if (id === "tag") {
     if (scene === "inspect") {
-      if (reading !== 1) {
-        errorText = reading === 2 ? "Heavy, but bone dry. Try again." : "Too light. Check the other lots.";
+      if (reading !== (story?.puzzle.answer ?? 1)) {
+        errorText = story
+          ? story.puzzle.hint
+          : reading === 2
+            ? "Heavy, but bone dry. Try again."
+            : "Too light. Check the other lots.";
         sound.play(now, "skid");
         draw();
         return;
@@ -865,7 +1045,11 @@ async function activate(id: string) {
       routed = true;
       change(rules === "B" ? "switch" : "brief");
     } else if (scene === "switch") {
-      routed = track === 0;
+      if (track < 0) {
+        void activate("pick0");
+        return;
+      }
+      routed = track === (story?.device.answer ?? 0);
       sound.play(now, routed ? "board" : "skid");
       change("brief");
     }
@@ -875,7 +1059,7 @@ async function activate(id: string) {
     change("switch");
     return;
   }
-  if (id === "ride" && parcel === 1) {
+  if (id === "ride" && parcel === (story?.puzzle.answer ?? 1)) {
     start();
     return;
   }

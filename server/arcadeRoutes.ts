@@ -52,6 +52,16 @@ export function registerArcadeRoutes(app: Express) {
     res.sendFile(path.resolve("dist/mars-story/episode.html"));
   });
 
+  // Only a known episode can select a file. Each document carries one
+  // mystery and its own art URLs, never another hunter's locked answers.
+  app.get("/api/arcade/story/:bounty", async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    const id = req.params.bounty;
+    if (!ARCADE_BOUNTIES.includes(id) || id === "red-sands") return res.status(404).end();
+    if (!(await unlocked(req.visitorId!, id))) return res.redirect("/?adventure=" + id + "#/arcade");
+    res.sendFile(path.resolve("dist/mars-story", id + ".html"));
+  });
+
   // How a boss fights: only for a hunter who has closed its case.
   app.get("/api/arcade/boss/:bounty", async (req, res) => {
     const boss = arcadeBossFor(req.params.bounty);

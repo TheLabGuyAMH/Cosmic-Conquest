@@ -1,4 +1,20 @@
-# Return to Sender
+# Cosmic Conquest adventures
+
+## Five worlds · December 25, 2026
+
+Close a solo case, select its world in the [Arcade](https://cosmic-conquest-ten.vercel.app/#/arcade) and tap **Play adventure**. For an offline game, extract all six files together and open **Play Cosmic Conquest.html** in a desktop browser. Any individual adventure also runs by itself. The offline games include the solutions and are for private play.
+
+| Adventure | Investigation | Counterattack |
+| --- | --- | --- |
+| [Midnight Malt](https://cosmic-conquest-ten.vercel.app/?adventure=heart-of-luna#/arcade) | Trace a syrup trail between the Lunar Expo and the diner | Duck on the blue grate as a cherry bounces past |
+| [Return to Sender](https://cosmic-conquest-ten.vercel.app/?mars=1#/arcade) | Follow the Rain-Maker to the freight depot | Lure the stamp onto a blue seal and step away |
+| [Room Disservice](https://cosmic-conquest-ten.vercel.app/?adventure=venus-fog#/arcade) | Reassemble a torn locker code in the Venus resort | Dash right from the blue fan as the gust begins |
+| [The 12:01 to Titan](https://cosmic-conquest-ten.vercel.app/?adventure=saturn-orrery#/arcade) | Trace the missing Saturn Gear to a passenger’s luggage | Play a card from the blue dial while the gears turn |
+| [Deep Trouble](https://cosmic-conquest-ten.vercel.app/?adventure=neptune-deep#/arcade) | Use the sonar report and the Beacon’s path to plot a dive | Jump when a pearl lights up under the blue vent |
+
+Each adventure uses the A and C cast with B’s investigation and combat. On the four new worlds, **Field notes** reopens the evidence without losing a selection. Before the chase, choose **Change** to try another setting. Leaving the mechanism idle is a playable route. The blaster and cards can finish all three rounds on their own.
+
+There are two chances to rehearse a counter in the chase. It can interrupt the boss once per round. A checkpoint retry gives fresh hearts for practice. Each full run keeps its best score locally by world, difficulty and route, separate from **Ranked chase**.
 
 ## Full Mars adventure · December 24, 2026
 
@@ -32,9 +48,13 @@ Use Enter to start and confirm, 1–3 to inspect, E at the title to change diffi
 
 ## Rebuild and check
 
-With the project dependencies installed, run `npm run mars:check` and `npm run mars:build`. The four comparison files and one full adventure go to `dist/mars/`, outside `dist/public/`. Run the ordinary production build first when doing both, because it cleans dist. Keep the three comparison files and launcher together. The full adventure can travel alone. The production build also writes a private web document at `dist/mars-story/episode.html`. The server checks the case before sending it.
+With dependencies installed, use `npm run build` for the web game, then `npm run mars:build` for the offline files because the first command cleans dist. The original comparison launcher and three studies stay in `dist/mars/` alongside the five adventures and their separate launcher. The web build writes five documents to `dist/mars-story/`, outside the public assets. The server checks the matching case before it sends the document or boss media.
 
-The [tests](episode.test.ts) replay [button changes](inputs.json) from the train boarding onward. Tokens give the frame followed by the held buttons. The twelve studies use seed 210, automatic fire and the correctly routed shipment. The [eight adventure runs](adventure.json) cover both switch outcomes, screen sizes and difficulties with the same seed and automatic fire. The episodes share the existing Arcade simulation, then apply the trap to stamps that actually cross the seal. These tests do not manipulate health or positions during the replays.
+Run `npm test` for the full suite or `npm run mars:check` for the adventures. The [tests](episode.test.ts) replay button changes with seed 210 and automatic fire. Each token gives the simulation frame followed by the buttons held. The [twelve original studies](inputs.json), [eight Mars runs](adventure.json) and [32 other adventure runs](world-inputs.json) start at the first chase. All full adventures cover both routes, layouts and difficulties. The tests check both practice moves and all three counterattacks on the correct route and zero on the bypass. No replay changes health or positions.
+
+On December 25, Chrome completed all 40 full adventure replays from the five standalone documents. In the web build, a local test player on a simulated phone unlocked one world at a time, inspected all six clues, returned from field notes where available, started the chase, paused and returned to the correct Arcade card. The four-world highlight film shows excerpts from the wide Normal runs with the corresponding in-game sound. Difficulty for first-time players and behavior on physical phones remain unverified.
+
+### Original Mars recording
 
 The extracted adventure finished all eight runs in Chrome with networking disabled. The two Normal runs on a wide screen took 136 seconds with the valves and 154 seconds on the bypass, counting from boarding. The full recording includes the investigation and ending, for a total of 3 minutes 35 seconds. Both checkpoint retries were exercised after losses. Tests used simulated phone layouts, touch and controller inputs.
 

@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-25 · Give each unlocked world one private story document and reuse the existing combat simulation with a local course and counterattack so case answers stay separate and ranked scores remain comparable.
+
 - 2026-12-24 · Serve the Mars story only to hunters who closed the case and inject its longer course into the existing simulation so practice, valve damage and local bests cannot affect the ranked board.
 
 - 2026-12-24 · Keep A and C’s shared character animation and B’s investigation-driven tactics for Cosmic Conquest. Preserve the B study at 37a6d5b so its angular poses and exact timing can be studied independently of the next Mars build.

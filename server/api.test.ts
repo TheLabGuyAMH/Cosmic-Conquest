@@ -2868,6 +2868,13 @@ test("arcade: a boss's name and fighting style stay on the server until its case
   assert.deepEqual(locked.bosses.map((b: { bounty: string }) => b.bounty), Object.keys(ARCADE_BOSSES));
   assert.ok(locked.bosses.every((b: Record<string, unknown>) => b.unlocked === false && !("name" in b)));
   const marsGate = await fetch(base + "/api/arcade/mars", { headers: { Cookie: cookie }, redirect: "manual" });
+  for (const id of Object.keys(ARCADE_BOSSES).filter(id => id !== "red-sands")) {
+    const gate = await fetch(base + "/api/arcade/story/" + id, { headers: { Cookie: cookie }, redirect: "manual" });
+    assert.equal(gate.status, 302);
+    assert.equal(gate.headers.get("location"), "/?adventure=" + id + "#/arcade");
+    assert.equal(gate.headers.get("cache-control"), "private, no-store");
+  }
+  assert.equal((await fetch(base + "/api/arcade/story/constructor")).status, 404);
   assert.equal(marsGate.status, 302);
   assert.equal(marsGate.headers.get("location"), "/?mars=1#/arcade");
   assert.equal(marsGate.headers.get("cache-control"), "private, no-store");
