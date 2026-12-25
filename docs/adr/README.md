@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-24 · Advance only the date in duel tests so stored start times and elapsed-time checks agree while network and database timers stay real. Keep later wins in order across tests because they share the Guild Wire. See [server/api.test.ts](../../server/api.test.ts).
+
 - 2026-12-12 · Give the courier and clock forward movement only in flight so their shoes stay planted during compression. Reserve separate columns for falling attacks in the simulation so the warning, the drawn object and the collision always agree.
 
 - 2026-12-12 · Fit the vehicle under the rider. Low flatbeds in round two leave room for the original body scale, including the stretched drawings. The simulation and drawing share the rail height. The full cab arrives only when the driver crouches to board it.

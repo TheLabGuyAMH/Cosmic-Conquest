@@ -2,6 +2,14 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-24 · Faster duel checks
+
+Anthony asked in Codex on December 24, 2026
+
+> What things can we speed up by 10x?
+
+The server tests now advance the clock for the duel instead of sleeping. All 216 tests passed on Node 22.23.2. The game still sets and checks its own timing. See [the decision](docs/adr/README.md) and [the tests](server/api.test.ts).
+
 ## 2026-12-12 · Return to sender
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

@@ -1,4 +1,4 @@
-import { test, before, beforeEach, after, type TestContext } from "node:test";
+import { test, before, beforeEach, afterEach, after, mock, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "fs";
 import { rm } from "fs/promises";
@@ -48,7 +48,29 @@ after(async () => {
   await rm(dbDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
+// Advance only the duel's dates. The server stores new Date() and checks Date.now(),
+// so both must agree. HTTP, SQLite and the database retry test keep their real timers.
+// All cases share the database. A later duel must sort after earlier wins in the Guild Wire.
+let lastDuelTime = 0;
+let duelClock: TestContext["mock"]["timers"] | undefined;
+function advanceDuel(ms: number) {
+  if (!duelClock) {
+    duelClock = mock.timers;
+    duelClock.enable({ apis: ["Date"], now: Math.max(Date.now(), lastDuelTime + 1) });
+  }
+  duelClock.tick(ms);
+}
+
+afterEach(() => {
+  if (!duelClock) return;
+  lastDuelTime = Date.now();
+  duelClock.reset();
+  duelClock = undefined;
+});
+
 function post(url: string, body: unknown, cookie?: string) {
+  // replayDuelOpen compares the new showdown time strictly against the original claim.
+  if (url.endsWith("/replay")) duelClock?.tick(1);
   return fetch(base + url, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(cookie ? { Cookie: cookie } : {}) },
@@ -148,11 +170,11 @@ async function winDuel(bountyId: string, cookie: string) {
   await finishStandoff(bountyId, cookie);
   let draw = await post(`/api/bounties/${bountyId}/draw`, {}, cookie);
   if (draw.status === 409) {
-    await wait(850);
+    advanceDuel(850);
     draw = await post(`/api/bounties/${bountyId}/draw`, {}, cookie);
   }
   assert.equal(draw.status, 200, `${bountyId} draw`);
-  await wait(130); // a human hand; faster than 100 ms counts as a miss
+  advanceDuel(130); // a human hand; faster than 100 ms counts as a miss
   const shot = await post(`/api/bounties/${bountyId}/shot`, {}, cookie);
   assert.equal(shot.status, 200, `${bountyId} shot`);
   assert.equal((await shot.json()).won, true);
@@ -262,7 +284,7 @@ test("game: full bounty loop — accuse, claim once, buy, equip, leaderboard", a
   assert.equal((await post("/api/bounties/heart-of-luna/claim", { suspect: "gearhart" }, cookie)).status, 422);
   // Too soon after naming him: the showdown can't be over yet
   assert.equal((await post("/api/bounties/heart-of-luna/claim", { suspect: "cookie" }, cookie)).status, 409);
-  await wait(850);
+  advanceDuel(850);
   const waited = await post("/api/bounties/heart-of-luna/claim", { suspect: "cookie" }, cookie);
   assert.equal(waited.status, 409);
   assert.match((await waited.json()).error, /Win the showdown first/);
@@ -964,7 +986,7 @@ test("game: replay clears the notebook, pays nothing, and keeps the Clean Case s
   assert.match((await early.json()).error, /Win the showdown first/);
   const stillOpen = await (await fetch(base + "/api/bounties/heart-of-luna/progress", { headers: { Cookie: cookie } })).json();
   assert.equal(stillOpen.replayDuel, true);
-  await wait(850);
+  advanceDuel(850);
   const noShot = await post("/api/bounties/heart-of-luna/claim", { suspect: "gearhart" }, cookie);
   assert.equal(noShot.status, 409);
   assert.match((await noShot.json()).error, /Win the showdown first/);
@@ -1715,7 +1737,7 @@ test("game: a shot faster than a human hand misses, and the duel can be drawn ag
   const cookie = cookieOf(await fetch(base + "/api/player"));
   await investigate("heart-of-luna", cookie);
   await post("/api/bounties/heart-of-luna/accuse", { suspect: "cookie", proof: "dome" }, cookie);
-  await wait(850);
+  advanceDuel(850);
   assert.equal((await post("/api/bounties/heart-of-luna/draw", {}, cookie)).status, 200);
   assert.equal(await lunaShotAt(t, cookie, 99), false);
   assert.equal((await post("/api/bounties/heart-of-luna/claim", { suspect: "cookie" }, cookie)).status, 409);
@@ -2183,7 +2205,7 @@ test("standoff: a Luna replay plays cards before the draw; a first play never do
   for (const later of deck.slice(1)) assert.equal(raw.includes(quoted(later.text)), false);
 
   // The draw stays shut until the cards are played, however long the hunter waits.
-  await wait(850);
+  advanceDuel(850);
   const shut = await post("/api/bounties/heart-of-luna/draw", {}, cookie);
   assert.equal(shut.status, 409);
   assert.match((await shut.json()).error, /Finish the standoff/);
@@ -2364,7 +2386,7 @@ test("standoff: every case's replay ends in cards with its own twist, and the re
   const shoot = async (afterMs: number) => {
     let draw = await post("/api/bounties/heart-of-luna/draw", {}, cookie);
     if (draw.status === 409) {
-      await wait(850);
+      advanceDuel(850);
       draw = await post("/api/bounties/heart-of-luna/draw", {}, cookie);
     }
     assert.equal(draw.status, 200);
