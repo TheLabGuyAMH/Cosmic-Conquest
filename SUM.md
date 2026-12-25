@@ -2,6 +2,36 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-24 · Three Mars screenings
+
+[Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)
+
+> What is the status of Cosmic Conquest since the last time you worked on it?
+
+> You mentioned a few things that are not yet at the “Cuphead” standard. If those are improved, should we consider the Cuphead standard met?
+
+> That makes sense. But we also don’t have to make a Cuphead copy. This can be its own thing with its own art direction and purpose outside of Cuphead and games like it. Especially if we are to place this game in a saturated market and expect it to distinguish itself.
+
+> Hell yes, so I switched us into plan mode to figure out exactly what we need to do in order to do all of that.
+
+> I don’t really know how to answer this so maybe make a version of all three so we can compare and contrast?
+
+> I would say both but along with the last answer let’s embed all three in the the three separate builds to distinguish the best
+
+> One shorter Mars encounter per build first, then finish the strongest version.
+
+> Implement the proposed plan.
+
+> Stopped you real quick to change you to Ultra
+
+**Approved scope.** Three separately playable, short Mars editions first. Compare original visual identities and different approaches to a first Arcade win. Reserve the full episode for the strongest direction.
+
+**Implementation.** [Return to Sender](mars/README.md) pairs a baited stamp with Living Pulp, freight routing with Atomic Frontier and a timed dash with Cosmic Outlaws. An optional shared rule set isolates presentation. Use the offline Mac browser builds in OneDrive, Codex / Cosmic Conquest / Arcade / 2026-12-24. The game package contains a launcher and three standalone files. The individual movies show scripted Normal victories. Three Cuts compares seven moments. The field guide contains the scorecard, art and audio comparisons.
+
+**Evidence.** Production checks and 216 tests passed. All 16 Mars tests passed, including 12 recorded input sequences. Scripted wide Normal finishes left five, seven and one hearts respectively. Grouped decisions with pauses on Easy also reached all three endings. Physical phone and controller play and a listening comparison remain unverified.
+
+**Proposal, unreviewed by Anthony.** B leads my design scorecard at 86 against 82 for A and 78 for C. Carry B’s skyline and freight decision forward, bring back A’s detailed movement and pace, and make C’s timed return an optional bonus. This gives the investigation consequences without making a first win depend on precise dash timing. Anthony’s choice remains open. No full episode or changes to other worlds yet.
+
 ## 2026-12-12 · Return to sender
 
 [Codex session](codex://threads/01a269eb-13d1-7942-8258-14d43d8b474d) · Continuing Anthony’s exact requests under “Movement, timing and the original sound” and “Arcade episodes and illustrated reels”.

@@ -1,5 +1,9 @@
 # Cosmic Conquest — Game Plan
 
+## December 24, 2026 · Choose a Mars direction
+
+[Three short playable editions of Return to Sender](mars/README.md) compare the same stolen Rain-Maker case. Play them with their native rules, then match the action to judge the art separately. The next decision is which direction to finish on Mars. Keep the other worlds on the existing game until that decision.
+
 ## The pitch
 
 **Cosmic Conquest** is a journey through the future that never came: the

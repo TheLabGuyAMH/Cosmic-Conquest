@@ -1,0 +1,145 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #101d22;
+  color: #fff1cb;
+  font-family: Space, sans-serif;
+}
+.game {
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+canvas {
+  display: block;
+  outline: none;
+  touch-action: none;
+}
+#wait {
+  position: absolute;
+  font: 30px Pulp;
+  letter-spacing: 1px;
+}
+#access {
+  position: absolute;
+  left: -10000px;
+}
+.hub {
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 45% 0, #224750, transparent 70%), #0c161e;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+main {
+  width: min(1170px, 94vw);
+  padding: 4vh 0;
+}
+header {
+  letter-spacing: 3px;
+  font: bold 18px Space;
+  text-transform: uppercase;
+  color: #ffc857;
+}
+h1,
+h2 {
+  font: clamp(45px, 7vw, 90px)/1 Pulp;
+  margin: 12px 0 4px;
+  text-shadow: 3px 4px #aa3923;
+  letter-spacing: 1px;
+}
+h2 {
+  font-size: clamp(26px, 3vw, 45px);
+  text-shadow: none;
+}
+.B h2 {
+  font: 700 clamp(20px, 2.4vw, 35px)/1.1 Space;
+  letter-spacing: -1px;
+}
+section {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2vw;
+  margin: 4vh auto;
+}
+a {
+  position: relative;
+  text-decoration: none;
+  color: #14212a;
+  background: #ffebbc;
+  box-shadow: 0 8px #070e16;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 21px;
+  border: 3px solid currentColor;
+}
+a.B {
+  background: #123442;
+  color: #9ceae5;
+}
+a.C {
+  background: #ab3825;
+  color: #fff1cf;
+}
+a:focus-visible,
+a:hover {
+  outline: 4px solid #ffd161;
+  outline-offset: 3px;
+}
+.cover {
+  width: 100%;
+  aspect-ratio: 1.45;
+  background-size: cover;
+  background-position: center;
+  border-bottom: 3px solid;
+}
+.C .cover {
+  background-position: 50% 100%;
+  background-size: auto 300%;
+}
+.tag {
+  font: bold 13px Space;
+  letter-spacing: 2px;
+  padding: 6px 10px;
+  background: #0c1720;
+  color: #fff1cb;
+  margin-top: -16px;
+}
+p {
+  font-size: 16px;
+  line-height: 1.4;
+  margin: 8px 14px;
+}
+b {
+  margin-top: auto;
+  padding-top: 9px;
+  font: 23px Pulp;
+}
+label {
+  cursor: pointer;
+  font-weight: bold;
+}
+input {
+  accent-color: #fcb436;
+}
+#detail {
+  font-size: 14px;
+  color: #c3d8d3;
+}
+@media (max-width: 720px) {
+  section {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    width: min(94%, 400px);
+  }
+  header {
+    font-size: 13px;
+  }
+}

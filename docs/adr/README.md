@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-24 · Keep three offline Mars editions on one seeded Arcade simulation with an optional shared rule set. This lets us compare art apart from difficulty while keeping experiments out of live scores and case unlocks.
+
 - 2026-12-12 · Give the courier and clock forward movement only in flight so their shoes stay planted during compression. Reserve separate columns for falling attacks in the simulation so the warning, the drawn object and the collision always agree.
 
 - 2026-12-12 · Fit the vehicle under the rider. Low flatbeds in round two leave room for the original body scale, including the stretched drawings. The simulation and drawing share the rail height. The full cab arrives only when the driver crouches to board it.

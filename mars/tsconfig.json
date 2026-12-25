@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {"target":"ES2022","incremental":false,"tsBuildInfoFile":null},
+  "exclude": [],
+  "include": ["*.ts"]
+}

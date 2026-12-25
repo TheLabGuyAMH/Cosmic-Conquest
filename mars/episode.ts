@@ -1,0 +1,156 @@
+import { newSim, step, type ArcadeInput, type Projectile } from "../client/src/arcade/sim";
+import type { ArcadeBoss, ArcadeMode } from "../shared/arcade";
+
+export type Edition = "A" | "B" | "C";
+export const names = { A: "Living Pulp", B: "Atomic Frontier", C: "Cosmic Outlaws" };
+export const variants = {
+  A: { hp: 530, hearts: 7, rest: 1060, damage: 64, window: 1500 },
+  B: { hp: 540, hearts: 8, rest: 1320, damage: 103, window: 2400 },
+  C: { hp: 595, hearts: 6, rest: 690, damage: 77, window: 1350 },
+};
+export const actions = {
+  A: "Stand on the blue seal. When the stamp locks, move away to drench Quill.",
+  B: "Stand on the blue seal to lure a stamp. Move away once it locks. The switch will do the rest.",
+  C: "Lure a stamp onto the blue seal. Dash as the ring closes to send it back.",
+};
+export const lanes = ["Left", "Center", "Right"];
+export const cargo = [
+  ["Cold storage", "62 lb", "Peaches in syrup. The rattle stops when the cans settle."],
+  ["Canned Sunshine", "410 lb", "A chrome fin pokes through the boards. The wood is damp."],
+  ["Machine parts", "410 lb", "Dry iron wheels. Red dust blows straight through the spokes."],
+];
+// Off-line sample only. All three campaigns can also use exactly A's timing,
+// layout and rules for the same-shot comparison, including the random seed.
+export class Episode {
+  readonly sim;
+  readonly rules;
+  readonly hearts;
+  rain = 0;
+  drains = 0;
+  dryPhase = 0;
+  dashAt = -1000;
+
+  flash = "";
+  noteMs = 0;
+  lane = 0;
+  late = false;
+  constructor(
+    boss: ArcadeBoss,
+    readonly kind: Edition,
+    mode: ArcadeMode,
+    wide: boolean,
+    readonly routed = true,
+    readonly seed = 210,
+  ) {
+    this.rules = variants[kind];
+    const data = structuredClone(boss);
+    data.hp = this.rules.hp;
+    data.restMs = this.rules.rest;
+    const [street, train, cab] = data.phases;
+    const stamp = street.attacks[0];
+    if (kind === "B") {
+      street.attacks = [stamp, street.attacks[2], stamp, street.attacks[4]];
+      train.attacks = [stamp, train.attacks[1], stamp, train.attacks[2]];
+      cab.attacks = [cab.attacks[2], cab.attacks[1], stamp, cab.attacks[0]];
+    } else if (kind === "C") {
+      street.attacks = [
+        stamp,
+        street.attacks[1],
+        street.attacks[2],
+        stamp,
+        street.attacks[5],
+        street.attacks[3],
+      ];
+      train.attacks = [train.attacks[0], train.attacks[2], train.attacks[1], train.attacks[3]];
+      cab.attacks = [cab.attacks[1], cab.attacks[2], cab.attacks[4], cab.attacks[0], cab.attacks[3]];
+    }
+    this.sim = newSim(data, mode, seed, wide);
+    this.hearts = this.rules.hearts + (mode === "easy" ? 4 : 0);
+    this.sim.hero.hp = this.hearts;
+    // The playable opening replaces the first title reel.
+    this.sim.reel = 0;
+    this.sim.meter = 1;
+  }
+  get seal() {
+    const s = this.sim;
+    return (s.arena.width - 130) * [0.18, 0.52, 0.81][this.lane] + 14;
+  }
+  get open() {
+    return this.sim.act === 2 && this.dryPhase !== this.sim.phase && this.routed;
+  }
+  note(text: string, ms = 1550) {
+    this.flash = text;
+    this.noteMs = ms;
+  }
+  private trip(stamp: Projectile) {
+    const s = this.sim;
+    if (!this.open || Math.abs(stamp.x - this.seal) > 29 || stamp.y < s.arena.ground - 12) return;
+    if (this.kind === "C" && s.t - this.dashAt > (s.mode === "easy" ? 760 : 485)) {
+      if (!this.late) this.note("Dash just before impact!");
+      this.late = true;
+      return;
+    }
+    this.dryPhase = s.phase;
+    this.drains++;
+    this.rain = this.rules.window;
+    // A pressure burst disables a phase, never skips one or ends the fight.
+    const floor = Math.max(1, Math.ceil(s.bossMaxHp * (s.boss.phases[s.phase]?.at ?? 0)));
+    const damage = Math.max(0, Math.min(this.rules.damage, s.bossHp - floor));
+    s.bossHp -= damage;
+    s.projectiles = [];
+    s.returnPass = undefined;
+    s.attack = { ...s.attack, index: s.attack.index + 1, state: "rest", ms: this.rain };
+    s.throwMs = 0;
+    s.cue = null;
+    s.meter = Math.min(5, s.meter + 1);
+    s.events.push("crash", "parry");
+    this.note(
+      (this.kind === "C" ? "Return to sender!" : this.kind === "B" ? "Switch tripped!" : "Cloudburst!") +
+        "  −" +
+        damage,
+      this.rain,
+    );
+  }
+  update(input: ArcadeInput) {
+    const s = this.sim;
+    const phase = s.phase,
+      act = s.act;
+    if (s.over) return;
+    const old = s.t;
+    step(s, input);
+    const dt = s.t - old;
+    this.noteMs = Math.max(0, this.noteMs - dt);
+    this.rain = Math.max(0, this.rain - dt);
+    if (s.act !== act) {
+      s.reel = s.act === 2 ? 3000 : 1900;
+      if (s.act === 2) {
+        s.hero.hp = Math.min(this.hearts, s.hero.hp + (this.kind === "C" ? 1 : 2));
+        this.note(this.routed ? "Bait a stamp onto the seal" : "Bypass open • fight with your blaster", 4800);
+      }
+    }
+    if (s.events.includes("dash")) this.dashAt = s.t;
+    if (s.phase !== phase) {
+      this.lane = s.phase === 2 ? 2 : 1;
+      this.late = false;
+    }
+    if (!s.over && !s.reel && this.open) {
+      for (const p of s.projectiles) {
+        if (p.motion === "stamp" && p.py < s.arena.ground - 12 && p.y >= s.arena.ground - 12) {
+          this.trip(p);
+          break;
+        }
+      }
+    }
+  }
+  score() {
+    const s = this.sim;
+    return Math.round(
+      (s.stats.cleared * 75 +
+        s.stats.parries * 250 +
+        this.drains * 650 +
+        s.hero.hp * 200 +
+        (s.over === "won" ? 10000 + Math.max(0, 120000 - s.t) / 12 : 0)) *
+        (s.mode === "easy" ? 0.5 : 1),
+    );
+  }
+}
