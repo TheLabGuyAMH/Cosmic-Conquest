@@ -84,7 +84,7 @@ export function rebound(h:Sim["hero"]) {
   redirect(h,launchVelocity(h.y,bounce));
 }
 
-export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined, parried: boolean) {
+export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined, parried: boolean, gravityScale = 1) {
   const { hero: h, arena: a } = sim;
   const grounded = h.grounded;
   for (const ledge of sim.ledges) settle(ledge);
@@ -193,7 +193,14 @@ export function moveHunter(sim: Sim, input: ArcadeInput, ride: Lift | undefined,
     const target = dir * (input.drop && grounded ? H.speed * .38 : H.speed) - wind;
     const accel = (grounded ? 4500 : 3250) * seconds;
     if (h.recoilMs <= RECOIL_MS - 84) h.vx += Math.max(-accel, Math.min(accel, target - h.vx));
-    h.vy = Math.min(715, h.vy + H.gravity * seconds);
+    if (gravityScale < 1) {
+      // Water slows a held jump, but a downward stroke cuts through it.
+      // Reserve the same headroom as a jump off the highest moving car.
+      const room = Math.max(0, h.y + H.height - 142);
+      const pull = input.drop ? 1.8 : input.jumpHeld ? gravityScale : (1 + gravityScale) / 2;
+      h.vy = Math.max(h.vy, -Math.sqrt(2 * H.gravity * pull * room));
+      h.vy = Math.min(input.drop ? 640 : 365, h.vy + H.gravity * pull * seconds);
+    } else h.vy = Math.min(715, h.vy + H.gravity * seconds);
   }
   if (h.spinSpeed && h.vy >= -.64*h.spinSpeed && h.vy-H.gravity*seconds < -.64*h.spinSpeed)
     sim.events.push("swish");

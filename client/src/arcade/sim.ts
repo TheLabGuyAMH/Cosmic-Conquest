@@ -287,8 +287,18 @@ function meetStar(sim:Sim,reach:number) {
   return true;
 }
 
+// Only an adventure can supply terrain. Ranked simulation and reports
+// have no reference to the case-specific transformations.
+export interface DuelTerrain {
+  readonly phase: number;
+  readonly gravityScale: number;
+  arrange(sim: Sim): void;
+  fireMultiplier(sim: Sim): number;
+  intercept(sim: Sim): void;
+}
+
 // One fixed step of the fight. Presses in `input` are used and should be cleared after.
-export function step(sim: Sim, input: ArcadeInput): void {
+export function step(sim: Sim, input: ArcadeInput, terrain?: DuelTerrain): void {
   sim.events = [];
   if (sim.over) return;
   const dt = ARCADE_STEP_MS;
@@ -351,6 +361,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
       }
     }
   }
+  if (!chase) terrain?.arrange(sim);
   // A jump in the air near a pink shot is a parry: the shot is gone, the hero bounces.
   // Only a second press in the air opens the palm. Keep it open long
   // enough for a pink star approaching between input and contact.
@@ -359,7 +370,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   h.parryMs = Math.max(0, h.parryMs - dt);
   if (h.guardMs) h.withdrawMs=0;
   const parried=meetStar(sim,ARCADE_HERO.parryReach);
-  moveHunter(sim, input, ride, parried);
+  moveHunter(sim, input, ride, parried, terrain?.gravityScale);
 
   // Lead with the hand. Ordinary fire has a fixed trajectory, so a sudden
   // change of height can beat it. A spent card alone follows the opponent.
@@ -385,7 +396,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
     const angle = chase ? (lowLane ? Math.atan2(a.ground-27-muzzleY, a.width*.41) : 0)
       : Math.atan2(targetY - muzzleY, targetX - origin);
     sim.shots.push({ x: origin, px: origin, y: muzzleY, py: muzzleY, vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed, damage: big ? ARCADE_HERO.specialDamage : ARCADE_HERO.shotDamage, big });
+      vy: Math.sin(angle) * speed, damage: big ? ARCADE_HERO.specialDamage : ARCADE_HERO.shotDamage * (terrain?.fireMultiplier(sim) ?? 1), big });
   }
   // Rebounding through a tight cluster of gears must not spend a
   // heart before the hunter can shoot. Machines and bodies still hit.
@@ -511,6 +522,7 @@ export function step(sim: Sim, input: ArcadeInput): void {
   }
   sim.projectiles = sim.projectiles.filter((p) => p.x > -(p.w ?? 0)-60 && p.x < a.width + 60 && p.y < a.height + 40 && p.y > -80);
   returnCrew(sim,dt);
+  if (terrain && terrain.phase === sim.phase) terrain.intercept(sim);
   // A rising hunter and a falling star can close more than the glove's
   // reach in one tick. Give an open palm priority at actual contact.
   if (meetStar(sim,0)) rebound(h);

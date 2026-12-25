@@ -1,3 +1,4 @@
+import { Reversal, Trails, effects } from "./reversal";
 import { routeFor } from "../shared/arcade";
 import { activated, courses, directions, practiceShot, primed } from "./counters";
 import { newSim, step, type ArcadeInput, type Projectile } from "../client/src/arcade/sim";
@@ -58,6 +59,8 @@ export class Episode {
   }
   readonly rules;
   readonly hearts;
+  field?: Reversal;
+  private readonly trails?: Trails;
   rain = 0;
   drains = 0;
   dryPhase = 0;
@@ -95,8 +98,14 @@ export class Episode {
     readonly checkpoint: 0 | 1 | 2 = 0,
   ) {
     this.world = routeFor(boss.bounty).frame;
+    if (this.world === 3 && adventure && routed) this.trails = new Trails();
     this.rules = adventure
-      ? { ...variants.B, hp: [685, 810, 735, 765, 815][this.world], hearts: [11, 10, 12, 12, 13][this.world] }
+      ? {
+          ...variants.B,
+          window: effects[this.world].rest,
+          hp: [685, 810, 735, 765, 815][this.world],
+          hearts: [11, 10, 12, 12, 13][this.world],
+        }
       : variants[kind];
     const data = structuredClone(boss);
     data.hp = this.rules.hp;
@@ -140,7 +149,10 @@ export class Episode {
   }
   get seal() {
     const s = this.sim;
-    return (s.arena.width - 130) * [0.18, 0.52, 0.81][this.lane] + 14;
+    // The cook leans beyond his cart to serve. Keep the grate upstream
+    // of his hand so the first cherry actually crosses it on Easy, too.
+    const far = this.world === 0 ? 0.64 : 0.81;
+    return (s.arena.width - 130) * [0.18, 0.52, far][this.lane] + 14;
   }
   get open() {
     return this.practiceSeal || (this.sim.act === 2 && this.dryPhase !== this.sim.phase && this.routed);
@@ -169,12 +181,25 @@ export class Episode {
       s.meter = Math.min(5, s.meter + 1);
       s.hero.hp = Math.min(this.hearts, s.hero.hp + 1);
       s.events.push("parry", "board");
-      this.note(this.world === 1 ? "Valve primed!  +1 card" : "Counter ready!  +1 card", 1850);
+      this.note(effects[this.world].title + " ready!  +1 card", 1850);
       return;
     }
     this.dryPhase = s.phase;
     this.drains++;
     this.rain = this.rules.window;
+    if (this.adventure) {
+      this.field = new Reversal(this.world, s, this.trails);
+      this.trails?.paths.clear();
+      s.projectiles = [];
+      s.returnPass = undefined;
+      s.attack = { index: s.attack.index + 1, state: "rest", ms: this.rain, nextMs: 0, fired: 0 };
+      s.throwMs = 0;
+      s.cue = null;
+      s.meter = Math.min(5, s.meter + 1);
+      s.events.push("parry");
+      this.note(this.field.effect.tip, 3900);
+      return;
+    }
     // A pressure burst disables a phase, never skips one or ends the fight.
     const floor = Math.max(1, Math.ceil(s.bossMaxHp * (s.boss.phases[s.phase]?.at ?? 0)));
     const damage = Math.max(0, Math.min(this.rules.damage, s.bossHp - floor));
@@ -187,13 +212,7 @@ export class Episode {
     s.meter = Math.min(5, s.meter + 1);
     s.events.push("crash", "parry");
     this.note(
-      (this.world !== 1
-        ? ["Cherry returned!", "", "Gust reversed!", "Clock jammed!", "Pearl launched!"][this.world]
-        : this.kind === "C"
-          ? "Return to sender!"
-          : this.kind === "B"
-            ? "Switch tripped!"
-            : "Cloudburst!") +
+      (this.kind === "C" ? "Return to sender!" : this.kind === "B" ? "Switch tripped!" : "Cloudburst!") +
         "  −" +
         damage,
       this.rain,
@@ -252,8 +271,10 @@ export class Episode {
     const old = s.t,
       previous = s.travelMs;
     const origin = s.hero.x + 11;
-    step(s, input);
+    step(s, input, this.field);
     const dt = s.t - old;
+    if (this.field && !this.field.advance(s, dt, !!input.drop)) this.field = undefined;
+    if (this.trails && s.act === 2 && !s.reel && !s.over) this.trails.record(s);
     this.noteMs = Math.max(0, this.noteMs - dt);
     this.rain = Math.max(0, this.rain - dt);
     if (this.adventure && act === s.act && s.act < 2 && !s.over) this.freight(previous);
@@ -279,6 +300,7 @@ export class Episode {
     }
     if (s.events.includes("dash")) this.dashAt = s.t;
     if (s.phase !== phase) {
+      if (this.adventure) this.rain = 0;
       this.lane = s.phase === 2 ? 2 : 1;
       this.late = false;
       if (this.adventure) {

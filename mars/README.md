@@ -1,5 +1,21 @@
 # Cosmic Conquest adventures
 
+## Five finales · December 25, 2026
+
+A correct setup gives the hunter one chance per round to transform the fight. Miss the opportunity and the blaster still works. The gauge beneath the effect name shows how long the change lasts.
+
+| World | What to do once the trap fires |
+| --- | --- |
+| Luna | Duck to reload the kitchen early. The kitchen adds a machine each round. Its cherries can knock incoming shots aside. |
+| Mars | Ride the floating mailbags over the flooded railway. Low shots wash away, and pink stars stay available to catch. |
+| Venus | The clearing fog shows the next attack. Jump onto the hidden runway for triple damage from ordinary shots. |
+| Saturn | Use the stopped lifts as footholds. The clock sends incoming shots back along the paths they just traveled. |
+| Neptune | Jump to launch a pearl when the vent recharges. Hold Jump to float and press Down to dive. |
+
+[Reversal](reversal.ts) controls the physical changes. [Scenery](scenery.ts) draws the moving machinery, water, runway, clock and reactions. The final round brings back the chase music for that world. The music and character voices come from the existing recordings. The shorter ranked game and A/B/C comparisons keep their own rules.
+
+On December 25 the updated standalone games finished 40 recorded runs in Chrome. Each world also finished Normal on the counter route in a local web build with simulated taps and holds at 390 × 844. The browser advanced the game in fixed steps between recorded input changes. These checks cover controls and outcomes. They do not measure reaction time or establish how intuitive a new player finds the clues.
+
 ## Five worlds · December 25, 2026
 
 Close a solo case, select its world in the [Arcade](https://cosmic-conquest-ten.vercel.app/#/arcade) and tap **Play adventure**. For an offline game, extract all six files together and open **Play Cosmic Conquest.html** in a desktop browser. Any individual adventure also runs by itself. The offline games include the solutions and are for private play.
@@ -25,7 +41,7 @@ The hunter and Quill use A and C’s shared drawings. The chase crosses C’s pa
 1. Inspect the farm and the depot. Use Sprinkles’ account, the working tower and the decoded message to tag the shipment.
 2. Choose a line that can carry the load and keep it on Mars. You can reroute the freight or board without the water trap.
 3. Jump the striped carts, ride the lifts and catch pink stars. On the local line, stand over blue until a stamp locks on. Step clear to prime the valve and earn a card. Try this once in each chase.
-4. On foot, on the wagon and in the cab, lure a stamp onto the new seal. A burst clears incoming shots, interrupts Quill for 2.4 seconds and deals up to 103 damage once per round. The hunter must land the last shot.
+4. On foot, on the wagon and in the cab, lure a stamp onto the new seal. The flood washes away low shots and floats mailbags above the tracks for 7.5 seconds or until the round ends. The hunter must land the last shot.
 5. Win to send the Rain-Makers home. Full chase wins save a local best by route and difficulty. Retrying from the depot or Quill gives a fresh supply of hearts in practice. Only a run from the first chase can set a best.
 
 On touchscreens use the marked clues and the buttons below the action. On a controller move with the stick or direction pad. The bottom button confirms or jumps, right dashes, left spends a card, top fires in manual mode, and Start pauses. The pause menu also controls automatic fire and reduced motion.

@@ -1,6 +1,31 @@
 import slots from "../client/src/generated/foley.json";
 export type Bank = Record<string, string>;
 export type Cue = [number, string, number, number, number];
+// The Foley reel carries five performances for most physical cues. The
+// unnumbered fallback is for shared sounds such as the hunter’s boots.
+const localCues = new Set([
+  "machine",
+  "accent",
+  "finale",
+  "windup",
+  "arrive",
+  "roll",
+  "step",
+  "brace",
+  "stomp",
+  "plunge",
+  "spring",
+  "gather",
+  "spill",
+  "pitch",
+  "board",
+]);
+export function worldCue(event: string, world: number) {
+  if (event === "throw") return "toss" + world;
+  if (event === "crewBeat") return "step" + world;
+  if (event === "pop") return "break" + (world + 1);
+  return localCues.has(event) ? event + world : event;
+}
 export class Sound {
   private ctx?: AudioContext;
   private bank: Record<string, AudioBuffer> = {};

@@ -1,3 +1,4 @@
+import { backdrop, specialLift, returned, inHand } from "./scenery";
 import { hunterParts, type Piece } from "../client/src/arcade/stride";
 import { hunterFrame, finishMotion } from "../client/src/arcade/hunter";
 import { stanceParts } from "../client/src/arcade/stance";
@@ -238,7 +239,9 @@ export class Stage {
       c.restore();
     }
     this.rail(s.travelMs || t, g, s.act);
+    backdrop(this, e, end);
     for (const l of s.ledges) {
+      if (specialLift(this, e, l)) continue;
       this.cel("ferries", world * 2 + Math.min(s.act, 1), l.x + l.w / 2, l.y + l.w / 7, l.w);
       this.box(l.x + 3, l.y, l.w - 6, 2, this.ice);
     }
@@ -385,7 +388,7 @@ export class Stage {
       } else if (trip) this.cel("duel", 2, x, y - 96 * z, 198 * z);
       else if (fl)
         this.cel("flourish", fl.pose, x - fl.belt * fl.scale, y - (152 + fl.tuck) * fl.scale, 320 * fl.scale);
-      else if (action !== undefined)
+      else if (action !== undefined) {
         this.cel(
           action < 16 ? "gesture" : "release",
           action % 16,
@@ -393,7 +396,8 @@ export class Stage {
           y - 188 * actorScale(s),
           400 * actorScale(s),
         );
-      else if (s.stance) this.parts(stanceParts(s, s.stance, 1), x, y, 1);
+        if (e.adventure) inHand(this, e, action, x, y);
+      } else if (s.stance) this.parts(stanceParts(s, s.stance, 1), x, y, 1);
       else this.cel("duel", stamp ? 1 : dest ? 3 : 0, x, y - 100 * z, 216 * z);
       const star = passStar(s);
       if (star) this.cel("effects", 9, star.x, star.y, 33);
@@ -445,13 +449,13 @@ export class Stage {
     const feet = landing?.feet ?? h.y + 46,
       hx = landing?.x ?? h.x + 11;
     const side = h.dashMs ? h.dashDir : aimSide(s);
-    if (end > 0 && s.over === "won") {
+    if (end > 0 && s.over === "won" && !this.reduce) {
       for (let i = 0; i < 14; i++) {
         const d = end / 1000,
           dx = 58 + 110 * Math.sin(i * 4);
         this.cel(
-          "stunts",
-          i % 2 ? 6 : 5,
+          e.adventure ? "volley" : "stunts",
+          e.adventure ? world * 6 + (i % 6) : i % 2 ? 6 : 5,
           a.boss.x + 44 - dx * d,
           g - 42 - (160 + 90 * Math.sin(i)) * d + 150 * d * d,
           24 + 12 * Math.cos(i),
@@ -489,7 +493,10 @@ export class Stage {
         c.save();
         c.translate(p.x, p.y);
         c.rotate(a);
-        this.box(-12, -2, 15, 4, this.ice, 2);
+        if (p.damage === 3) {
+          this.box(-21, -4, 23, 8, this.gold, 4);
+          this.box(-29, -1, 18, 2, this.gold, 1);
+        } else this.box(-12, -2, 15, 4, this.ice, 2);
         this.box(-5, -1.4, 10, 2.8, "white", 1);
         c.restore();
       }
@@ -614,6 +621,7 @@ export class Stage {
     if (s.returnPass) this.cel("leap", 5, s.returnPass.x, s.returnPass.y, 76, t / 102);
     if (s.injury)
       this.cel("streaks", 8 + Math.min(3, Math.floor((t - s.injury.at) / 54)), s.injury.x, s.injury.y, 58);
+    returned(this, e);
     if (e.rain > 0) {
       if (e.adventure && !this.reduce) {
         const age = (s.act === 2 ? e.rules.window : 1300) - e.rain;

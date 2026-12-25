@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { arcadeBossFor } from "../server/arcadeBosses";
+import { step } from "../client/src/arcade/sim";
+import type { Projectile } from "../client/src/arcade/sim";
+import { Reversal, Trails } from "./reversal";
 import { mysteries } from "./mysteries";
 import { routeFor } from "../shared/arcade";
 import { Episode, type Edition } from "./episode";
@@ -135,6 +138,7 @@ for (const { id, edition, wide, mode, tape, routed, full } of [
         const [, frame, keys] = token.match(/^(\d+)([LRDJSX]*)$/)!;
         changes.set(Number(frame), keys);
       }
+      const changesSeen = new Set<number>();
       let previous = "";
       for (let frame = 0; frame < 15000 && !game.sim.over; frame++) {
         const keys = changes.get(frame) ?? previous;
@@ -149,8 +153,10 @@ for (const { id, edition, wide, mode, tape, routed, full } of [
           special: tap("X"),
           fire: true,
         });
+        if (game.field) changesSeen.add(game.field.phase);
         previous = keys;
       }
+      assert.deepEqual([...changesSeen], full && routed ? [1, 2, 3] : []);
       assert.equal(game.sim.over, "won");
       assert.equal(game.sim.phase, 3);
       if (full) {
@@ -174,5 +180,136 @@ test("restarting from a stop resets danger, keeps the route and marks practice",
     assert.equal(game.sim.projectiles.length, 0);
     for (let f = 0; f < 9600 && !game.sim.over; f++) game.update(idle);
     assert.equal(game.sim.over, "lost");
+  }
+});
+
+// Use the same boss and movement rules as a real checkpoint, with isolated
+// fixtures for single-frame collisions that a victory alone cannot prove.
+function arena(id: string, wide = true) {
+  const game = new Episode(arcadeBossFor(id)!, "B", "normal", wide, true, 210, true, 2);
+  game.sim.reel = 0;
+  return game.sim;
+}
+function shot(x: number, y: number): Projectile {
+  return { x, y, px: x, py: y, r: 8, vx: -80, vy: 0, age: 0, pink: false };
+}
+test("Luna's kitchen reloads on a duck and a real cherry intercepts a shot", () => {
+  const s = arena("heart-of-luna"),
+    f = new Reversal(0, s);
+  const before = f.damage;
+  const p = f.flights[0];
+  s.projectiles = [shot(p.x, p.y)];
+  s.hero.grounded = true;
+  f.advance(s, 8, false);
+  assert.equal(s.projectiles.length, 0);
+  f.advance(s, 500, true);
+  assert.equal(f.flights.length, 2);
+  f.advance(s, 300, false);
+  assert.equal(f.damage, before + 16);
+  assert.equal(f.flights.length, 1);
+});
+test("Mars floods the low lane before a hit, keeps high and pink shots, and takes its rafts away", () => {
+  for (const wide of [true, false]) {
+    const s = arena("red-sands", wide),
+      f = new Reversal(1, s);
+    f.advance(s, 850, false);
+    const x = s.hero.x + 11,
+      y = s.arena.ground;
+    const high = shot(x, y - 110),
+      pink = { ...shot(x + 80, y - 12), pink: true };
+    s.projectiles = [high, pink, shot(x, y - 18)];
+    const hp = s.hero.hp;
+    step(s, idle, f);
+    assert.deepEqual(s.projectiles, [high, pink]);
+    assert.equal(s.hero.hp, hp);
+    assert.equal(s.ledges.length, 2);
+    assert.ok(s.ledges.every((l) => l.y < y - 30));
+    assert.equal(f.advance(s, 8000, false), false);
+    assert.equal(s.ledges.length, 0);
+  }
+});
+test("Venus reveals the next attack and only boosts shots launched on the runway", () => {
+  const s = arena("venus-fog"),
+    f = new Reversal(2, s);
+  f.advance(s, 1500, false);
+  f.arrange(s);
+  assert.equal(f.forecast(s), s.boss.phases[0].attacks[0].cue);
+  s.attack.state = "telegraph";
+  assert.equal(f.forecast(s), s.boss.phases[0].attacks[1].cue);
+  const l = f.platforms[0];
+  s.hero.x = l.x + 22;
+  s.hero.y = l.y - 46;
+  s.hero.grounded = true;
+  step(s, { ...idle, fire: true }, f);
+  assert.equal(s.shots[0].damage, 3);
+  s.hero.fireCooldown = 0;
+  step(s, { ...idle, fire: true, jump: true }, f);
+  assert.equal(s.shots.at(-1)?.damage, 1);
+});
+test("Saturn replays actual positions in reverse, stops the lift and thaws before the field ends", () => {
+  const s = arena("saturn-orrery");
+  s.phase = 2;
+  s.bossHp = 470;
+  s.ledges = [{ x: 42, y: 191, w: 83 }];
+  const trails = new Trails(),
+    p = shot(241, 148);
+  s.projectiles = [p];
+  for (const x of [241, 218, 196, 176]) {
+    p.x = x;
+    trails.record(s);
+  }
+  const f = new Reversal(3, s, trails);
+  assert.deepEqual(
+    f.flights[0].path.map((i) => i.x),
+    [176, 196, 218, 241],
+  );
+  f.advance(s, 180, false);
+  assert.ok(f.flights[0].x > 176);
+  s.ledges[0].x = 117;
+  f.arrange(s);
+  assert.equal(s.ledges[0].x, 42);
+  f.advance(s, f.left - 200, false);
+  s.ledges[0].x = 117;
+  f.arrange(s);
+  assert.ok(s.ledges[0].x > 90);
+});
+test("Neptune extends airtime, accepts a dive and launches a new pearl from a jump", () => {
+  const drift = arena("neptune-deep"),
+    dive = arena("neptune-deep"),
+    base = arena("neptune-deep");
+  const float = new Reversal(4, drift),
+    sink = new Reversal(4, dive);
+  float.advance(drift, 1550, false);
+  sink.advance(dive, 1550, false);
+  for (let i = 0; i < 31; i++) {
+    const buttons = { ...idle, jump: i === 0, jumpHeld: true };
+    step(drift, buttons, float);
+    float.advance(drift, 1000 / 60, false);
+    step(dive, { ...buttons, drop: i > 4 }, sink);
+    sink.advance(dive, 1000 / 60, i > 4);
+    step(base, buttons);
+  }
+  assert.ok(drift.hero.y < base.hero.y && base.hero.y < dive.hero.y);
+  assert.equal(float.flights.length, 1);
+  assert.equal(float.flights[0].origin.y, drift.arena.ground - 7);
+});
+test("a reversal cannot skip a round or end a fight, including delayed hits", () => {
+  for (const [world, id] of [
+    "heart-of-luna",
+    "red-sands",
+    "venus-fog",
+    "saturn-orrery",
+    "neptune-deep",
+  ].entries()) {
+    const s = arena(id);
+    for (const phase of [1, 2, 3]) {
+      s.phase = phase;
+      const floor = Math.max(1, Math.ceil(s.bossMaxHp * (s.boss.phases[phase]?.at ?? 0)));
+      s.bossHp = floor + 1;
+      const f = new Reversal(world, s);
+      f.advance(s, 920, false);
+      assert.equal(s.bossHp, floor);
+      assert.equal(s.over, null);
+    }
   }
 });

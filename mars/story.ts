@@ -49,7 +49,7 @@ export const stops: Record<"farm" | "depot", Stop> = {
         x: 0.64,
         y: 0.28,
         title: "Freight switch",
-        text: "The local line runs over blue water valves. A hard blow opens one. Could Quill’s stamp do it?",
+        text: "A stamp could split those blue valves. Last time the tracks flooded, the mailbags floated like boats.",
       },
     ],
   },

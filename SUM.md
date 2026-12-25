@@ -2,6 +2,20 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-25 · Five changing battlefields
+
+[Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)
+
+> So now that all five adventures are done, where do we stand on the Cuphead standard and what’s left to make Cosmic Conquest really stand out on its own?
+
+The proposal was to let each investigation change the fight. Sabotage the Lunar kitchen, flood the Martian railway, reverse the Venus fog to see attacks and hidden routes, reverse shots and stop lifts on Saturn, and change pressure and movement on Neptune. Improve acting, timing and sound. Check the result with players.
+
+> Sounds good and so let’s add that and once your done and come back let’s discuss the “story” behind the game
+
+**Decision.** Add the five distinct effects to the adventures. Keep the hunter’s existing look and the action tied to the evidence. Discuss the story next. No decision here changes Aurora Sterling, the hunter’s history or the timing of the later acts.
+
+**Implementation choices, unreviewed by Anthony.** The effects scale with each round and leave the blaster route open. Use the game’s existing character drawings, recorded calls, local band themes and sound effects. Keep ranked rules and case unlocks intact. Tests cover replays and simulated touch. First-time player reactions and physical device checks remain open.
+
 ## 2026-12-25 · Luna, Venus, Saturn and Neptune
 
 [Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)

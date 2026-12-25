@@ -1,5 +1,9 @@
 # Cosmic Conquest — Game Plan
 
+## December 25, 2026 · What the evidence changes
+
+Each [adventure counter](mars/README.md) now changes the playing field. A diner fights for the hunter, a train runs through floodwater, a runway emerges in the fog, the clock turns back and a submarine battle becomes weightless. Each rival reacts to the discovery. The band brings back that world’s chase theme in the last round. All five are Arcade rematches within Act I.
+
 ## December 25, 2026 · Five full adventures
 
 [All five adventures](mars/README.md) now pair the hunter’s investigation with a move the player can use in a fight. Follow a syrup trail on Luna, route freight on Mars, open a locker on Venus, trace a gear on Saturn or plot a dive on Neptune. Each story has two chase sections, three rounds against the culprit and an illustrated ending. Players can use their discovery or rely on the blaster and cards.

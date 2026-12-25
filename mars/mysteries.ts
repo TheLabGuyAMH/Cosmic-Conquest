@@ -74,7 +74,7 @@ export const mysteries: Mystery[] = [
             x: 0.49,
             y: 0.65,
             title: "The mixer",
-            text: "The blades are jammed with moon dust. The soda line beside them still feeds the cherry return chute.",
+            text: "Moon dust jams the mixer. The soda line feeds a cherry chute. The cook ducks to load the kitchen machines.",
           },
           {
             x: 0.92,
@@ -174,7 +174,7 @@ export const mysteries: Mystery[] = [
             x: 0.13,
             y: 0.57,
             title: "Fog timer",
-            text: "Dock Control changed the show from midnight to 11:40. Thick fog. The fans now blow away from the dock.",
+            text: "Dock Control changed the show from midnight to 11:40. Fog hid a service runway above the dock. A row of three blaster lights shines through.",
           },
           {
             x: 0.92,
@@ -239,7 +239,7 @@ export const mysteries: Mystery[] = [
             x: 0.61,
             y: 0.5,
             title: "Empty spindle",
-            text: "The Saturn Gear lifted straight off its spindle. A watchmaker’s diagram shows a brake that catches a turning gear.",
+            text: "The Saturn Gear lifted straight off its spindle. The brake catches a turning gear. The sketch shows lifts stopping and arrows pointing backward.",
           },
           {
             x: 0.88,
@@ -347,7 +347,7 @@ export const mysteries: Mystery[] = [
             x: 0.21,
             y: 0.79,
             title: "Harbor chart",
-            text: "The Coral Arch sits at A3. The rows run east and west. A safety diagram shows pressure vents under the walkway.",
+            text: "The Coral Arch sits at A3. The rows run east and west. The vents let swimmers float. A downward kick sends them diving.",
           },
         ],
       },

@@ -1,9 +1,11 @@
+import { portrait, meter } from "./scenery";
+import { effects } from "./reversal";
 import type { Stop } from "./story";
 import type { Mystery } from "./mysteries";
 import { exhibit, ending } from "./exhibits";
 import { prompts } from "./counters";
 import { Stage } from "./paint";
-import { Sound, type Bank } from "./audio";
+import { Sound, worldCue, type Bank } from "./audio";
 import { Episode, type Edition, names, lanes } from "./episode";
 import { readPad, edges } from "../client/src/arcade/gamepad";
 import { ARCADE_STEP_MS, type ArcadeMode } from "../shared/arcade";
@@ -39,6 +41,7 @@ const box = page.box.bind(page),
   txt = page.text.bind(page);
 const recording = Boolean((window as any).__screening);
 const sound = new Sound(MEDIA.audio, recording);
+let callAt = 0;
 const wide = () => page.w > 400;
 let w = 640,
   H = 360,
@@ -177,6 +180,7 @@ function start(checkpoint: 0 | 1 | 2 = 0) {
   if (checkpoint === 2) {
     sound.play(now, "fight", 0.24);
     sound.play(now, "call", 0.92);
+    callAt = now;
   } else sound.play(now, "chase", 0.31);
   change("play");
 }
@@ -634,6 +638,12 @@ function briefing() {
     page.prop(false, mid - (wide() ? 154 : 105), wide() ? 143 : 172, wide() ? 205 : 127);
   }
   const y = wide() ? 151 : 191;
+  if (full && routed) {
+    const message = effects[story?.world ?? 1];
+    const width = wide() ? 394 : w - 14;
+    box(mid - width / 2, y - 27, width, 27, ink + "eb", 6);
+    txt(message.tip, mid, y - 13, 12, ice, "center", "Space", width - 10);
+  }
   box(0, y, w, H - y, ink);
   txt(
     story
@@ -729,6 +739,8 @@ function play() {
       w - 32,
       13,
     );
+    if (full && s.act === 2)
+      portrait(page, e, wide() ? 72 : 54, H - 179, wide() ? 54 : 43, (now - callAt) / 1000);
     button("skip", "Skip", w - 66, 9, 57, 28);
     return;
   }
@@ -777,6 +789,7 @@ function play() {
     box(mid - d / 2, cy, d, 24, targetLocked ? ice : s.cue ? gold : ink, 4);
     txt(cue, mid, cy + 12, 13, targetLocked || s.cue ? ink : ice, "center", "Space", d - 9);
   }
+  meter(page, e);
   if (e.open) {
     const p = s.projectiles.find(
       (p) => p.motion === "stamp" && p.y < a.ground - 12 && Math.abs(p.x - e.seal) < 29,
@@ -814,21 +827,22 @@ function play() {
       );
     });
     if (!wide()) {
-      txt(
-        full && e.open
-          ? (story?.shortcut ?? "Lure a stamp onto blue, then step away.")
-          : s.act === 2
-            ? routed && !full
-              ? actions[rules].split(".")[0]
-              : "Keep firing!"
-            : story
-              ? "Jump the stripes. Catch pink stars."
-              : "Jump the carts. Catch pink stars.",
-        mid,
-        400,
-        12,
-        paper,
-      );
+      if (!e.field)
+        txt(
+          full && e.open
+            ? (story?.shortcut ?? "Lure a stamp onto blue, then step away.")
+            : s.act === 2
+              ? routed && !full
+                ? actions[rules].split(".")[0]
+                : "Keep firing!"
+              : story
+                ? "Jump the stripes. Catch pink stars."
+                : "Jump the carts. Catch pink stars.",
+          mid,
+          400,
+          12,
+          paper,
+        );
       button("audio", muted ? "Muted" : "Sound", 8, 420, 72, 30);
       button("auto", auto ? "Auto fire" : "Manual", w - 96, 420, 88, 30);
     }
@@ -1223,7 +1237,8 @@ function tick() {
   const s = episode.sim;
   if (s.over) {
     end += ARCADE_STEP_MS;
-    if (end >= 1500) change(full && s.over === "won" ? "ending" : "result");
+    if (end >= (full && s.over === "won" ? 2080 : 1500))
+      change(full && s.over === "won" ? "ending" : "result");
     return;
   }
   const down = (id: string) =>
@@ -1246,8 +1261,14 @@ function tick() {
     if (event === "duel") {
       sound.play(now, "fight", 0.24);
       sound.play(now, "call", 0.92);
+      callAt = now;
     }
-    sound.play(now, event);
+    if (full && event === "phase" && s.phase === 3) {
+      // Bring the local chase band back for the last round.
+      sound.play(now, "chase", 0.29);
+    }
+    const cue = full ? worldCue(event, episode.world) : event;
+    sound.play(now, cue);
   }
 }
 async function boot() {
