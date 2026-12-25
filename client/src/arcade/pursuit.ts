@@ -57,7 +57,7 @@ export function deputyFrame(age:number) {
 // The wave notation describes beats, not screen coordinates. A gap is a rest,
 // g runs low, h runs high and capitals take an extra hit and fire back.
 export function advanceRoute(sim: Sim, dt: number) {
-  const route = routeFor(sim.boss.bounty);
+  const route = sim.course ?? routeFor(sim.boss.bounty);
   const { width, ground } = sim.arena;
   sim.travelMs += dt;
   if (sim.travelMs >= route.ms) {

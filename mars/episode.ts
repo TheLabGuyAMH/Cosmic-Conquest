@@ -19,7 +19,34 @@ export const cargo = [
   ["Canned Sunshine", "410 lb", "A chrome fin pokes through the boards. The wood is damp."],
   ["Machine parts", "410 lb", "Dry iron wheels. Red dust blows straight through the spokes."],
 ];
-// Off-line sample only. All three campaigns can also use exactly A's timing,
+// Each leg leaves an empty section for a live demonstration of the switch.
+// The second changes the stamp position and sends diving carriers in pairs.
+const express: import("../client/src/arcade/course").Course = {
+  frame: 1,
+  ms: 31600,
+  waves: ["g h g   g G h  gh H g  Gh g hG ", "hg G h    H gG h Hgh  G hg HG g "],
+  stops: [
+    [
+      [12, 78, 141],
+      [36, 68],
+      [51, 75],
+      [69, 66, 147],
+      [85, 80],
+      [95, 81],
+    ],
+    [
+      [10, 71],
+      [19, 72, 142],
+      [40, 66, 143],
+      [52, 68],
+      [64, 70],
+      [76, 84, 148],
+      [92, 69],
+    ],
+  ],
+};
+
+// All three comparison cuts can also use exactly A's timing,
 // layout and rules for the same-shot comparison, including the random seed.
 export class Episode {
   readonly sim;
@@ -34,6 +61,23 @@ export class Episode {
   noteMs = 0;
   lane = 0;
   late = false;
+  private practiceHit = false;
+  private practiceFired = false;
+  assists = 0;
+  get legMs() {
+    return this.sim.course?.ms ?? 11000;
+  }
+  get practiceSeal() {
+    const s = this.sim;
+    return (
+      this.adventure &&
+      s.act < 2 &&
+      this.routed &&
+      !this.practiceHit &&
+      s.travelMs >= (s.act ? 7300 : 5100) &&
+      s.travelMs < (s.act ? 11300 : 9400)
+    );
+  }
   constructor(
     boss: ArcadeBoss,
     readonly kind: Edition,
@@ -41,14 +85,22 @@ export class Episode {
     wide: boolean,
     readonly routed = true,
     readonly seed = 210,
+    readonly adventure = false,
+    readonly checkpoint: 0 | 1 | 2 = 0,
   ) {
-    this.rules = variants[kind];
+    this.rules = adventure ? { ...variants.B, hp: 810, hearts: 10 } : variants[kind];
     const data = structuredClone(boss);
     data.hp = this.rules.hp;
     data.restMs = this.rules.rest;
     const [street, train, cab] = data.phases;
     const stamp = street.attacks[0];
-    if (kind === "B") {
+    if (adventure) {
+      // Quill opens each round with the same trick. Later volleys vary by vehicle.
+      const choose = (phase: typeof street, order: number[]) => order.map((i) => phase.attacks[i]);
+      street.attacks = choose(street, [0, 2, 1, 0, 4, 5, 3]);
+      train.attacks = choose(train, [0, 1, 2, 0, 3, 4]);
+      cab.attacks = choose(cab, [2, 1, 0, 2, 3, 4, 5]);
+    } else if (kind === "B") {
       street.attacks = [stamp, street.attacks[2], stamp, street.attacks[4]];
       train.attacks = [stamp, train.attacks[1], stamp, train.attacks[2]];
       cab.attacks = [cab.attacks[2], cab.attacks[1], stamp, cab.attacks[0]];
@@ -70,13 +122,19 @@ export class Episode {
     // The playable opening replaces the first title reel.
     this.sim.reel = 0;
     this.sim.meter = 1;
+    if (adventure) {
+      this.sim.course = express;
+      this.sim.act = checkpoint;
+      if (checkpoint) this.sim.reel = 3000;
+      else this.note("Jump the striped carts or ride a lift", 3200);
+    }
   }
   get seal() {
     const s = this.sim;
     return (s.arena.width - 130) * [0.18, 0.52, 0.81][this.lane] + 14;
   }
   get open() {
-    return this.sim.act === 2 && this.dryPhase !== this.sim.phase && this.routed;
+    return this.practiceSeal || (this.sim.act === 2 && this.dryPhase !== this.sim.phase && this.routed);
   }
   note(text: string, ms = 1550) {
     this.flash = text;
@@ -88,6 +146,17 @@ export class Episode {
     if (this.kind === "C" && s.t - this.dashAt > (s.mode === "easy" ? 760 : 485)) {
       if (!this.late) this.note("Dash just before impact!");
       this.late = true;
+      return;
+    }
+    if (s.act < 2) {
+      this.practiceHit = true;
+      this.assists++;
+      this.rain = 1300;
+      s.projectiles = [];
+      s.meter = Math.min(5, s.meter + 1);
+      s.hero.hp = Math.min(this.hearts, s.hero.hp + 1);
+      s.events.push("parry", "board");
+      this.note("Valve primed!  +1 card", 1850);
       return;
     }
     this.dryPhase = s.phase;
@@ -111,18 +180,60 @@ export class Episode {
       this.rain,
     );
   }
+  private freight(previous: number) {
+    const s = this.sim;
+    const at = (ms: number) => previous < ms && s.travelMs >= ms;
+    if (this.routed && at(s.act ? 7300 : 5100)) {
+      this.lane = s.act;
+      this.note("Stand on blue until the ring appears", 2400);
+    }
+    if (this.practiceSeal && !this.practiceFired && at(s.act ? 9750 : 7600)) {
+      const x = s.hero.x + 11;
+      this.practiceFired = true;
+      s.projectiles.push({
+        motion: "stamp",
+        x,
+        y: 74,
+        px: x,
+        py: 74,
+        r: 10,
+        vx: 0,
+        vy: 390,
+        warningMs: 760,
+        age: -760,
+        pink: false,
+      });
+      s.events.push("throw");
+      this.note(
+        Math.abs(x - this.seal) <= 29 ? "Move! Let the stamp strike blue" : "Move clear of the stamp",
+        1450,
+      );
+    }
+    if (at(13200))
+      this.note(s.act ? "Watch the high carriers dive" : "Jump again at a pink star to catch it", 2300);
+    if (at(21200))
+      this.note(s.act ? "Two hearts back at the locomotive" : "Spend a card for a heavy shot", 2200);
+  }
   update(input: ArcadeInput) {
     const s = this.sim;
     const phase = s.phase,
       act = s.act;
     if (s.over) return;
-    const old = s.t;
+    const old = s.t,
+      previous = s.travelMs;
     step(s, input);
     const dt = s.t - old;
     this.noteMs = Math.max(0, this.noteMs - dt);
     this.rain = Math.max(0, this.rain - dt);
+    if (this.adventure && act === s.act && s.act < 2 && !s.over) this.freight(previous);
     if (s.act !== act) {
+      this.practiceFired = this.practiceHit = false;
+      this.lane = 0;
       s.reel = s.act === 2 ? 3000 : 1900;
+      if (this.adventure) {
+        s.reel = s.act === 2 ? 4200 : 3350;
+        if (s.act === 1) s.hero.hp = Math.min(this.hearts, s.hero.hp + 2);
+      }
       if (s.act === 2) {
         s.hero.hp = Math.min(this.hearts, s.hero.hp + (this.kind === "C" ? 1 : 2));
         this.note(this.routed ? "Bait a stamp onto the seal" : "Bypass open • fight with your blaster", 4800);
@@ -132,6 +243,10 @@ export class Episode {
     if (s.phase !== phase) {
       this.lane = s.phase === 2 ? 2 : 1;
       this.late = false;
+      if (this.adventure) {
+        s.hero.hp = Math.min(this.hearts, s.hero.hp + 2);
+        this.note(s.phase === 2 ? "Mail wagon  /  Resupplied" : "Last car  /  Resupplied", 1450);
+      }
     }
     if (!s.over && !s.reel && this.open) {
       for (const p of s.projectiles) {
@@ -148,8 +263,9 @@ export class Episode {
       (s.stats.cleared * 75 +
         s.stats.parries * 250 +
         this.drains * 650 +
+        this.assists * 250 +
         s.hero.hp * 200 +
-        (s.over === "won" ? 10000 + Math.max(0, 120000 - s.t) / 12 : 0)) *
+        (s.over === "won" ? 10000 + Math.max(0, (this.adventure ? 190000 : 120000) - s.t) / 12 : 0)) *
         (s.mode === "easy" ? 0.5 : 1),
     );
   }

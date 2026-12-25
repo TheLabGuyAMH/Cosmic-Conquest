@@ -1,3 +1,4 @@
+import { stops } from "./story";
 import { Stage } from "./paint";
 import { Sound, type Bank } from "./audio";
 import { Episode, type Edition, actions, cargo, names, lanes } from "./episode";
@@ -5,10 +6,18 @@ import { readPad, edges } from "../client/src/arcade/gamepad";
 import { ARCADE_STEP_MS, type ArcadeMode } from "../shared/arcade";
 import type { ArcadeBoss } from "../shared/arcade";
 
-declare const MEDIA: { edition: Edition; art: Bank; audio: Bank; boss: ArcadeBoss };
+declare const MEDIA: {
+  adventure?: boolean;
+  online?: boolean;
+  edition: Edition;
+  art: Bank;
+  audio: Bank;
+  boss: ArcadeBoss;
+};
 const k = MEDIA.edition;
-const matched = location.hash === "#matched",
-  rules = matched ? "A" : k;
+const full = !!MEDIA.adventure;
+const matched = !full && location.hash === "#matched",
+  rules = full ? "B" : matched ? "A" : k;
 const canvas = document.querySelector("canvas")!,
   c = canvas.getContext("2d", { alpha: false })!;
 const screenReader = document.getElementById("access")!;
@@ -23,7 +32,7 @@ const wide = () => page.w > 400;
 let w = 640,
   H = 360,
   mid = 320;
-type Scene = "title" | "inspect" | "switch" | "brief" | "play" | "result";
+type Scene = "farm" | "depot" | "ending" | "title" | "inspect" | "switch" | "brief" | "play" | "result";
 let scene: Scene = "title",
   episode: Episode,
   mode: ArcadeMode = "normal",
@@ -44,18 +53,31 @@ let seen = 0,
 let announcement = "",
   score = 0,
   high = 0;
-const modeKey = () => "cc-mars-1-" + k + "-" + rules + "-" + mode;
+if (MEDIA.online) {
+  try {
+    mode = localStorage.getItem("cc_arcade_mode") === "easy" ? "easy" : "normal";
+    muted = localStorage.getItem("cc_sound_on") !== "1";
+    sound.pause(muted);
+  } catch {}
+}
+const modeKey = () =>
+  full
+    ? "cc-mars-story-" + mode + (routed ? "-valves" : "-bypass")
+    : "cc-mars-1-" + k + "-" + rules + "-" + mode;
 const standard = () => (wide() ? 360 : 540);
 function resize() {
+  // On mobile the intrinsic 2x backing canvas can expand window.innerWidth.
+  // Measure the viewport-constrained grid before updating the backing size.
+  const { clientWidth: width, clientHeight: height } = document.body;
   if (scene !== "play") {
-    w = page.w = innerWidth / innerHeight >= 1.23 ? 640 : 360;
+    w = page.w = width / height >= 1.23 ? 640 : 360;
     mid = w / 2;
     H = page.h = standard();
     canvas.width = w * 2;
     canvas.height = H * 2;
     c.scale(2, 2);
   }
-  const factor = Math.min(innerWidth / w, innerHeight / H);
+  const factor = Math.min(width / w, height / H);
   canvas.style.width = w * factor + "px";
   canvas.style.height = H * factor + "px";
 }
@@ -111,14 +133,18 @@ function change(to: Scene) {
   entered = now;
   errorText = "";
   if (to !== "play") resize();
+  if (to === "ending") {
+    sound.play(now, "intro", 0.13);
+    sound.play(now, "wrap", 0.79);
+  }
   if (to === "result") {
     score = episode.score();
     const victory = episode.sim.over === "won";
     sound.play(now, "intro", 0.13);
-    if (victory) sound.play(now, "wrap", 0.79);
+    if (victory && !full) sound.play(now, "wrap", 0.79);
     try {
       high = Number(localStorage.getItem(modeKey())) || 0;
-      if (victory && score > high) {
+      if (victory && !episode.checkpoint && score > high) {
         high = score;
         localStorage.setItem(modeKey(), String(score));
       }
@@ -128,15 +154,18 @@ function change(to: Scene) {
   }
   draw();
 }
-function start() {
+function start(checkpoint: 0 | 1 | 2 = 0) {
   resize();
-  episode = new Episode(MEDIA.boss, rules, mode, wide(), routed);
+  episode = new Episode(MEDIA.boss, rules, mode, wide(), routed, 210, full, checkpoint);
   paused = false;
   end = 0;
   held.clear();
   taps.clear();
   touch.clear();
-  sound.play(now, "chase", 0.31);
+  if (checkpoint === 2) {
+    sound.play(now, "fight", 0.24);
+    sound.play(now, "call", 0.92);
+  } else sound.play(now, "chase", 0.31);
   change("play");
 }
 function face() {
@@ -152,7 +181,13 @@ function face() {
   if (!wide()) box(0, top, w, H - top, ink);
   const l = wide() ? 20 : 12;
   box(l, 13, wide() ? 195 : 170, 24, ink, 2);
-  txt("COSMIC CONQUEST   /   " + k, l + (wide() ? 97 : 85), 25, wide() ? 13 : 11, gold);
+  txt(
+    full ? "COSMIC CONQUEST" : "COSMIC CONQUEST   /   " + k,
+    l + (wide() ? 97 : 85),
+    25,
+    wide() ? 13 : 11,
+    gold,
+  );
   box(w - l - 109, 13, 109, 24, red, 2);
   txt("MARS   •   2:10", w - l - 55, 25, 12, "#fff");
   const won = scene === "result" && episode.sim.over === "won";
@@ -162,7 +197,7 @@ function face() {
   txt(headline, mid, y, wide() ? 56 : 42, paper, "center", title, w - 24);
   if (scene === "title") {
     txt(
-      names[k] + (matched ? "  /  Matched rules" : "  /  Edition " + k),
+      full ? "An Ares Valley adventure" : names[k] + (matched ? "  /  Matched rules" : "  /  Edition " + k),
       mid,
       y + 39,
       17,
@@ -171,7 +206,9 @@ function face() {
       k === "B" ? "Space" : "Ink",
     );
     para(
-      "Quill hid a stolen Rain-Maker in the mail. Find it before the Phobos express leaves.",
+      full
+        ? "Someone stole the rain. Catch the 2:10 before the last drop leaves Mars."
+        : "Quill hid a stolen Rain-Maker in the mail. Find it before the Phobos express leaves.",
       mid,
       y + 68,
       w - 36,
@@ -181,6 +218,23 @@ function face() {
     button("go", starting ? "Tuning in…" : "Play  ▶", mid - 66, by, 132, 37, true);
     button("mode", mode === "easy" ? "Easy  ↔" : "Normal  ↔", mid - 165, by, 91, 37);
     button("audio", muted ? "Muted" : "Sound on", mid + 74, by, 91, 37);
+    if (full) {
+      const base = wide() ? 328 : 450;
+      button(
+        "motion",
+        page.reduce ? "Motion reduced" : "Full motion",
+        mid - 112,
+        base,
+        108,
+        wide() ? 29 : 38,
+        false,
+        12,
+      );
+      if (MEDIA.online) button("exit", "Arcade", mid + 4, base, 108, wide() ? 29 : 38);
+      else txt("Enter to play", mid + 59, base + 16, 12);
+      if (!wide()) txt("Choose Easy or Normal, then tap Play.", mid, 510, 12);
+      return;
+    }
     txt(
       "Enter to play   •   M for sound   •   R Reduced motion " + (page.reduce ? "on" : "off"),
       mid,
@@ -210,6 +264,38 @@ function face() {
       14,
     );
     const by = wide() ? 285 : 390;
+    if (full) {
+      const checkpoint = !won && sim.act > 0;
+      button(
+        checkpoint ? "resume" : "again",
+        checkpoint ? (sim.act === 2 ? "Retry Quill" : "Retry depot") : "Replay chase",
+        mid - 165,
+        by,
+        126,
+        37,
+        true,
+      );
+      button("rewire", "Switch", mid - 32, by, 82, 37);
+      button("menu", "Title", mid + 57, by, MEDIA.online ? 50 : 105, 37);
+      if (MEDIA.online) button("exit", "Arcade", mid + 112, by, 56, 37, false, 11);
+      const record = episode.checkpoint
+        ? "Practice run  /  No best score"
+        : high
+          ? "Best win  " + high.toLocaleString("en-US")
+          : "Finish a full chase to set a best";
+      txt(
+        record +
+          "   •   " +
+          (routed ? "Valves" : "Bypass") +
+          "   •   " +
+          (mode === "easy" ? "Easy" : "Normal"),
+        mid,
+        wide() ? 342 : 460,
+        12,
+      );
+      if (!wide()) txt("Choose Title to replay the investigation.", mid, 494, 12);
+      return;
+    }
     button("again", won ? "Play again" : "Retry chase", mid - 152, by, 147, 37, true);
     button("menu", "Title screen", mid + 5, by, 147, 37);
     txt(
@@ -222,6 +308,115 @@ function face() {
     );
   }
 }
+function searchSite(place: "farm" | "depot") {
+  const stop = stops[place],
+    clue = stop.leads[reading];
+  const W = wide() ? 396 : 342,
+    height = (W * 2) / 3,
+    left = wide() ? 13 : 9,
+    top = wide() ? 54 : 50;
+  const x = wide() ? 423 : 9,
+    y = wide() ? 54 : top + height + 12;
+  const pw = w - x - (wide() ? 13 : 9),
+    ph = wide() ? height : H - y - 11;
+  const center = x + pw / 2;
+  const tick = page.reduce ? 0 : now - entered;
+  box(0, 0, w, H, ink);
+  txt(stop.place, left + 2, 26, wide() ? 26 : 21, gold, "left", title, w - 120);
+  const count = stop.leads.filter((_, i) => seen & (1 << i)).length;
+  txt(count + " / 3  CLUES", w - left - 4, 26, 12, paper, "right");
+  box(left - 3, top - 3, W + 6, height + 6, paper, 3);
+  c.drawImage(art[place], left, top, W, height);
+  for (const [i, l] of stop.leads.entries()) {
+    const cx = left + W * l.x,
+      cy = top + height * l.y;
+    const id = "pick" + i,
+      active = hover === id || (keyboard && selection === buttons.length);
+    const done = !!(seen & (1 << i)),
+      hue = active ? paper : done ? ice : gold;
+    buttons.push({
+      id,
+      x: cx - 23,
+      y: cy - 23,
+      w: 46,
+      h: 46,
+      label: "Inspect " + (i + 1) + (done ? ", " + l.title : ""),
+    });
+    const r = active ? 17 : 14;
+    if (!done || active) {
+      c.beginPath();
+      c.arc(cx, cy, r + 4 + 1.8 * Math.sin(tick / 235 + i), 0, Math.PI * 2);
+      c.lineWidth = 1.5;
+      c.strokeStyle = paper;
+      c.stroke();
+    }
+    page.oval(cx, cy, r + 2, r + 2, ink);
+    page.oval(cx, cy, r, r, hue);
+    txt(done ? "✓" : String(i + 1), cx, cy + 1, 16, ink);
+  }
+  box(x, y, pw, ph, paper, 4);
+  for (let i = 0; i < 6; i++) page.oval(x + ((i + 0.5) * pw) / 6, y + 1, 3, 3, ink);
+  txt(place === "farm" ? "FIELD NOTES" : "FREIGHT OFFICE", center, y + 23, 11, red);
+  txt(
+    clue?.title ?? (place === "farm" ? "The missing rain" : "Last call"),
+    center,
+    y + 48,
+    wide() ? 21 : 24,
+    ink,
+    "center",
+    title,
+    pw - 12,
+  );
+  box(x + 14, y + 65, pw - 28, 1, "#b17951");
+  para(clue?.text ?? stop.prompt, center, y + 83, pw - 24, wide() ? 13 : 14, ink);
+  if (seen === 7) button("next", stop.next, x + 11, y + ph - 53, pw - 22, 39, true);
+  else {
+    txt("Inspect the numbered clues", center, y + ph - 37, 12, red);
+    for (let i = 0; i < 3; i++)
+      box(center - 42 + i * 30, y + ph - 21, 24, 4, seen & (1 << i) ? red : "#cead72", 2);
+  }
+  if (wide()) txt("1 / 2 / 3    Inspect         Enter    Next clue         M    Sound", mid, H - 19, 11);
+}
+function homecoming() {
+  const elapsed = now - entered,
+    cut = elapsed < 4250;
+  if (cut) {
+    page.landscape(now / 2, 1);
+    const dx = page.reduce ? 0 : (0.5 - elapsed / 4250) * w * 1.3;
+    const base = H * 0.55;
+    page.prop(true, mid - 92 + dx, base, 203);
+    for (let j = 0; j < 3; j++) {
+      const x = mid + dx + 68 + 118 * j;
+      box(x - 57, base - 10, 114, 9, ink);
+      for (const side of [-1, 1]) page.oval(x + 42 * side, base, 7, 7, ink);
+      page.prop(false, x, base - 10, 95);
+    }
+    box(0, base + 7, w, 5, ink);
+  } else {
+    page.cover(0, 0, w, H, 0);
+    if (!page.reduce)
+      for (let i = 0; i < 74; i++) {
+        const x = (i * 131 + elapsed * 0.018) % w,
+          y = (i * 71 + elapsed * 0.36) % H;
+        box(x, y, 1.2, 9, ice + "99");
+      }
+  }
+  box(0, H - 107, w, 107, ink);
+  txt(cut ? "Return to sender" : "Ares Valley • Sunrise", mid, H - 82, 24, gold, "center", title);
+  para(
+    cut
+      ? episode.drains
+        ? "A final stamp on the paperwork sends the whole shipment home. Quill gets a one-way ticket to lock-up."
+        : "You take the cab and reverse the train. The Rain-Makers head home. Quill heads to lock-up."
+      : "Sprinkles opens his umbrella. “First time in a month I’ve needed this, boss.”",
+    mid,
+    H - 53,
+    w - 30,
+    14,
+  );
+  button("skip", "Results", w - 89, 11, 78, 33);
+}
+
 function caseFile() {
   page.landscape(page.reduce ? 0 : now * 0.25, 1);
   box(0, 0, w, H, ink + "72");
@@ -240,7 +435,9 @@ function caseFile() {
   para(
     switches
       ? "The blue seal is on the local line. Choose the siding that can carry 410 lb without leaving Mars."
-      : "A Rain-Maker weighs 410 lb and leaks water. Inspect the freight, then tag the shipment.",
+      : full
+        ? "The tower weighs 410 lb. Look for water and a chrome fin."
+        : "A Rain-Maker weighs 410 lb and leaks water. Inspect the freight, then tag the shipment.",
     mid,
     wide() ? 51 : 67,
     w - 42,
@@ -298,7 +495,13 @@ function caseFile() {
   );
   para(
     switches
-      ? "Choose a track, then pull the switch."
+      ? full
+        ? [
+            "Local • Rated for 450 lb. Blue valves along the line.",
+            "Local • This bridge carries just 200 lb.",
+            "Express • Carries 500 lb straight to Phobos.",
+          ][track]
+        : "Choose a track, then pull the switch."
       : reading < 0
         ? "Pick a parcel to read its inspection slip."
         : cargo[reading][2],
@@ -328,7 +531,11 @@ function briefing() {
   para(
     routed
       ? actions[rules]
-      : "No water trap this time. Reroute the crate or take Quill on with your blaster.",
+      : full
+        ? track === 1
+          ? "The bridge can’t carry 410 lb. The crate took the bypass. Reroute it or fight with your blaster."
+          : "The crate is on the outbound line. Reroute it or fight Quill without the water valves."
+        : "No water trap this time. Reroute the crate or take Quill on with your blaster.",
     mid,
     y + 51,
     w - 34,
@@ -348,7 +555,9 @@ function briefing() {
   if (!routed) button("rewire", "Reroute", mid - 167, by, 82, 35);
   button("auto", auto ? "Auto on" : "Auto off", mid + 86, by, 82, 35);
   para(
-    "← → Move   ↓ Duck   Space Jump   Shift Dash   X Card   Z Fire   P Pause",
+    full && navigator.maxTouchPoints > 0
+      ? "Use both thumbs to move and jump. Dash through danger. Card fires a heavy shot."
+      : "← → Move   ↓ Duck   Space Jump   Shift Dash   X Card   Z Fire   P Pause",
     mid,
     H - (wide() ? 19 : 65),
     w - 14,
@@ -360,12 +569,18 @@ function play() {
     s = e.sim,
     a = s.arena;
   if (s.reel && !paused) {
-    page.cover(0, 0, w, H, s.act);
+    if (full && s.act === 1) {
+      const img = art.depot,
+        z = Math.max(w / img.width, H / img.height);
+      c.drawImage(img, (w - img.width * z) / 2, 0, img.width * z, img.height * z);
+    } else page.cover(0, 0, w, H, s.act);
     box(0, H - 104, w, 104, ink);
     txt(s.act === 1 ? "Next stop • Freight depot" : "Rigby Quill", mid, H - 76, 24, gold, "center", title);
     para(
       s.act === 1
-        ? "The mail has legs. Watch for the wheels!"
+        ? full
+          ? "Quill’s carriers are diving for the tracks. Watch the high lane."
+          : "The mail has legs. Watch for the wheels!"
         : routed
           ? actions[rules]
           : "The switch is open. Keep firing!",
@@ -387,7 +602,7 @@ function play() {
   txt("HUNTER  " + s.hero.hp, 10, 11, 10.5, gold, "left");
   for (let i = 0; i < e.hearts; i++)
     box(10 + (i * width) / e.hearts, 21, width / e.hearts - 1.5, 7, i < s.hero.hp ? red : "#756766", 1);
-  const pct = s.act === 2 ? s.bossHp / s.bossMaxHp : s.travelMs / 11000;
+  const pct = s.act === 2 ? s.bossHp / s.bossMaxHp : s.travelMs / e.legMs;
   const wid = wide() ? 217 : 136;
   txt(
     s.act === 2 ? "QUILL   /   " + s.phase + " OF 3" : s.act === 1 ? "FREIGHT DEPOT" : "ARES VALLEY",
@@ -400,13 +615,20 @@ function play() {
   button("pause", "Ⅱ", w - 43, 4, 35, 27, false, 16);
   if (wide()) button("audio", muted ? "Off" : "Sound", w - 110, 4, 60, 27, false, 11);
   txt("♠ " + s.meter, w - (wide() ? 143 : 70), 17, 14, gold);
-  const cue = s.cue || (e.noteMs > 0 && e.flash) || "";
+  const targetLocked =
+    full &&
+    e.open &&
+    s.projectiles.some((p) => p.motion === "stamp" && p.y < a.ground - 12 && Math.abs(p.x - e.seal) < 29);
+  const cue = targetLocked
+    ? "Move off blue!"
+    : s.cue || (e.noteMs > 0 && e.flash) || (full && s.line?.text) || "";
   if (cue) {
     const d = Math.min(w - 12, Math.max(114, cue.length * 7.5 + 25));
-    box(mid - d / 2, hud, d, 24, s.cue ? gold : ink, 4);
-    txt(cue, mid, hud + 12, 13, s.cue ? ink : ice, "center", "Space", d - 9);
+    const cy = full && !wide() ? 366 : hud;
+    box(mid - d / 2, cy, d, 24, targetLocked ? ice : s.cue ? gold : ink, 4);
+    txt(cue, mid, cy + 12, 13, targetLocked || s.cue ? ink : ice, "center", "Space", d - 9);
   }
-  if (e.open && s.act === 2) {
+  if (e.open) {
     const p = s.projectiles.find(
       (p) => p.motion === "stamp" && p.y < a.ground - 12 && Math.abs(p.x - e.seal) < 29,
     );
@@ -416,7 +638,9 @@ function play() {
           ? "DASH NOW"
           : "WAIT"
         : "MOVE!"
-      : "BAIT";
+      : full
+        ? "STAND"
+        : "BAIT";
     const y = a.ground + 1;
     box(e.seal - 30, y, 60, 15, ink, 3);
     txt(label, e.seal, y + 8, 10, ice);
@@ -438,11 +662,13 @@ function play() {
     });
     if (!wide()) {
       txt(
-        s.act === 2
-          ? routed
-            ? actions[rules].split(".")[0]
-            : "Keep firing!"
-          : "Jump the carts. Catch pink stars.",
+        full && e.open
+          ? "Lure a stamp onto blue, then step away."
+          : s.act === 2
+            ? routed && !full
+              ? actions[rules].split(".")[0]
+              : "Keep firing!"
+            : "Jump the carts. Catch pink stars.",
         mid,
         400,
         12,
@@ -451,7 +677,8 @@ function play() {
       button("audio", muted ? "Muted" : "Sound", 8, 420, 72, 30);
       button("auto", auto ? "Auto fire" : "Manual", w - 96, 420, 88, 30);
     }
-    if (!auto) button("fire", "Fire", mid - 28, by - 40, 56, 34, true);
+    if (!auto)
+      button("fire", "Fire", wide() ? w - 251 : mid - 30, wide() ? by : 416, 60, wide() ? 33 : 40, true);
   } else
     txt(
       "← → Move     ↓ Duck     Space Jump     Shift Dash     X Card     Z Fire     F Auto " +
@@ -468,6 +695,10 @@ function play() {
     button("pause", "Resume", mid - 73, H / 2 - 43, 146, 34, true);
     button("again", "Restart", mid - 73, H / 2, 146);
     button("menu", "Title screen", mid - 73, H / 2 + 43, 146);
+    if (full) {
+      button("motion", page.reduce ? "Motion reduced" : "Full motion", mid - 145, H / 2 + 86, 141, 36);
+      button("auto", auto ? "Auto fire" : "Manual fire", mid + 4, H / 2 + 86, 141, 36);
+    }
   }
 }
 function draw() {
@@ -475,13 +706,21 @@ function draw() {
   c.fillStyle = ink;
   c.fillRect(0, 0, w, H);
   if (scene === "play") play();
+  else if (scene === "farm" || scene === "depot") searchSite(scene);
+  else if (scene === "ending") homecoming();
   else if (scene === "brief") briefing();
   else if (scene === "inspect" || scene === "switch") caseFile();
   else face();
-  const line = buttons
-    .filter((b) => b.label)
-    .map((b) => b.label)
-    .join(" • ");
+  const context =
+    scene === "farm" || scene === "depot"
+      ? (stops[scene].leads[reading]?.text ?? stops[scene].prompt) + " "
+      : "";
+  const line =
+    context +
+    buttons
+      .filter((b) => b.label)
+      .map((b) => b.label)
+      .join(" • ");
   if (announcement !== line) {
     screenReader.textContent = announcement = line;
     canvas.setAttribute("aria-label", "Return to Sender. " + line);
@@ -536,7 +775,35 @@ async function activate(id: string) {
     reading = parcel = -1;
     routed = false;
     track = 1;
-    change("inspect");
+    change(full ? "farm" : "inspect");
+    return;
+  }
+  if (id === "exit" && MEDIA.online) {
+    location.assign("/?mars=1#/arcade");
+    return;
+  }
+  if (id === "motion") {
+    page.reduce = !page.reduce;
+    draw();
+    return;
+  }
+  if (id === "next" && (scene === "farm" || scene === "depot")) {
+    if (seen !== 7) {
+      void activate("pick" + [0, 1, 2].find((i) => !(seen & (1 << i))));
+      return;
+    }
+    seen = 0;
+    reading = -1;
+    sound.play(now, "board");
+    change(scene === "farm" ? "depot" : "inspect");
+    return;
+  }
+  if (id === "skip" && scene === "ending") {
+    change("result");
+    return;
+  }
+  if (id === "resume" && scene === "result") {
+    start(episode.sim.act === 2 ? 2 : 1);
     return;
   }
   if (id === "audio") {
@@ -577,7 +844,7 @@ async function activate(id: string) {
     const n = Number(id.slice(4));
     errorText = "";
     keyboard = false;
-    if (scene === "inspect") {
+    if (scene === "inspect" || scene === "farm" || scene === "depot") {
       reading = n;
       seen |= 1 << n;
     } else track = n;
@@ -615,6 +882,7 @@ async function activate(id: string) {
   if (scene === "play" && !paused) taps.add(id);
 }
 function focusBy(dx: number) {
+  if (!buttons.length) return;
   keyboard = true;
   hover = "";
   do {
@@ -633,11 +901,14 @@ function confirm() {
   }
   void activate(
     {
+      farm: "next",
+      depot: "next",
+      ending: "skip",
       title: "go",
       inspect: "tag",
       switch: "tag",
       brief: "ride",
-      result: "again",
+      result: full && episode?.sim.over === "lost" && episode.sim.act > 0 ? "resume" : "again",
       play: paused ? "pause" : "skip",
     }[scene],
   );
@@ -667,7 +938,10 @@ function useKey(code: string, down: boolean) {
       confirm();
       return;
     }
-    if (/^Digit[123]$/.test(code) && (scene === "inspect" || scene === "switch")) {
+    if (
+      /^Digit[123]$/.test(code) &&
+      (scene === "inspect" || scene === "switch" || scene === "farm" || scene === "depot")
+    ) {
       keyboard = false;
       void activate("pick" + (Number(code.at(-1)) - 1));
       return;
@@ -702,6 +976,12 @@ canvas.onpointerdown = (e) => {
   const b = hit(e);
   if (!b) return;
   canvas.setPointerCapture(e.pointerId);
+  // Finish the gesture before leaving this document. A navigation on press
+  // can strand the release on the new page in a touch browser.
+  if (b.id === "exit") {
+    touch.set(e.pointerId, b.id);
+    return;
+  }
   keyboard = false;
   hover = "";
   if (["left", "right", "down", "dash", "card", "jump", "fire"].includes(b.id)) touch.set(e.pointerId, b.id);
@@ -712,14 +992,16 @@ canvas.onpointermove = (e) => {
   hover = b?.id ?? "";
   canvas.style.cursor = b ? "pointer" : "default";
   if (e.pointerType === "mouse") keyboard = false;
-  if (touch.has(e.pointerId) && ["right", "left", "down"].includes(touch.get(e.pointerId)!)) {
-    touch.set(e.pointerId, b?.id ?? "");
+  if (touch.has(e.pointerId) && ["right", "left", "down", ""].includes(touch.get(e.pointerId)!)) {
+    touch.set(e.pointerId, b && ["right", "left", "down"].includes(b.id) ? b.id : "");
   }
 };
 canvas.onpointercancel =
   canvas.onpointerup =
   canvas.onlostpointercapture =
     (e) => {
+      if (e.type === "pointerup" && touch.get(e.pointerId) === "exit" && hit(e)?.id === "exit")
+        void activate("exit");
       touch.delete(e.pointerId);
     };
 window.addEventListener("blur", () => {
@@ -727,7 +1009,7 @@ window.addEventListener("blur", () => {
 });
 window.addEventListener("resize", () => {
   resize();
-  draw();
+  if (!document.getElementById("wait")) draw();
 });
 let last = readPad({ axes: [], buttons: [] });
 function padInput() {
@@ -739,6 +1021,7 @@ function padInput() {
   else if (menu()) {
     if (press.next || press.previous) focusBy(press.next ? 1 : -1);
     if (press.confirm) confirm();
+    else if (press.back && full && scene !== "title") void activate("menu");
   } else if (episode.sim.reel && press.confirm) void activate("skip");
   else {
     if (press.confirm) taps.add("jump");
@@ -751,11 +1034,12 @@ function tick() {
   const pad = padInput();
   if (paused) return;
   now += ARCADE_STEP_MS;
+  if (scene === "ending" && now - entered >= 9400) change("result");
   if (scene !== "play") return;
   const s = episode.sim;
   if (s.over) {
     end += ARCADE_STEP_MS;
-    if (end >= 1500) change("result");
+    if (end >= 1500) change(full && s.over === "won" ? "ending" : "result");
     return;
   }
   const down = (id: string) =>

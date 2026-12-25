@@ -2,6 +2,20 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-24 · Full Mars adventure
+
+[Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)
+
+> I don’t understand what the investigation combat is
+
+The freight decision determines whether the hunter can lure a stamp onto a blue seal, release the stolen water and interrupt an attack.
+
+> Oh ok that makes sense. I like that. Let’s go ahead and finish the full Mars adventure with A and C’s animation and B’s investigation and combat.
+
+**Decision.** Combine A and C’s shared cast and movement with B’s freight investigation and both routes through the fight. This completes the selection recorded below. The separate hero reference remains unchanged.
+
+**Implementation choices, unreviewed by Anthony.** Keep the existing Mars case unlock. Put the longer story alongside the ranked chase so its new course and water damage do not change existing scores. Give each chase a rehearsal for the seal and each new section a retry point. Track full wins on this browser by difficulty and route. Practice runs leave best scores alone. The choice covers Mars only.
+
 ## 2026-12-24 · Character animation and investigation
 
 [Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)

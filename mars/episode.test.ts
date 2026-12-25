@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { arcadeBossFor } from "../server/arcadeBosses";
 import { Episode, type Edition } from "./episode";
 import runs from "./inputs.json";
+import adventure from "./adventure.json";
 
 const boss = arcadeBossFor("red-sands")!;
 const idle = { jump: false, left: false, right: false, fire: false, dash: false, special: false };
@@ -87,33 +88,62 @@ test("taking hits ends every edition and replay starts clean", () => {
 });
 
 // Each token records a change in held buttons, starting with its simulation frame.
-// Replay the controls alone, with automatic fire and the freight routed correctly.
-for (const { edition, wide, mode, tape } of runs) {
-  test(edition + " / " + mode + (wide ? " wide" : " portrait") + " reaches the verdict", () => {
-    const game = new Episode(boss, edition as Edition, mode as "easy" | "normal", wide);
-    const changes = new Map<number, string>();
-    for (const token of tape.split(" ")) {
-      const [, frame, keys] = token.match(/^(\d+)([LRDJSX]*)$/)!;
-      changes.set(Number(frame), keys);
-    }
-    let previous = "";
-    for (let frame = 0; frame < 9000 && !game.sim.over; frame++) {
-      const keys = changes.get(frame) ?? previous;
-      const tap = (key: string) => keys.includes(key) && !previous.includes(key);
-      game.update({
-        left: keys.includes("L"),
-        right: keys.includes("R"),
-        drop: keys.includes("D"),
-        jump: tap("J"),
-        jumpHeld: keys.includes("J"),
-        dash: tap("S"),
-        special: tap("X"),
-        fire: true,
-      });
-      previous = keys;
-    }
-    assert.equal(game.sim.over, "won");
-    assert.equal(game.sim.phase, 3);
-    assert.ok(game.drains > 0);
-  });
+// Replay the controls alone, with automatic fire and the selected freight route.
+for (const { edition, wide, mode, tape, routed, full } of [
+  ...runs.map((r) => ({ ...r, routed: true, full: false })),
+  ...adventure.map((r) => ({ ...r, edition: "B", full: true })),
+]) {
+  test(
+    (full ? "Story " + (routed ? "valves" : "bypass") : edition) +
+      " / " +
+      mode +
+      (wide ? " wide" : " portrait") +
+      " reaches the verdict",
+    () => {
+      const game = new Episode(boss, edition as Edition, mode as "easy" | "normal", wide, routed, 210, full);
+      const changes = new Map<number, string>();
+      for (const token of tape.split(" ")) {
+        const [, frame, keys] = token.match(/^(\d+)([LRDJSX]*)$/)!;
+        changes.set(Number(frame), keys);
+      }
+      let previous = "";
+      for (let frame = 0; frame < 15000 && !game.sim.over; frame++) {
+        const keys = changes.get(frame) ?? previous;
+        const tap = (key: string) => keys.includes(key) && !previous.includes(key);
+        game.update({
+          left: keys.includes("L"),
+          right: keys.includes("R"),
+          drop: keys.includes("D"),
+          jump: tap("J"),
+          jumpHeld: keys.includes("J"),
+          dash: tap("S"),
+          special: tap("X"),
+          fire: true,
+        });
+        previous = keys;
+      }
+      assert.equal(game.sim.over, "won");
+      assert.equal(game.sim.phase, 3);
+      if (full) {
+        assert.equal(game.assists, routed ? 2 : 0);
+        assert.equal(game.drains, routed ? 3 : 0);
+        assert.ok(game.sim.t > 100000);
+      } else assert.ok(game.drains > 0);
+    },
+  );
 }
+
+test("restarting from a stop resets danger, keeps the route and marks practice", () => {
+  for (const act of [1, 2] as const) {
+    const game = new Episode(boss, "B", "normal", false, false, 210, true, act);
+    assert.equal(game.sim.act, act);
+    assert.equal(game.checkpoint, act);
+    assert.equal(game.sim.bossHp, game.rules.hp);
+    assert.equal(game.sim.hero.hp, game.hearts);
+    assert.equal(game.sim.reel, 3000);
+    assert.equal(game.open, false);
+    assert.equal(game.sim.projectiles.length, 0);
+    for (let f = 0; f < 9600 && !game.sim.over; f++) game.update(idle);
+    assert.equal(game.sim.over, "lost");
+  }
+});

@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { Express } from "express";
 import { randomInt } from "crypto";
 import { z } from "zod";
@@ -42,6 +43,13 @@ export function registerArcadeRoutes(app: Express) {
         ? { bounty, unlocked: true, name: ARCADE_BOSSES[bounty].name, ...(bests[bounty] !== undefined ? { best: bests[bounty] } : {}) }
         : { bounty, unlocked: false });
     res.json({ bosses });
+  });
+
+  // The adventure reveals the culprit. It never starts a ranked run.
+  app.get("/api/arcade/mars", async (req, res) => {
+    res.set("Cache-Control", "private, no-store");
+    if (!(await unlocked(req.visitorId!, "red-sands"))) return res.redirect("/?mars=1#/arcade");
+    res.sendFile(path.resolve("dist/mars-story/episode.html"));
   });
 
   // How a boss fights: only for a hunter who has closed its case.

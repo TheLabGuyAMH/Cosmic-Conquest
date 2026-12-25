@@ -5,7 +5,8 @@ import { aimSide, crossingPose, passStar } from "../client/src/arcade/crossing";
 import { crewMotion, crewPose } from "../client/src/arcade/crew";
 import { flight } from "../client/src/arcade/relay";
 import { signature } from "../client/src/arcade/rivals";
-import { boarding, rail } from "../client/src/arcade/boarding";
+import { curtain, recoil } from "../client/src/arcade/spill";
+import { boarding, rail, takeSeat } from "../client/src/arcade/boarding";
 import { cockpit, driverPose } from "../client/src/arcade/cockpit";
 import { gesture, actorScale } from "../client/src/arcade/gesture";
 import { deputyFrame } from "../client/src/arcade/pursuit";
@@ -23,6 +24,7 @@ const dims: Record<string, number> = {
   crossing: 320,
   boarding: 320,
   pilot: 384,
+  spill: 320,
   deputy: 144,
   volley: 144,
   hazards: 144,
@@ -125,10 +127,10 @@ export class Stage {
   }
   landscape(t: number, act = 1) {
     const c = this.c,
-      img = this.art.back;
+      img = this.art.journey && act < 2 ? this.art.journey : this.art.back;
     const H = this.h,
       W = this.w;
-    const n = this.k === "C" ? 3 : 1,
+    const n = this.k === "C" || img === this.art.journey ? 3 : 1,
       ih = img.height / n;
     const z = Math.max(W / img.width, H / ih);
     const slide = this.reduce
@@ -220,7 +222,7 @@ export class Stage {
     this.landscape(t, s.act);
     if (s.shakeMs > 0 && !this.reduce) c.translate(1.5 * Math.sin(t / 8), 1.2 * Math.cos(t / 13));
     if (s.act < 2) {
-      const trainX = w + 180 - (this.reduce ? 0.48 : s.travelMs / 11000) * (w + 520);
+      const trainX = w + 180 - (this.reduce ? 0.48 : s.travelMs / e.legMs) * (w + 520);
       c.save();
       c.globalAlpha = 0.72;
       this.prop(true, trainX, g - 92, 158);
@@ -238,8 +240,13 @@ export class Stage {
       this.box(l.x + 3, l.y, l.w - 6, 2, this.ice);
     }
     for (const f of s.hurdles) {
-      this.box(f.x, g - 3, f.w, 3, "#ff5344");
-      this.cel("hazards", 4 + (Math.floor(t / 80) % 4), f.x + f.w / 2, g - f.h / 2 - 5, 75);
+      const cx = e.adventure ? f.x : f.x + f.w / 2;
+      this.box(cx - f.w / 2, g - 3, f.w, 3, "#ff5344");
+      if (e.adventure) {
+        for (let j = 0; j < 6; j++)
+          this.box(cx - f.w / 2 + (j * f.w) / 6, g - 4, f.w / 6, 4, j % 2 ? "#fb5931" : this.paper);
+      }
+      this.cel("hazards", 4 + (Math.floor(t / 80) % 4), cx, g - f.h / 2 - 5, e.adventure ? 92 : 75);
     }
     if (s.act === 2) {
       const b = a.boss,
@@ -251,7 +258,10 @@ export class Stage {
         action = gesture(s);
       const z = wide ? 1 : 0.76;
       this.oval(x, g - 1, 59 * z, 6, "#1a121bbe");
-      if (s.phase === 2) {
+      const seat = e.adventure ? takeSeat(s) : undefined;
+      const fall = e.adventure && s.over === "won" ? curtain(end, y, g, 1, wide) : undefined;
+      const reaction = e.adventure ? recoil(s) : undefined;
+      if (s.phase === 2 || seat) {
         const left = x - 89 * z + (jump?.approach ?? 0) * 230;
         const top = g - (jump?.roof ?? rail(s));
         this.cel("decks", 1, x + (jump?.approach ?? 0) * 230, top + 13 * z, 191 * z);
@@ -279,8 +289,32 @@ export class Stage {
           this.cel("cast", trip ? 11 : dest ? 9 : stamp ? 10 : 8, p.seatX, p.seatY - 12, height);
           this.prop(true, p.seatX - p.size * 0.28, g, p.size * 1.2);
         } else {
-          c.drawImage(img, p.cx - p.size / 2, p.base - p.height, p.size, p.height);
-          this.cel("pilot", driverPose(s, false), p.driverX, p.driverY, p.driver);
+          const shift = fall ? 369 * Math.min(1, end / 690) ** 2 : (w - x + 127) * (seat?.approach ?? 0);
+          c.drawImage(img, p.cx + shift - p.size / 2, p.base - p.height, p.size, p.height);
+          if (fall) {
+            const cx = Math.max(119 * fall.size, x + fall.dx);
+            this.oval(cx, g - 1, 67 * fall.size, 6, "#16112577");
+            this.cel("spill", fall.pose, cx + fall.x, fall.y, fall.size * 320, fall.angle);
+            if (fall.after >= 0 && fall.after < 280) {
+              const u = fall.after / 280;
+              for (const side of [-1, 1])
+                this.cel("effects", 8, cx + side * (25 + 50 * u), g - 12, 38 * (1 - u));
+            }
+          } else if (seat) {
+            this.cel("boarding", seat.frame, x + seat.dx, y - 157 * seat.size, 320 * seat.size);
+          } else {
+            const wet = e.adventure && e.rain > 0;
+            const frame = wet
+              ? e.rain < 160
+                ? 13
+                : e.rain < 310
+                  ? 12
+                  : Math.sin(t / 113) > 0
+                    ? 14
+                    : 15
+              : driverPose(s, !!s.line);
+            this.cel("pilot", frame, p.driverX, p.driverY, p.driver);
+          }
         }
       } else if (B) {
         this.cel(
@@ -291,9 +325,51 @@ export class Stage {
           188 * z,
           0.03 * Math.sin(t / 186),
         );
-      } else if (jump) this.cel("boarding", jump.frame, x + jump.dx, y - 157 * jump.size, 320 * jump.size);
-      else if (pose) this.cel("crossing", pose.frame, x, y - 108 * z, 224 * z);
-      else if (trip) this.cel("duel", 2, x, y - 96 * z, 198 * z);
+      } else if (jump) {
+        const foot = e.adventure && jump.land >= 0 ? g - jump.roof : y;
+        this.cel("boarding", jump.frame, x + jump.dx, foot - 157 * jump.size, 320 * jump.size);
+        if (e.adventure && jump.land >= 0 && jump.land < 191) {
+          const u = jump.land / 191;
+          for (const side of [-1, 1])
+            this.cel("effects", 8, x + side * (25 + 37 * u), foot - 7, 28 * (1 - u));
+        }
+      } else if (pose) this.cel("crossing", pose.frame, x, y - 108 * z, 224 * z);
+      else if (e.adventure && (reaction || e.rain > 0)) {
+        // Eight hand-drawn recovery poses. Keep the boots planted as the
+        // shoulders snap back, buckle and come up out of the spray.
+        const ms = e.rules.window - e.rain;
+        const frame =
+          reaction?.pose ??
+          (ms < 60
+            ? 0
+            : ms < 140
+              ? 1
+              : ms < 225
+                ? 2
+                : ms < 310
+                  ? 3
+                  : e.rain < 120
+                    ? 7
+                    : e.rain < 265
+                      ? 6
+                      : Math.sin(ms / 164) > 0
+                        ? 4
+                        : 5);
+        const size = reaction?.size ?? (wide ? 0.744 : 0.57);
+        this.cel("spill", frame, x, y - 152 * size, 320 * size);
+        if (e.rain > 300 && !this.reduce)
+          for (let i = 0; i < 3; i++) {
+            const u = ms / 170 + 2.094 * i;
+            this.cel(
+              "effects",
+              5,
+              x + 38 * size * Math.cos(u),
+              y - (230 + 9 * Math.sin(u)) * size,
+              21 * size,
+              u,
+            );
+          }
+      } else if (trip) this.cel("duel", 2, x, y - 96 * z, 198 * z);
       else if (fl)
         this.cel("flourish", fl.pose, x - fl.belt * fl.scale, y - (152 + fl.tuck) * fl.scale, 320 * fl.scale);
       else if (action !== undefined)
@@ -317,16 +393,23 @@ export class Stage {
           38,
           t / 50,
         );
-      if (e.open) {
-        const px = e.seal;
-        this.prop(false, px, g - 6, 58);
-        this.box(px - 29, g - 6, 58, 10, this.ice, 3);
-        for (let i = -1; i <= 1; i++) this.box(px + i * 14 - 4, g - 4, 8, 5, this.ink, 2);
-
-        this.text("▼", px, g - 44 + 3 * Math.sin(t / 182), 15, this.ice);
-        this.box(px - 30, g - 11, 1, 9, this.paper);
-        this.box(px + 29, g - 11, 1, 9, this.paper);
+    }
+    if (e.open) {
+      const px = e.seal;
+      if (e.adventure) {
+        const light = c.createLinearGradient(0, g - 96, 0, g);
+        light.addColorStop(0, this.ice + "00");
+        light.addColorStop(1, this.ice + "aa");
+        c.fillStyle = light;
+        c.fillRect(px - 29, g - 96, 58, 96);
       }
+      this.prop(false, px, g - 6, 58);
+      this.box(px - 29, g - 6, 58, 10, this.ice, 3);
+      for (let i = -1; i <= 1; i++) this.box(px + i * 14 - 4, g - 4, 8, 5, this.ink, 2);
+
+      this.text("▼", px, g - 44 + (this.reduce ? 0 : 3 * Math.sin(t / 182)), 15, this.ice);
+      this.box(px - 30, g - 11, 1, 9, this.paper);
+      this.box(px + 29, g - 11, 1, 9, this.paper);
     }
     for (const r of s.runners) {
       const m = crewMotion(1, r.age, r.high);
@@ -443,6 +526,17 @@ export class Stage {
     if (s.injury)
       this.cel("streaks", 8 + Math.min(3, Math.floor((t - s.injury.at) / 54)), s.injury.x, s.injury.y, 58);
     if (e.rain > 0) {
+      if (e.adventure && !this.reduce) {
+        const age = (s.act === 2 ? e.rules.window : 1300) - e.rain;
+        const right = s.act === 2 ? a.boss.x + 42 : e.seal + 86;
+        const endY = s.act === 2 ? a.boss.y + 46 : g - 80;
+        for (let i = 0; i < 36; i++) {
+          const u = (age - i * 13) / 370;
+          if (u < 0 || u > 1) continue;
+          const y = g - 9 - (g - endY) * u - (290 + 48 * Math.cos(i)) * u * (1 - u);
+          this.oval(e.seal + (right - e.seal) * u, y, 4, 3, i % 4 ? this.ice : this.paper);
+        }
+      }
       if (e.kind === "C") {
         const u = Math.min(1, (e.rules.window - e.rain) / 410);
         if (u < 1)
@@ -455,7 +549,7 @@ export class Stage {
             u * 9,
           );
       }
-      for (let i = 0; i < 90; i++) {
+      for (let i = 0; i < (this.reduce ? 0 : 90); i++) {
         const xx = (i * 89 + Math.floor(i / 5) * 12) % w,
           yy = (t * 0.52 + i * 71) % g;
         this.box(xx, yy, 1.5, 8, this.ice + "b0");

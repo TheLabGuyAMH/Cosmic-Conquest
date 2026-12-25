@@ -10,6 +10,13 @@ export const above = (x: number, l: Lift) => x + H.width + 7 > l.x && x - 4 < l.
 // Each striped obstacle has an approach lift. Jump early to run along it,
 // or jump the stripe directly. The next platform can be a second storey.
 type Crossing = [station: number, rise: number, upper?: number];
+export interface Course {
+  frame: number;
+  ms: number;
+  waves: [string, string];
+  stops: [Crossing[], Crossing[]];
+}
+
 const streets: readonly [Crossing[], Crossing[]][] = [
   [[[36, 60], [77, 76]], [[23, 64], [50, 71, 133], [84, 55]]],
   [[[31, 78, 134], [68, 60]], [[26, 65], [59, 71], [83, 69, 136]]],
@@ -25,13 +32,13 @@ export function streetSpeed(width: number) {
 }
 
 export function layStreet(sim: Sim) {
-  const route = routeFor(sim.boss.bounty);
+  const route = sim.course ?? routeFor(sim.boss.bounty);
   const { width, ground } = sim.arena;
   const speed = streetSpeed(width);
   const row = route.frame;
   const ledges: Lift[] = [];
   const hurdles: Hurdle[] = [];
-  const stops = streets[row][sim.act];
+  const stops = (sim.course?.stops ?? streets[row])[sim.act];
   const express = stops.findIndex(([,,upper]) => !upper);
   for (let index = 0; index < stops.length; index++) {
     const [station, rise, upper] = stops[index];

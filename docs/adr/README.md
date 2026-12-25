@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-24 · Serve the Mars story only to hunters who closed the case and inject its longer course into the existing simulation so practice, valve damage and local bests cannot affect the ranked board.
+
 - 2026-12-24 · Keep A and C’s shared character animation and B’s investigation-driven tactics for Cosmic Conquest. Preserve the B study at 37a6d5b so its angular poses and exact timing can be studied independently of the next Mars build.
 
 - 2026-12-24 · Keep three offline Mars editions on one seeded Arcade simulation with an optional shared rule set. This lets us compare art apart from difficulty while keeping experiments out of live scores and case unlocks.

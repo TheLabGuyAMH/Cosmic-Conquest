@@ -1,10 +1,10 @@
 # Cosmic Conquest — Game Plan
 
-## December 24, 2026 · Direction chosen for Mars
+## December 24, 2026 · Return to Sender
 
-The [three playable studies](mars/README.md) led to a combined direction. Keep the hunter and rival animation shared by A and C. Improve the transitions between poses and the reactions to a hit or a change of plan. Carry B’s connection between evidence and action into the full Mars adventure. A deduction at the depot should change what the player can do on the train.
+The [full Mars adventure](mars/README.md) uses A and C’s character animation and B’s investigation and combat. Ares Valley and the depot reveal the missing tower’s weight, the cover story and the local water valves. Route the shipment onto the right line and lure Quill’s stamps onto the blue seals. The other route leaves the hunter with a blaster and cards. Both recover the Rain-Makers and bring Quill to justice.
 
-Atomic Frontier’s angular character designs remain a separate reference. The current studies preserve the comparison. The full combined episode is still ahead.
+Closing Rustlers of the Red Sands opens the story beside the original ranked chase. The longer story keeps its own bests and practice checkpoints. B’s angular character designs remain a separate reference for the future hero game.
 
 ## The pitch
 

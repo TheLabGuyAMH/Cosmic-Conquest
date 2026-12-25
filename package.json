@@ -6,12 +6,13 @@
   "scripts": {
     "mars:build": "node mars/build.mjs",
     "mars:check": "tsc -p mars && tsx --test mars/episode.test.ts",
+    "predev": "node mars/build.mjs --web",
     "dev": "NODE_ENV=development tsx server/index.ts",
-    "build": "tsx script/build.ts",
+    "build": "tsx script/build.ts && node mars/build.mjs --web",
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
     "db:push": "drizzle-kit push",
-    "test": "tsx --test server/*.test.ts"
+    "test": "tsx --test server/*.test.ts && npm run mars:check"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",

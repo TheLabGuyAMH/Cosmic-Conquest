@@ -70,6 +70,7 @@ export type Projectile = {
 type Shot = { x: number; y: number; px: number; py: number; vx: number; vy: number; damage: number; big: boolean; deputy?: boolean };
 
 export interface Sim {
+  course?: import("./course").Course;
   t: number;
   // Two pursuit locations, then the human duel. Reels freeze the action clock.
   act: number;
