@@ -1,8 +1,10 @@
 # Cosmic Conquest — Game Plan
 
-## December 24, 2026 · Choose a Mars direction
+## December 24, 2026 · Direction chosen for Mars
 
-[Three short playable editions of Return to Sender](mars/README.md) compare the same stolen Rain-Maker case. Play them with their native rules, then match the action to judge the art separately. The next decision is which direction to finish on Mars. Keep the other worlds on the existing game until that decision.
+The [three playable studies](mars/README.md) led to a combined direction. Keep the hunter and rival animation shared by A and C. Improve the transitions between poses and the reactions to a hit or a change of plan. Carry B’s connection between evidence and action into the full Mars adventure. A deduction at the depot should change what the player can do on the train.
+
+Atomic Frontier’s angular character designs remain a separate reference. The current studies preserve the comparison. The full combined episode is still ahead.
 
 ## The pitch
 

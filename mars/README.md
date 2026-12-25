@@ -30,8 +30,10 @@ On December 24, all 12 replays won across both layouts and difficulties. The pac
 
 The complete films include the investigation and closing frames. They render every other simulation step at 30 frames per second and mix the game’s own sound cues at their scheduled times. The separate 45-second comparison lines up seven scenes, shifting audio focus between editions. The guide includes the same scenes as stills and two audio samples per game.
 
-The playable files, guide and videos are in OneDrive under **Codex / Cosmic Conquest / Arcade / 2026-12-24**. Chrome checks covered the launcher, matched rules, keyboard, simulated touch and gamepad inputs, retries and the Normal endings. The Easy runs with decisions made in groups allowed pauses. Neither scripted victories nor short frame timing samples predict a new player’s experience. Physical controller and phone checks, listening and the owner’s choice remain open.
+The playable files, guide and videos are in OneDrive under **Codex / Cosmic Conquest / Arcade / 2026-12-24**. Chrome checks covered the launcher, matched rules, keyboard, simulated touch and gamepad inputs, retries and the Normal endings. The Easy runs with decisions made in groups allowed pauses. Neither scripted victories nor short frame timing samples predict a new player’s experience. Physical controller and phone checks and a listening comparison remain open.
 
-## Proposal for the next cut
+## Direction chosen on December 24
 
-Choose B’s railway and deduction, restore A’s acting and combat pace, then give skilled players C’s timed return as a bonus. An incorrect deduction should still have an understandable consequence. Leave the other worlds and the public game alone until the direction is chosen.
+Anthony chose the hunter and rival animation shared by Living Pulp and Cosmic Outlaws as the foundation for Cosmic Conquest. The full Mars episode should smooth out transitions, give the characters more expressive reactions and make investigation change what the player can do in combat, as in Atomic Frontier. These three standalone builds remain the original comparison.
+
+For the separate animation study, [build 37a6d5b](https://github.com/TheLabGuyAMH/Cosmic-Conquest/tree/37a6d5b23b70cde6c79193a169598e9f15d6883b/mars) pins the art, code and inputs. The [character sheet](art/castB.webp) has four columns and three rows. The [renderer](paint.ts) uses cells 0 through 7 for the hunter and 8 through 11 for Quill. The running poses advance every 24 units traveled. See the wide Normal B run in [the recorded inputs](inputs.json) for timing.

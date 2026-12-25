@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-24 · Keep A and C’s shared character animation and B’s investigation-driven tactics for Cosmic Conquest. Preserve the B study at 37a6d5b so its angular poses and exact timing can be studied independently of the next Mars build.
+
 - 2026-12-24 · Keep three offline Mars editions on one seeded Arcade simulation with an optional shared rule set. This lets us compare art apart from difficulty while keeping experiments out of live scores and case unlocks.
 
 - 2026-12-12 · Give the courier and clock forward movement only in flight so their shoes stay planted during compression. Reserve separate columns for falling attacks in the simulation so the warning, the drawn object and the collision always agree.

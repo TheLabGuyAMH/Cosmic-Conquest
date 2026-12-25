@@ -2,6 +2,22 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-24 · Character animation and investigation
+
+[Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)
+
+> What’s the difference between A and C and do they have the same animation?
+
+> Ok well I like that animation but the one from B isn’t bad either. Though I’m not sure if it’s correct for this game. It reminds me of comic book animations of something like the Incredibles which I feel like would be better suited as an animation for a game like that (obviously not as the actual Incredibles but of a superhero comic book action hero sequence thing).
+
+The recommendation Anthony answered was to keep A and C’s shared animation, improve its fluidity and expressiveness, and bring B’s connection between investigation and combat into Cosmic Conquest. Preserve B’s visual direction separately for an original future game.
+
+> I agree with your recommendation and can you hand of B’s animation in some way to something that maintains that art direction for a future hero game like I mentioned? I’ll think of details later.
+
+**Decision.** Use the shared A/C character animation as the foundation for Cosmic Conquest. Give clues and deductions consequences during the fight, as in B. This supersedes the earlier proposal to lead with B. The choice does not settle every color, background or combat rule. The complete Mars episode is the next development step.
+
+**Archive.** The source reference is [Atomic Frontier at 37a6d5b](https://github.com/TheLabGuyAMH/Cosmic-Conquest/tree/37a6d5b23b70cde6c79193a169598e9f15d6883b/mars). Anthony’s private Drive folder “Future Hero Game - Art Direction” keeps the movement and artwork apart from the game roadmap. The future hero, world and story remain open. The original three builds are unchanged.
+
 ## 2026-12-24 · Three Mars screenings
 
 [Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)
