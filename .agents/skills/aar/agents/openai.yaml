@@ -1,0 +1,6 @@
+interface:
+  display_name: "After Action Review"
+  short_description: "Review this thread and agree on practical improvements"
+  default_prompt: "Use $aar to review this thread with me and identify improvements we can automate."
+policy:
+  allow_implicit_invocation: false

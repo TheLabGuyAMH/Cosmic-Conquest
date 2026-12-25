@@ -9,7 +9,7 @@ Complete authorized work through a usable, verified result. Resolve implementati
 
 Never expose secrets or edit environment files. Spending, account changes, making a product publicly listed for sale, irreversible actions, external messages, publishing, trading, production deployment, ongoing monitoring and new recurring automation need the owner's authorization covering that action. Authorized read-only account checks do not require a new approval. Human-only sign-in, passwords, codes, approval prompts and credential or permission grants wait for the owner. An authorized reviewed push covers its automatic deployment; security code itself needs no extra owner review.
 
-Commit changes and push to the default branch once they are validated; no routine pull request. No review or handoff to another model is required; run one only when the owner asks, with a fresh agent that did not build the change. Use the repository's authorized exceptions where a pull request is required. No auto-merge or standing watchers.
+Commit changes and push to the default branch once they are validated; no routine pull request. No review or handoff to another model is required; run one only when the owner asks, with a fresh agent that did not build the change. That includes a review by a different model provider: only when the owner asks. Use the repository's authorized exceptions where a pull request is required. No auto-merge or standing watchers.
 
 A cloud thread that starts on a side branch commits as it goes and pushes that branch before every turn ends; push more often only when it starts no build. The default branch moves when the work is done, then delete the side branch. This satisfies cloud commit-and-push notices without reporting them to the owner.
 
@@ -18,6 +18,12 @@ Load `frontend-design` before building or restyling UI, using the existing brand
 Run relevant checks, preserve user test capacity and inspect the end-user result where appropriate. Use current primary evidence for changing contracts. Verify capabilities on the owner's actual plan, account and costs before relying on or recommending them. Distinguish saved, copied, installed, callable, tested and observed outcomes. Attach evidence to checkable claims; label inference and unverified facts, and never claim a review that was not performed or broader success than the evidence supports.
 
 Communicate in plain language, answer first, and report meaningful outcomes, evidence, limitations and genuine owner needs. Omit command-by-command narration, repeated caveats, irrelevant alternatives and fixed report templates. Continue authorized work until complete or a real owner gate remains; a status update is not completion.
+
+When the user explicitly calls `aar`, hold the after action review in this thread. Use the installed `aar` skill. A provider without a skill picker can read `aar/SKILL.md` from the project's skill directory or the user's shared `~/.agents/skills` directory.
+
+## Working across devices
+
+Never assume the user can access a particular device, screen or keyboard. Verify the work machine separately. Do authorized steps yourself. Optimize every reply, file, link and handoff for macOS, Windows, iOS and Android. Make results usable on phones and computers without relying on local paths, hover or keyboard shortcuts. Label any unavoidable device requirements and provide a portable option where possible.
 
 ## One thread and the discussion record
 

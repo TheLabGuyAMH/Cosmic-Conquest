@@ -1,15 +1,17 @@
 {
-  "content_sha256": "df1543782b7b495c8265cac5fe86f9bf7667541d6309d1c052cf72bdb6ae3691",
+  "content_sha256": "be04204499898fdb1e0588a06a8ad56eda3fbdd6a4117711d5278f117d3cb910",
   "files": {
+    ".agents/skills/aar/SKILL.md": "e43b9ddd951cf7598ac9ade4764ef79fb94591d8ca54796a080831e9348fee92",
+    ".agents/skills/aar/agents/openai.yaml": "71a0ff90b60c52be5b7e2728e4a74e0621cb039eb38ded6974a1200a3e6dec58",
     ".agents/skills/adhd/SKILL.md": "960f63d380447ee81da2d86bb1b9fc808dc21f1d6d0fe5e5bd93a2f0d14cf956",
     ".agents/skills/adhd/agents/openai.yaml": "2e553bb6081fbe4668f62b55ac67cd7f0b76bef0fc3fc82dee4f58955481c0c7",
     ".agents/skills/babysit-pr/SKILL.md": "0dca3a1402bc33cbf9fe7be2e1e8d14040e55453398db747e82636724cb9b91f",
     ".agents/skills/babysit-pr/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
-    ".agents/skills/brief-me/SKILL.md": "f367a553a1898d085b00b77e352e5d2228b464810873f5781a45a7ba7d3f9877",
+    ".agents/skills/brief-me/SKILL.md": "d35ff36d5456639814162d4e164a5250b91f815e209dfef19a1ce7696f3a9e42",
     ".agents/skills/brief-me/agents/openai.yaml": "f6702cb097c04ad0148f3338ea7d26187f9e45c910d0077e7a490a5e013ff740",
     ".agents/skills/capability-check/SKILL.md": "d7cbbea5bd0ed7252908818a25d008aad398577dfdcbeda24be26620dc949028",
     ".agents/skills/capability-check/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
-    ".agents/skills/file-pr/SKILL.md": "b1f2d5d9f8ce5c143e34ccb07e5c728c88b451c8a2caf3735c327771a8c6df16",
+    ".agents/skills/file-pr/SKILL.md": "abfab8bd563b7ba9209ac7f33ea669860d6e2dfd9c59094cb5b50644379feb4f",
     ".agents/skills/file-pr/agents/openai.yaml": "a1499d95abd8447558c535fe5554adcc3c9b988a0a39264a6283d430effe1e94",
     ".agents/skills/frontend-design/LICENSE.txt": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
     ".agents/skills/frontend-design/SKILL.md": "84c1e781a5ed8c4abf4a790549fb37bfa241563875ba7a7eb27a9b3449a3113a",
@@ -20,18 +22,19 @@
     ".agents/skills/talk-normal/agents/openai.yaml": "0dc52d7240a437a6794e733dda0e430742de01f592b32e2681daddffa1fe081a",
     ".agents/skills/teardown/SKILL.md": "22faf8126c69eb6bddf732dd96da33aa0dc821f9e53172cef18ff4121a1b3ed1",
     ".agents/skills/teardown/agents/openai.yaml": "d7cf4c19ba855ff83779594dd53192fdb7ef6a41003a7f4419245059c9410906",
+    ".claude/skills/aar/SKILL.md": "046438f6c019edd957951ff591d186029647f9e22e549c1f440881a06a86bdfb",
     ".claude/skills/adhd/SKILL.md": "1c3e71b9f4de31a79ff0e34204e1f00bd25527ce43698a1b18a71747beefc936",
     ".claude/skills/babysit-pr/SKILL.md": "4d1bd73c8aa7f27115a8b5c72cfac80c11036d7104903b00f8f72d05ea0964a4",
-    ".claude/skills/brief-me/SKILL.md": "f367a553a1898d085b00b77e352e5d2228b464810873f5781a45a7ba7d3f9877",
+    ".claude/skills/brief-me/SKILL.md": "d35ff36d5456639814162d4e164a5250b91f815e209dfef19a1ce7696f3a9e42",
     ".claude/skills/capability-check/SKILL.md": "6fe68643173cbfa3e4cde8433aeaebb96b160be918e92a85d3266f6cc27ec57d",
-    ".claude/skills/file-pr/SKILL.md": "39bc4ed07dcee35ccc526275f4fee2ac0c1515f6e4322a898ff71ad9d92af015",
+    ".claude/skills/file-pr/SKILL.md": "9ad54941f294dc4e96fa318d337210fc0431bad82dfc3fa5c60a20412e637adc",
     ".claude/skills/frontend-design/LICENSE.txt": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
     ".claude/skills/frontend-design/SKILL.md": "84c1e781a5ed8c4abf4a790549fb37bfa241563875ba7a7eb27a9b3449a3113a",
     ".claude/skills/html-communication/SKILL.md": "a4b1cb0668cbe955b5693f1c385eb4b51b6f2527f29e5db26bafd828fa17d3b1",
     ".claude/skills/talk-normal/SKILL.md": "379b8b1e790538f8318b759d5ae5c823652bd62254f3c40bb7f6c917491a5d90",
     ".claude/skills/teardown/SKILL.md": "62d3ee76af493565316fac03e946529874c3ef9cb53add95bd93116bb9b55508",
-    "AGENTS.md": "1d459715b8612bd38b8b6ea4e8a459cfe05228383bffcd73bdf020a1ffdfdfae",
-    "CLAUDE.md": "42d373244bac42fcc7c132a6a6df6bb119985b1580b649e2bcbe2e4362bd99f7"
+    "AGENTS.md": "6ef35bfb79e40b811900dc4bf5f02ba8bc1e458c6c0c5a6171a6aaef7729d319",
+    "CLAUDE.md": "4202562f059fe154b98070594cf15392623cba8c1c603337d13df0a5e6c4fa30"
   },
   "profile": "public-safe",
   "runtimes": [
@@ -48,9 +51,10 @@
     "teardown",
     "adhd",
     "talk-normal",
-    "brief-me"
+    "brief-me",
+    "aar"
   ],
-  "source_commit": "c51688e7a0819d8c08e9b4455b79e006ca0b116b",
-  "source_repository": "https://github.com/AnthonyHinojosa77/ai-agent-system",
+  "source_commit": "b841240d9e386b9f02928b5a42c89563883a458b",
+  "source_repository": "https://github.com/TheLabGuyAMH/ai-agent-system",
   "toolkit_version": "4.0.0"
 }

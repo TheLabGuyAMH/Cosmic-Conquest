@@ -1,12 +1,12 @@
 ---
 name: file-pr
-description: Deliver a finished, authorized change through proportional validation, then push straight to the default branch; a review only when the owner asks. Pull requests only where the task or repository requires one; no auto-merge or standing watchers.
+description: Deliver a finished, authorized change through proportional validation, then push straight to the default branch; a review only when the owner asks, one by a different model provider included. Pull requests only where the task or repository requires one; no auto-merge or standing watchers.
 disable-model-invocation: true
 ---
 
 # Deliver a Finished Change
 
-Follow the repository's authorized delivery policy. The default here is a direct push once the change is validated; no routine pull request and no review unless the owner asks.
+Follow the repository's authorized delivery policy. The default here is a direct push once the change is validated; no routine pull request and no review unless the owner asks, a review by a different model provider included.
 
 1. **Prepare.** Start from the latest default branch and work on it. Keep only changes that belong to the requested outcome and preserve unrelated work. When the task or the repository's own delivery rules require a pull request, use the pull-request exception below instead of step 4.
 2. **Validate.** Run the project's checks that this change and its real risks need, and inspect the result the user will see. Stop once further checks would not change the decision.
