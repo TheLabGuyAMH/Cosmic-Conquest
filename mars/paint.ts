@@ -1,3 +1,5 @@
+import { shieldRecovery } from "./receiver";
+import { orbit } from "./broadcast";
 import { backdrop, specialLift, returned, inHand } from "./scenery";
 import { hunterParts, type Piece } from "../client/src/arcade/stride";
 import { hunterFrame, finishMotion } from "../client/src/arcade/hunter";
@@ -128,11 +130,10 @@ export class Stage {
     for (const p of parts)
       this.cel(p.sheet, p.frame, x + side * p.x, feet + p.y, p.size, side * p.angle, p.flip ?? side < 0);
   }
-  landscape(t: number, act = 1) {
+  landscape(t: number, act = 1, H = this.h) {
     const c = this.c,
       img = this.art.journey && act < 2 ? this.art.journey : this.art.back;
-    const H = this.h,
-      W = this.w;
+    const W = this.w;
     const n = this.k === "C" || img === this.art.journey ? 3 : 1,
       ih = img.height / n;
     const z = Math.max(W / img.width, H / ih);
@@ -319,7 +320,7 @@ export class Stage {
           } else if (seat) {
             this.cel("boarding", seat.frame, x + seat.dx, y - 157 * seat.size, 320 * seat.size);
           } else {
-            const wet = e.adventure && e.rain > 0;
+            const wet = e.adventure && e.rain > 0 && !s.staggerMs;
             const frame = wet
               ? e.rain < 160
                 ? 13
@@ -350,42 +351,14 @@ export class Stage {
             this.cel("effects", 8, x + side * (25 + 37 * u), foot - 7, 28 * (1 - u));
         }
       } else if (pose) this.cel("crossing", pose.frame, x, y - 108 * z, 224 * z);
-      else if (e.adventure && (reaction || e.rain > 0)) {
-        // Eight hand-drawn recovery poses. Keep the boots planted as the
-        // shoulders snap back, buckle and come up out of the spray.
-        const ms = e.rules.window - e.rain;
-        const frame =
-          reaction?.pose ??
-          (ms < 60
-            ? 0
-            : ms < 140
-              ? 1
-              : ms < 225
-                ? 2
-                : ms < 310
-                  ? 3
-                  : e.rain < 120
-                    ? 7
-                    : e.rain < 265
-                      ? 6
-                      : Math.sin(ms / 164) > 0
-                        ? 4
-                        : 5);
-        const size = reaction?.size ?? (wide ? 0.744 : 0.57);
-        this.cel("spill", frame, x, y - 152 * size, 320 * size);
-        if (e.rain > 300 && !this.reduce)
-          for (let i = 0; i < 3; i++) {
-            const u = ms / 170 + 2.094 * i;
-            this.cel(
-              "effects",
-              5,
-              x + 38 * size * Math.cos(u),
-              y - (230 + 9 * Math.sin(u)) * size,
-              21 * size,
-              u,
-            );
-          }
-      } else if (trip) this.cel("duel", 2, x, y - 96 * z, 198 * z);
+      else if (reaction) {
+        this.cel("spill", reaction.pose, x, y - 152 * reaction.size, 320 * reaction.size);
+        if (!this.reduce && reaction.time >= 0 && reaction.time < 176) {
+          const u = reaction.time / 176;
+          for (const side of [-1, 1])
+            this.cel("effects", 8, x + side * (24 + 31 * u) * z, y - 7, 32 * z * (1 - u));
+        }
+      } else if (trip && !e.adventure) this.cel("duel", 2, x, y - 96 * z, 198 * z);
       else if (fl)
         this.cel("flourish", fl.pose, x - fl.belt * fl.scale, y - (152 + fl.tuck) * fl.scale, 320 * fl.scale);
       else if (action !== undefined) {
@@ -464,8 +437,36 @@ export class Stage {
       }
     }
     this.oval(hx, g - 1, 22, 4, "#140f15aa");
+    if (e.adventure && !this.reduce && !s.over) {
+      // The rocket boots exhaust along the actual dash bearing. Their rings
+      // spread and lose pressure as the hunter's speed drops into the skid.
+      if (h.dashMs) {
+        const pressure = Math.min(1, Math.abs(h.vx) / 495);
+        c.save();
+        c.translate(hx - h.dashDir * 22, feet - 20);
+        c.scale(h.dashDir, 1);
+        for (let i = 0; i < 4; i++) {
+          const u = ((170 - h.dashMs) / 135 + i / 4) % 1;
+          c.globalAlpha = (1 - u) * pressure;
+          c.beginPath();
+          c.ellipse(-50 * u, 0, 1.4 + u * 3, 4 + u * 11, 0, 0, 2 * Math.PI);
+          c.strokeStyle = this.ice;
+          c.lineWidth = 2.8;
+          c.stroke();
+        }
+        c.restore();
+      }
+      if (h.landMs > 0 && h.landingSpeed > 260) {
+        const force = Math.min(1, h.landingSpeed / 600);
+        const u = 1 - Math.min(1, h.landMs / 150);
+        for (const dir of [-1, 1]) {
+          this.cel("effects", 8, hx + dir * (11 + u * 24), feet - 5, 28 * force * (1 - u), 0, dir < 0);
+        }
+      }
+    }
     c.save();
-    if (h.hurtMs > 0 && Math.floor(t / 85) % 2) c.globalAlpha = 0.6;
+    if (h.hurtMs > 0 && t - (e.receiver?.spentAt ?? -Infinity) >= shieldRecovery && Math.floor(t / 85) % 2)
+      c.globalAlpha = 0.6;
     if (this.k === "B") {
       const f = h.dashMs
         ? 6
@@ -484,11 +485,32 @@ export class Stage {
       else this.cel(art.key, art.frame, hx, feet - art.sole, art.size, 0, side < 0);
     }
     c.restore();
+    orbit(this, e, hx, feet);
     if (h.guardMs || h.parryMs) this.cel("effects", 9, hx + 22 * side, feet - 56, 33);
     if (h.dashMs) this.cel("stunts", 8, hx - side * 43, feet - 19, 54, 0, side < 0);
     for (const p of s.shots) {
       const a = Math.atan2(p.vy, p.vx);
-      if (p.big || p.deputy) this.cel("stunts", 5, p.x, p.y, 40, a);
+      if (e.adventure && !p.deputy) {
+        // Pin the leading end of every ray to its simulated contact point.
+        // A card spins three rings, a runway shot has two, a plain bolt one.
+        const n = p.big ? 3 : p.damage === 3 ? 2 : 1;
+        const ray = n === 1 ? this.ice : this.gold;
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(a);
+        this.oval(-6 * n, 0, 7 * n, n + 2, ray);
+        this.oval(-5 * n, 0, 5 * n, 1.5, this.paper);
+        for (let i = 0; i < n; i++) {
+          const opening = this.reduce ? 1 : Math.sin(t / 57 + i * 1.3);
+          c.beginPath();
+          c.ellipse(-8 - 9 * i, 0, 2 + opening * 0.7, 4.5 + n * 2 + opening, 0, 0, Math.PI * 2);
+          c.lineWidth = n === 1 ? 1.3 : 2;
+          c.strokeStyle = ray;
+          c.stroke();
+        }
+        if (p.big) this.cel("stunts", 5, 0, 0, 34);
+        c.restore();
+      } else if (p.big || p.deputy) this.cel("stunts", 5, p.x, p.y, 40, a);
       else {
         c.save();
         c.translate(p.x, p.y);

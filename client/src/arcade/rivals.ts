@@ -70,25 +70,30 @@ export function signature(sim: Sim, ahead = 0) {
     : !next || sim.throwMs === 380 ? 0
     : next > windup ? 380 * (interval - next) / (interval - windup)
     : -495 * next / windup;
+  const prior = a.state === "rest" ? attack.count-1 : a.fired - Number(repeat && t >= 0 && next > 0);
+  return flourishPose(world, attack.kind, t, flourishScale(sim), prior, repeat ? windup / 495 : 1);
+}
+
+// The televised demonstration rehearses the actual attack, including the
+// planted foot, centre of mass, airborne tuck and the instant of release.
+export function flourishPose(world: number, kind: string, t: number, scale: number, prior = 0, speed = 1) {
   let pose = 15;
   while (pose > 0 && t < beats[world][pose]) pose--;
-  const scale = flourishScale(sim);
   const [dx,dy] = chest[world][pose];
   const tuck = world === 4 && pose === 9 ? 120 : 0;
   const belt = world === 0 && pose === 9 ? 9 : world === 2 && pose === 10 ? 6 : 0;
   // Advance from the planted foot only during the push, then stay
   // where the landing took us. The second stride has less room.
-  const prior = a.state === "rest" ? attack.count-1 : a.fired - Number(repeat && t >= 0 && next > 0);
   const push = (start: number, end: number) =>
     (prior ? 1 : 0) + (prior ? .42 : 1) * ease((t-start)/(end-start));
   // Stay inside the vertical travel budget on the shorter return
   // jump. Never carry any of that flight into the contact drawing.
   const jump = (ms: number, height: number) => {
-    const duration = ms * (repeat ? windup / 495 : 1);
+    const duration = ms * speed;
     return Math.min(height, duration * .16) * Math.sin(Math.PI * clamp(-t/ms));
   };
-  let reach: number, lift = 0;
-  switch (attack.kind) {
+  let reach = 0, lift = 0;
+  switch (kind) {
     case "skip":
       reach = 51 * push(-388,-77);
       break;

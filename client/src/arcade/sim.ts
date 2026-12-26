@@ -298,7 +298,8 @@ export interface DuelTerrain {
 }
 
 // One fixed step of the fight. Presses in `input` are used and should be cleared after.
-export function step(sim: Sim, input: ArcadeInput, terrain?: DuelTerrain): void {
+export function step(sim: Sim, input: ArcadeInput, terrain?: DuelTerrain,
+                     guard?: { absorb(sim: Sim): boolean }): void {
   sim.events = [];
   if (sim.over) return;
   const dt = ARCADE_STEP_MS;
@@ -541,6 +542,12 @@ export function step(sim: Sim, input: ArcadeInput, terrain?: DuelTerrain): void 
     const contact = sim.runners.find(r => Math.abs(h.x + 11 - r.x) < 21 && Math.abs(h.y + (ARCADE_HERO.height-h.clearance)/2 - r.y + (r.high ? 7 : 0)) < (r.high ? 33 : 37)-h.clearance/2);
     const rival = struckByRival(sim);
     if (contact || hit || rival || (chase && onStripe(sim))) {
+      // Test the optional adventure shield only at a real damage contact.
+      // A dash, a catch or an interception keeps the satellite in reserve.
+      if (!chase && guard?.absorb(sim)) {
+        if (hit && hit.w === undefined) sim.projectiles.splice(sim.projectiles.indexOf(hit), 1);
+        return;
+      }
       // The shot itself is consumed below. Retain its contact point so
       // the player can see what struck them even on the final frame.
       const x = h.x + ARCADE_HERO.width/2;

@@ -9,7 +9,7 @@ import { stanceParts } from "./stance";
 import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
 import { crossingCue, crossingPose, aimSide, leadingEdge, passDust, passStar } from "./crossing";
-import { signature } from "./rivals";
+import { flourishPose, signature } from "./rivals";
 import { bounceMs, curtain, debris, landingMs, recoil, scatter } from "./spill";
 import { axle, cockpit as cockpitMount, driverPose } from "./cockpit";
 import { hunterFrame, finishMotion, finishSounds } from "./hunter";
@@ -18,7 +18,7 @@ import { deputyFrame, leaveStreet, WINDUP } from "./pursuit";
 import { tumblePose } from "./tumble";
 import { flight } from "./relay";
 import { crewMotion, crewPose } from "./crew";
-import { routeFor, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
+import { routeFor, REEL_MS, ARCADE_HERO, ARCADE_STEP_MS, type ArcadeBoss, type ArcadeMode, type ArcadeReport } from "@shared/arcade";
 import { bountyById } from "@shared/game";
 import { API_BASE } from "@/lib/queryClient";
 import { playBlip, playCrewVoice, voiceTime } from "@/lib/sound";
@@ -76,6 +76,7 @@ export class FightScene extends Phaser.Scene {
   private used = 0;
   private title!: Phaser.GameObjects.Text;
   private caption!: Phaser.GameObjects.Text;
+  private readonly stillCall = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   private marquee!: Phaser.GameObjects.Text;
   private tally!: Phaser.GameObjects.Text;
   private broken = false;
@@ -462,7 +463,7 @@ export class FightScene extends Phaser.Scene {
     this.marquee.setText(title);
     const speaker = act === 2;
     // Leave the story panorama intact. A small cameo in the margin
-    // speaks the line, with the name beside it on an upright screen.
+    // rehearses the opener, with the name beside it on an upright screen.
     const marginX = speaker ? 42 : 0;
     this.marquee.x = this.caption.x = x - (landscape ? marginX : 0);
     this.caption.setWordWrapWidth(w - 52 - (landscape ? marginX*2 : 0));
@@ -470,14 +471,19 @@ export class FightScene extends Phaser.Scene {
     if (speaker) {
       const world = routeFor(this.sim.boss.bounty).frame;
       const seconds = voiceTime("arcade/"+this.sim.boss.bounty+"/call");
-      const face = callFace(world,seconds);
       const cx = w - (landscape ? 55 : 52);
       const cy = landscape ? 309 : 54;
-      g.fillStyle(0x993323).fillCircle(cx,cy,38);
-      g.fillStyle(0xf7d897).fillCircle(cx,cy,35);
-      g.fillStyle(0x2a6264).fillCircle(cx,cy,32);
-      const size = [86,83,86,83,79][world];
-      this.cel("acting",face,cx,cy-2,size);
+      const t = this.stillCall ? -1000 : REEL_MS[2] - this.sim.reel - 2460;
+      const opening = this.sim.boss.phases[0].attacks[0];
+      const action = flourishPose(world,opening.kind,t,.22);
+      g.fillStyle(0x993323).fillCircle(cx,cy,40);
+      g.fillStyle(0xf7d897).fillCircle(cx,cy,37);
+      g.fillStyle(0x2a6264).fillCircle(cx,cy,34);
+      const figureX = cx+(world===2 ? -4 : 5)-(action.reach+action.belt)*action.scale;
+      const y = cy+29-(152+action.lift+action.tuck)*action.scale;
+      this.cel("flourish",action.pose,figureX,y,320*action.scale);
+      const bars = this.stillCall ? 0 : callFace(world,seconds);
+      for(let i=0;i<bars;i++) g.fillStyle(0x993323).fillRect(cx-46,cy+16-i*5,3,3);
       if (!landscape) {
         this.marquee.x = x-marginX;
         this.marquee.setScale(Math.min(1,(w-119)/this.marquee.width));

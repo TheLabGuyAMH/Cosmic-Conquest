@@ -313,3 +313,74 @@ test("a reversal cannot skip a round or end a fight, including delayed hits", ()
     }
   }
 });
+
+test("the five broadcasts tune at different positions and release must land in the band", () => {
+  const stations = new Set<number>();
+  for (const id of ["heart-of-luna", "red-sands", "venus-fog", "saturn-orrery", "neptune-deep"]) {
+    const game = new Episode(arcadeBossFor(id)!, "B", "normal", true, false, 210, true, 2);
+    const dial = game.receiver!;
+    stations.add(dial.station);
+    const s = game.sim;
+    const hp = s.bossHp;
+    game.update(idle, true);
+    game.update(idle);
+    assert.equal(dial.locked, false);
+    for (let i = 0; i < 110 && !dial.aligned; i++) game.update(idle, true);
+    assert.equal(dial.aligned, true);
+    assert.equal(dial.locked, false);
+    dial.cancel();
+    game.update(idle);
+    assert.equal(dial.locked, false);
+    game.update(idle, true);
+    game.update(idle);
+    assert.equal(dial.locked, true);
+    assert.equal(s.events.filter((x) => x === "lock").length, 1);
+    assert.equal(s.bossHp, hp);
+    assert.equal(s.projectiles.length, 0);
+    assert.ok(s.reel > 0);
+    const needle = dial.needle;
+    game.update(idle, true);
+    assert.equal(dial.needle, needle);
+    assert.ok(!s.events.includes("lock"));
+  }
+  assert.equal(stations.size, 5);
+});
+
+test("an orbiting satellite saves one real hit, leaves a dodge alone and cannot be refilled", () => {
+  const g = new Episode(boss, "B", "normal", false, true, 210, true, 2);
+  const { sim: s, receiver: d } = g;
+  for (let i = 0; i < 110 && !d!.aligned; i++) g.update(idle, true);
+  g.update(idle);
+  assert.ok(d?.locked);
+  s.reel = 0;
+  const h = s.hero;
+  const hit = () => s.projectiles.push(shot(h.x + 11, h.y + 24));
+  h.hurtMs = 100;
+  hit();
+  g.update(idle);
+  assert.equal(d.spentAt, -Infinity);
+  h.hurtMs = 0;
+  g.update(idle);
+  assert.equal(s.t, d.spentAt);
+  assert.equal(s.projectiles.length, 0);
+  assert.equal(h.hp, g.hearts);
+  assert.equal(s.stats.hitsTaken, 0);
+  assert.ok(s.events.includes("parry"));
+  const at = d.spentAt;
+  for (let i = 0; i < 44; i++) g.update(idle, true);
+  hit();
+  g.update(idle);
+  assert.equal(d.spentAt, at);
+  assert.equal(h.hp, g.hearts - 1);
+  assert.equal(s.stats.hitsTaken, 1);
+});
+
+test("skipping a broadcast grants no satellite, and the three studies keep their rules", () => {
+  const game = new Episode(boss, "B", "easy", true, false, 210, true, 2);
+  game.sim.reel = 16;
+  game.update(idle, true);
+  game.update(idle);
+  assert.equal(game.receiver?.locked, false);
+  for (const k of ["A", "B", "C"] as const)
+    assert.equal(new Episode(boss, k, "normal", true).receiver, undefined);
+});

@@ -1,4 +1,6 @@
-import { portrait, meter } from "./scenery";
+import { broadcastTime, releaseMs } from "./receiver";
+import { meter } from "./scenery";
+import { broadcast } from "./broadcast";
 import { effects } from "./reversal";
 import type { Stop } from "./story";
 import type { Mystery } from "./mysteries";
@@ -704,6 +706,21 @@ function play() {
   const e = episode,
     s = e.sim,
     a = s.arena;
+  if (s.reel && !paused && e.receiver && s.act === 2) {
+    const hint = routed ? (story?.action ?? actions[rules]) : "Keep firing and watch for the next attack.";
+    const { prompt, deck } = broadcast(page, e, now - callAt, MEDIA.boss.name, hint);
+    if (!e.receiver.locked)
+      buttons.push({
+        id: "tune",
+        label: MEDIA.boss.name + ". " + hint + " " + prompt,
+        x: 0,
+        y: deck,
+        w,
+        h: H - deck,
+      });
+    button("skip", "Skip", w - 82, 17, 64, 32);
+    return;
+  }
   if (s.reel && !paused) {
     if (full && !story && s.act === 1) {
       const img = art.depot,
@@ -711,8 +728,9 @@ function play() {
       c.drawImage(img, (w - img.width * z) / 2, 0, img.width * z, img.height * z);
     } else page.cover(0, 0, w, H, s.act);
     box(0, H - 104, w, 104, ink);
+    const stop = s.act === 1;
     txt(
-      s.act === 1 ? (story?.leads[1].place ?? "Next stop • Freight depot") : MEDIA.boss.name,
+      stop ? (story?.leads[1].place ?? "Next stop • Freight depot") : MEDIA.boss.name,
       mid,
       H - 76,
       24,
@@ -720,27 +738,15 @@ function play() {
       "center",
       title,
     );
-    para(
-      story
-        ? s.act === 1
-          ? story.stage
-          : routed
-            ? story.action
-            : "Keep firing and watch for the next attack."
-        : s.act === 1
-          ? full
-            ? rival + "’s carriers are diving for the tracks. Watch the high lane."
-            : "The mail has legs. Watch for the wheels!"
-          : routed
-            ? actions[rules]
-            : "The switch is open. Keep firing!",
-      mid,
-      H - 48,
-      w - 32,
-      13,
-    );
-    if (full && s.act === 2)
-      portrait(page, e, wide() ? 72 : 54, H - 179, wide() ? 54 : 43, (now - callAt) / 1000);
+    const hint = stop
+      ? (story?.stage ??
+        (full
+          ? rival + "’s carriers are diving for the tracks. Watch the high lane."
+          : "The mail has legs. Watch for the wheels!"))
+      : routed
+        ? actions[rules]
+        : "The switch is open. Keep firing!";
+    para(hint, mid, H - 48, w - 32, 13);
     button("skip", "Skip", w - 66, 9, 57, 28);
     return;
   }
@@ -884,8 +890,13 @@ function draw() {
     scene === "farm" || scene === "depot"
       ? (stops[scene].leads[reading]?.text ?? stops[scene].prompt) + " "
       : "";
+  const signal =
+    scene === "play" && !paused && episode.sim.reel && episode.receiver?.locked
+      ? "Satellite ready to block one hit. "
+      : "";
   const line =
     context +
+    signal +
     buttons
       .filter((b) => b.label)
       .map((b) => b.label)
@@ -920,6 +931,7 @@ const bind: Record<string, string> = {
 function togglePause() {
   if (scene !== "play" || episode.sim.over) return;
   paused = !paused;
+  episode.receiver?.cancel();
   held.clear();
   taps.clear();
   touch.clear();
@@ -1016,7 +1028,9 @@ async function activate(id: string) {
     togglePause();
     return;
   }
+  if (id === "tune") return;
   if (id === "skip" && scene === "play") {
+    episode.receiver?.cancel();
     episode.sim.reel = Math.min(episode.sim.reel, 16);
     return;
   }
@@ -1155,6 +1169,17 @@ function useKey(code: string, down: boolean) {
     return;
   }
   if (!id) return;
+  if (
+    scene === "play" &&
+    !paused &&
+    episode.receiver &&
+    episode.sim.reel &&
+    episode.sim.act === 2 &&
+    code === "Space"
+  ) {
+    held.add(code);
+    return;
+  }
   held.add(code);
   void activate(id);
 }
@@ -1182,7 +1207,8 @@ canvas.onpointerdown = (e) => {
   }
   keyboard = false;
   hover = "";
-  if (["left", "right", "down", "dash", "card", "jump", "fire"].includes(b.id)) touch.set(e.pointerId, b.id);
+  if (["left", "right", "down", "dash", "card", "jump", "fire", "tune"].includes(b.id))
+    touch.set(e.pointerId, b.id);
   void activate(b.id);
 };
 canvas.onpointermove = (e) => {
@@ -1200,6 +1226,7 @@ canvas.onpointercancel =
     (e) => {
       if (e.type === "pointerup" && touch.get(e.pointerId) === "exit" && hit(e)?.id === "exit")
         void activate("exit");
+      if (e.type !== "pointerup" && touch.get(e.pointerId) === "tune") episode.receiver?.cancel();
       touch.delete(e.pointerId);
     };
 window.addEventListener("blur", () => {
@@ -1245,17 +1272,29 @@ function tick() {
     Array.from(held).some((key) => bind[key] === id) || Array.from(touch.values()).includes(id);
   const left = down("left"),
     right = down("right");
-  episode.update({
-    left,
-    right,
-    axis: left || right ? Number(right) - Number(left) : pad.axis,
-    fire: auto || down("fire") || pad.north,
-    jump: taps.has("jump"),
-    jumpHeld: down("jump") || pad.south,
-    dash: taps.has("dash"),
-    special: taps.has("card"),
-    drop: down("down") || pad.down,
-  });
+  const tuning = held.has("Space") || down("tune") || pad.west;
+  const before = now - callAt - ARCADE_STEP_MS;
+  if (full && s.reel > 16 && s.act === 2 && !page.reduce) {
+    if (
+      broadcastTime(before, episode.checkpoint) < releaseMs &&
+      broadcastTime(now - callAt, episode.checkpoint) >= releaseMs
+    )
+      sound.play(now, worldCue("accent", episode.world), 0.12);
+  }
+  episode.update(
+    {
+      left,
+      right,
+      axis: left || right ? Number(right) - Number(left) : pad.axis,
+      fire: auto || down("fire") || pad.north,
+      jump: taps.has("jump"),
+      jumpHeld: down("jump") || pad.south,
+      dash: taps.has("dash"),
+      special: taps.has("card"),
+      drop: down("down") || pad.down,
+    },
+    tuning,
+  );
   taps.clear();
   for (const event of s.events) {
     if (event === "duel") {

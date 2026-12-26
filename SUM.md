@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-25 · The boss broadcast
+
+[Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)
+
+> Ok good now I watched the video you have in my Google Drive from your previous response and it looks good and fun but the little floating heads in the bottom left corner when loading the bosses looks bad because the heads move at the neck unnaturally from the body. Also, though everything looks good I want it to improve further to that of what Cuphead’s animation is. Now to be frank, I don’t yet know how we do so and if altering the art direction is necessary to do so. Because their art designs are completely different, mostly with Cosmic Conquest being a little more realistic. Which is fair, but I do wonder if we are truly able to capture the correct atomic/space age RetroFuturism in the game not just in aesthetics but in the way it plays too like Cuphead does with classic cartoon styles as its art direction.
+
+**Implementation choices, unreviewed by Anthony.** Keep the chosen A and C hunter, printed illustrations, investigation and music. Each rival demonstrates the opening attack in a television broadcast using whole figures. Let players tune the receiver for one protective satellite so the equipment of the period has a job. Keep it optional, available on both routes, out of ranking and inside the existing introduction time. React to a trap on the stage itself. These changes leave the story open.
+
+**Open.** Does the player see what the rival is about to do and understand the dial on first contact? Review the new motion and physical controls. The quality comparison remains open.
+
 ## 2026-12-25 · Five changing battlefields
 
 [Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)

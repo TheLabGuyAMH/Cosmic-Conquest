@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-25 · Reuse each rival’s complete attack drawings and release clock for the broadcast so the body stays together and the preview teaches a real move. Only an adventure can arm the radio shield, and it discharges at the damage check after a dodge or catch has had priority.
+
 - 2026-12-25 · Pass temporary terrain into the existing movement and collision step only during a story counter. The picture and the player share surfaces, gravity and shot paths while ranked runs keep their original rules.
 
 - 2026-12-25 · Give each unlocked world one private story document and reuse the existing combat simulation with a local course and counterattack so case answers stay separate and ranked scores remain comparable.

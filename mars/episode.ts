@@ -1,3 +1,5 @@
+import { counter } from "../client/src/arcade/spill";
+import { Receiver, practiceMs, demonstrationMs } from "./receiver";
 import { Reversal, Trails, effects } from "./reversal";
 import { routeFor } from "../shared/arcade";
 import { activated, courses, directions, practiceShot, primed } from "./counters";
@@ -53,6 +55,7 @@ const express: import("../client/src/arcade/course").Course = {
 // layout and rules for the same-shot comparison, including the random seed.
 export class Episode {
   readonly sim;
+  readonly receiver?: Receiver;
   readonly world: number;
   get ready() {
     return this.world !== 1 && this.open && primed(this.sim, this.world, this.seal);
@@ -98,6 +101,7 @@ export class Episode {
     readonly checkpoint: 0 | 1 | 2 = 0,
   ) {
     this.world = routeFor(boss.bounty).frame;
+    if (adventure) this.receiver = new Receiver(this.world);
     if (this.world === 3 && adventure && routed) this.trails = new Trails();
     this.rules = adventure
       ? {
@@ -143,7 +147,7 @@ export class Episode {
     if (adventure) {
       this.sim.course = courses[this.world] ?? express;
       this.sim.act = checkpoint;
-      if (checkpoint) this.sim.reel = 3000;
+      if (checkpoint) this.sim.reel = practiceMs;
       else this.note("Jump the stripes or ride a lift", 3200);
     }
   }
@@ -189,6 +193,9 @@ export class Episode {
     this.rain = this.rules.window;
     if (this.adventure) {
       this.field = new Reversal(this.world, s, this.trails);
+      // Carry the rival's current momentum into the counter. The same
+      // impulse drives the body, aim point, feet and landing sound.
+      if (!s.staggerMs) counter(s);
       this.trails?.paths.clear();
       s.projectiles = [];
       s.returnPass = undefined;
@@ -263,7 +270,7 @@ export class Episode {
     if (at(21200))
       this.note(s.act ? "Recover two hearts at the showdown" : "Save your cards for the boss", 2200);
   }
-  update(input: ArcadeInput) {
+  update(input: ArcadeInput, tuning = false) {
     const s = this.sim;
     const phase = s.phase,
       act = s.act;
@@ -271,8 +278,17 @@ export class Episode {
     const old = s.t,
       previous = s.travelMs;
     const origin = s.hero.x + 11;
-    step(s, input, this.field);
+    const broadcast = s.act === 2 && s.reel > 0;
+    step(s, input, this.field, this.receiver);
     const dt = s.t - old;
+    const dial = this.receiver;
+    if (broadcast && dial && !s.reel) dial.launchedAt = s.t;
+    if (broadcast && dial && !dial.locked) {
+      const wasAligned = dial.aligned;
+      dial.turn(tuning, dt);
+      if (dial.locked) s.events.push("lock");
+      else if (!wasAligned && dial.aligned) s.events.push("rung");
+    }
     if (this.field && !this.field.advance(s, dt, !!input.drop)) this.field = undefined;
     if (this.trails && s.act === 2 && !s.reel && !s.over) this.trails.record(s);
     this.noteMs = Math.max(0, this.noteMs - dt);
@@ -283,7 +299,7 @@ export class Episode {
       this.lane = 0;
       s.reel = s.act === 2 ? 3000 : 1900;
       if (this.adventure) {
-        s.reel = s.act === 2 ? 4200 : 3350;
+        s.reel = s.act === 2 ? demonstrationMs : 3350;
         if (s.act === 1) s.hero.hp = Math.min(this.hearts, s.hero.hp + 2);
       }
       if (s.act === 2) {

@@ -1,5 +1,9 @@
 # Cosmic Conquest — Game Plan
 
+## December 25, 2026 · On the air
+
+Each rival takes over a live television broadcast. The gestures in the demonstration teach the first attack, from the cook's pan to the diver's flight. The hunter can tune a physical dial to recruit a satellite. If an attack gets through, the satellite spends itself protecting the hunter. The existing illustrations, music and mirrored visor carry the look of the adventure.
+
 ## December 25, 2026 · What the evidence changes
 
 Each [adventure counter](mars/README.md) now changes the playing field. A diner fights for the hunter, a train runs through floodwater, a runway emerges in the fog, the clock turns back and a submarine battle becomes weightless. Each rival reacts to the discovery. The band brings back that world’s chase theme in the last round. All five are Arcade rematches within Act I.
@@ -444,9 +448,9 @@ on the moving platform. Boarding, a crossing and a throw each have their
 own drawings and cancel the step. The case-locked `acting.webp` holds twelve faces, four
 shirts with arms, four drawings for the reach into a signature move, a
 thigh, a shin and two shoes. A second spring gives the head its own
-recovery after the chest takes a hit. The captioned painting stays in
-place while the small portrait follows the recording at 15 poses per
-second. The server still accepts the old stance file for cached clients.
+recovery after the chest takes a hit. The ranked introduction places a full figure beside the painting.
+The adventure plays the whole demonstration on a television. The broadcast
+level lights follow the recorded challenge. The server still accepts the old stance file for cached clients.
 
 Name a slide or dive on the first frame of its warning. Show Jump or Duck
 near the pass, allowing for the hunter’s position, the rival’s speed and

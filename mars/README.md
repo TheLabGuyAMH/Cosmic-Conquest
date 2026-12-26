@@ -1,5 +1,11 @@
 # Cosmic Conquest adventures
 
+## On the air · December 25, 2026
+
+When the rival breaks into the broadcast, watch their first move. Hold the tuning dial, Space or the left face button on a controller. Release while the needle is inside the gold band. The dial travels back the other way at either end. A green band and a message confirm a lock. The satellite flies from the radio to the hunter and blocks one hit. A successful dodge or catch keeps it in reserve. The signal works on either route. Skip or Enter takes you straight into the fight.
+
+[Broadcast](broadcast.ts) stages each whole figure with the first move's timing from [rivals](../client/src/arcade/rivals.ts). The [receiver](receiver.ts) is available during the existing boss introduction, including practice. It never changes a ranked score. Reduced motion keeps the actor still and the dial under player control. The rival reacts to the trap in the arena with the movement and landing from [spill](../client/src/arcade/spill.ts).
+
 ## Five finales · December 25, 2026
 
 A correct setup gives the hunter one chance per round to transform the fight. Miss the opportunity and the blaster still works. The gauge beneath the effect name shows how long the change lasts.

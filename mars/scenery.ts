@@ -1,7 +1,6 @@
 import type { Stage } from "./paint";
 import type { Episode } from "./episode";
 import { clamp, kitchen } from "./reversal";
-import { callFace } from "../client/src/arcade/acting";
 import { heldProp, actorScale } from "../client/src/arcade/gesture";
 const tau = 2 * Math.PI;
 function line(p: Stage, color: string, width: number, ...xy: number[]) {
@@ -349,52 +348,6 @@ export function inHand(p: Stage, e: Episode, frame: number, x: number, y: number
     k * 60,
   );
 }
-// The portrait uses the cast's mouth drawings for the recorded challenge
-// and a separate anticipation, shock and recovery sequence for the trap.
-export function portrait(p: Stage, e: Episode, x: number, y: number, r: number, call?: number) {
-  const { c, ink, paper, gold, red } = p;
-  const time = e.field?.age ?? 0;
-  const face = p.reduce
-    ? 1
-    : call !== undefined
-      ? callFace(e.world, call)
-      : time < 115
-        ? 9
-        : time < 460
-          ? 10
-          : time < 660
-            ? 11
-            : time < 1050
-              ? 6
-              : time < 1420
-                ? 7
-                : 2;
-  const nod = p.reduce
-    ? 0
-    : call !== undefined
-      ? 0.035 * Math.sin(call * 13)
-      : -0.24 * Math.sin(time / 120) * Math.exp(-time / 495);
-  c.save();
-  c.translate(x, y);
-  p.oval(0, 0, r + 4, r + 4, ink);
-  p.oval(0, 0, r + 2, r + 2, gold);
-  p.oval(0, 0, r, r, red);
-  c.beginPath();
-  c.arc(0, 0, r - 2, 0, tau);
-  c.clip();
-  for (let i = 0; i < 19; i++) {
-    c.rotate(tau / 19);
-    line(p, "#ffc25877", 2, 0, 0, 0, r);
-  }
-  const neck = p.reduce
-    ? 0
-    : call === undefined
-      ? Math.sin(time / 135) * Math.exp(-time / 880)
-      : 0.38 * Math.sin(call * 10);
-  p.cel("acting", call === undefined ? 14 : 13, r * 0.15, r * 1.27 + neck * 3, r * 2.32, nod * 0.45);
-  p.cel("acting", face, neck * 3, -r * 0.12 + neck * 4, r * 2.25, nod);
-  c.restore();
-}
 export function meter(p: Stage, e: Episode) {
   const f = e.field;
   if (!f) return;
@@ -408,5 +361,4 @@ export function meter(p: Stage, e: Episode) {
   p.text(title, x, y - 2, 15, gold, "center", p.title);
   p.box(x - 59, y + 6, 118, 2, paper + "47");
   p.box(x - 59, y + 6, (118 * f.left) / f.effect.lifetime, 2, ice);
-  if (f.age < 1720) portrait(p, e, w > 400 ? 42 : 29, w > 400 ? 84 : 78, w > 400 ? 32 : 23);
 }
