@@ -1,8 +1,12 @@
 # Cosmic Conquest — Game Plan
 
+## December 25, 2026 · The Sterling Legacy
+
+Anthony approved [the story through the closing credits](docs/sterling-legacy.md). The [campaign proposal](docs/story-path.md) follows the hunter from the first job to the last investigation. Both links contain spoilers. The five playable cases remain in Act I. The new scenes and later contracts are writing and design work only.
+
 ## December 25, 2026 · Between attacks
 
-The same five rivals now carry their performances through the pauses in combat. The cook tests his pan, the clerk braces the stamp, Vance gathers his cape, the professor checks his watch and the diver salutes the crowd. The [frame check](script/qa/README.md#boss-performances) records each pose for visual inspection. Keep the story discussion open.
+The same five rivals now carry their performances through the pauses in combat. The cook tests his pan, the clerk braces the stamp, Vance gathers his cape, the professor checks his watch and the diver salutes the crowd. The [frame check](script/qa/README.md#boss-performances) records each pose for visual inspection.
 
 ## December 25, 2026 · On the air
 
@@ -112,7 +116,7 @@ missing lines like the others.
 | ----- | ---------- | ------ |
 | 1. First playable bounty | Bounty Office, "The Heart of Luna Heist", quick-draw showdown, credits, shop (suits, bandana, ray-gun), leaderboard, placeholder hero art | **Done** |
 | 2. Real art | ChatGPT-made hero poses (ready, firing, too slow), suspect portraits, Cookie showdown pose, showdown street and Bounty Office scenes | **Done** — plus a relaxed standing pose (Bounty Office) and every pose in red, teal and gold (2026-09-25) |
-| 3. The Sterling Legacy | The story hook (below), map fragments earned from bounties, a community tracker showing how close everyone is | **Built** — Aurora's broadcast (first Bounty Office visit, replay on the desk radio), a 12-piece star map with fragment I from the Heart of Luna, and the community count. Player-facing counts say "N of 5 on this chart"; sectors VI–XII stay blank. |
+| 3. The Sterling Legacy | The story hook (below), map fragments earned from bounties, a community tracker showing how close everyone is | **Playable opening** — Aurora's broadcast, the desk radio replay, the first five of twelve map fragments and the community count. **Story approved** through the credits. The proposed memories, sectors VI–XII and finale are unbuilt. |
 | 4. Puzzles & RPG | Puzzles inside investigations (safes, circuits, coded telegrams, star charts), an inventory of found items used elsewhere, hunter rank, gadgets that help with puzzles, and conversations with suspects | **Started** — puzzles: coded telegram + decoder dial (Mars), combination lock from torn-note scraps (Venus), questioning suspects and catching lies with evidence (all five cases since 2026-11-07: the culprit's lie must be caught before naming on Mars, Venus, Saturn and Neptune, and is optional on Luna; Lady Ashgrove's and Captain Brine's lies are optional red herrings; a caught lie counts as proof; Saturn and Neptune need two pieces of evidence, one for each of two questions; the new lines are text-only until they are voiced), finding a hiding place on a sea chart (Neptune); a satchel of items kept between bounties (the Brass Orrery Key opens the receipt lock on Aurelia's contracts board), and hunter rank (Greenhorn → Legend of the Spaceways; clearing the five live contracts reads as Act I charted). A collected contract replays from an empty notebook, Venus (lock combination) and Neptune (hiding place) move to a new answer on each replay, and Luna's replay re-deals the culprit (Dr. Gearhart framing Cookie; his duel shows his portrait as a wanted poster until pose art exists); it does not pay again and does not change the Clean Case seal. Saturn cannot be named until Tuttle's own lie is caught, and the notebook stays shut until the server agrees. The guestbook recording stays silent until it matches the new line |
 | 5. More worlds | Tomorrowland-style planets: Mars ("Rustlers of the Red Sands"), Venus ("The Venus Fog Phantom"), each with scenes, puzzles, a fragment and a showdown | **Mars, Venus, Saturn and Neptune built** (800 CR / II, 1,200 CR / III, 1,600 CR / IV, 2,000 CR / V; Neptune's art made and the bounty released 2026-09-29) |
 | 6. Deeper gear | Suits (**live**: red/teal/gold, worn in the office and in showdowns), weapons that change showdowns, gadgets, ship paint | **Started** — the Red Bandana (2,050 CR) forgives one jumpy draw and does not widen the window. The full Outfitters now costs the 6,100 CR the five contracts pay. Ray-gun and holster add draw time in every showdown; in a Standoff (phase 8) the ray-gun also deals a fifth card, the holster plays first, and the bandana forgives one costly card. |
@@ -198,49 +202,21 @@ spoiling a shared pool.
 
 ## Story bible: the Sterling Legacy
 
-**The hook (the "One Piece" call to action):** the solar system's greatest
-industrialist built the gleaming future: the monorails, the Moon colonies,
-the World's Fair of Tomorrow. Then she vanished. Her last broadcast plays on
-every radio in the system:
+**Story approved December 25, 2026.** [Read the complete story and ending](docs/sterling-legacy.md) or [follow the proposed route through the game](docs/story-path.md). Both contain spoilers. The story is settled. Specific clues, new contracts, timing and staging in the route are proposals.
 
-> *"Everything I built, I built for the bold. My fortune waits among the
-> stars. Whoever finds it inherits tomorrow."*
+Aurora Sterling founded Sterling Atomic and made the dream of cheap space travel come true. Every passenger put a penny in her pocket. Her face is on the future, from the Moon colonies to the World's Fair of Tomorrow. Then she vanishes. Her last public broadcast plays on every radio.
 
-Every bounty hunter, dreamer and crook is now searching for it.
+> “This is Aurora Sterling. Everything I built, I built for the bold. My fortune waits among the stars. Whoever finds it inherits tomorrow.”
 
-**The tycoon.** **Aurora Sterling** (final name, chosen by the owner
-2026-09-25), founder of *Sterling Atomic*. She's a modern twist on
-the Rockefeller / Andrew Ryan figure: visionary, glamorous and generous,
-the face of the space age.
+Every dreamer, crook and bounty hunter is after it. The rush creates work for one of the last practitioners of a profession her modern world has almost forgotten. The hunter takes cases to earn a living and get to the fortune first. His mirrored visor and the gear bought with those bounties leave room for the player. He has no personal history with Aurora.
 
-**How the story unfolds (the most important rule):**
+1. **Act I · The Promise.** The golden age is happening now. Her inventions work, the admiration is sincere and the delight of traveling comes first. Each closed case turns up a piece of her star map. The five current cases all belong here.
+2. **Act II · The Cracks.** Only after substantial exploration of a much larger world do familiar images take on a second meaning. Alongside the route to the fortune, the hunter uncovers what Aurora dreamed of doing and what running Sterling Atomic cost her. His own success starts to resemble hers. Hold back the reason for her departure until the player has evidence to work it out.
+3. **Act III · The Truth.** The final action challenge leads to one last investigation. The player earns the meeting. The hunter has one ending. The player keeps what they earned and can go on taking contracts.
 
-1. **Act I: The Promise.** Players arrive while the golden age is *happening*,
-   not after it (unlike BioShock or Fallout). Everything is wonder: her
-   creations are marvels, her believers are sincere, and exploration is the
-   reward. No cracks show at all.
-2. **Act II: The Cracks.** These only appear after *significant* progress:
-   substantial exploration of a large, expansive world, not a handful of
-   bounties. Only then do the pieces come together and reveal the truth
-   about Aurora and the world she built along with her fortune. The exact
-   threshold (fragments, rank, worlds explored) gets set once there are
-   enough worlds to make it substantial (phase 5); until then the game
-   stays in Act I. When the cracks do come, small details are wrong: a
-   mural with workers painted out, a sealed district, a broadcast that
-   contradicts the records.
-3. **Act III: The Truth.** The cost of her utopia. How it ends is still open.
+Use individual progress to unlock discoveries. The shared tracker shows community discoveries. It never accelerates another hunter's story. The first five sectors alone cannot start Act II.
 
-The reveals are unlocked by the player's progress, never by time, so a new
-player always meets the future at its most dazzling.
-
-**Map fragments.** Each bounty turns up a piece of Sterling's star map.
-Collecting them drives the story forward, and a shared tracker shows how
-close the whole community is.
-
-**Tone references:** Disneyland's 1955 Tomorrowland, the 1939 and 1964
-World's Fairs, Googie architecture, Chesley Bonestell and Syd Mead
-paintings, *The Jetsons*. The darker layer (*Atlas Shrugged*, BioShock)
-arrives only in Act II and III.
+Keep the warm 1950s travel posters, World's Fair machinery, Googie architecture and painted planetary vistas. Let the same wonderful things acquire a personal cost as the hunter learns who made them possible.
 
 ## Art pipeline
 
@@ -712,12 +688,7 @@ Art Deco night cities.
   registrar, trophy case of the hunter's own cases, charter), Sterling Tower
   lobby (her portrait, fresh lilies, the sealed penthouse elevator, robot
   concierge).
-- **Story:** Aurora is still "vanished" to players (owner's call). Aurelia is
-  pure wonder with small hints (the rope up since her last broadcast, lilies
-  still ordered). The owner's longer arc: she actually died, the cause is a
-  mystery nobody looks into because everyone is chasing the treasure, and
-  Aurelia is the hub that makes everything around it run. That reveal belongs
-  to Act II or later.
+- **Story.** Publicly, Aurora is still missing. The portrait, standing order for lilies and roped-off elevator preserve the wonder of the first visit. The December 25 [story decision](docs/adr/0001-sterling-ending.md) supersedes the earlier theory of her death. Keep the lobby and the Guild focused on the hunter's current progress. Save the private explanation for the later acts.
 
 ## Saturn: The Stopped Orrery
 

@@ -2,6 +2,39 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-25 · The Sterling Legacy
+
+[Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987) · [Approved story](docs/sterling-legacy.md) · [Campaign proposal](docs/story-path.md)
+
+> I love it! Let’s go ahead and lock that in as the story and figure out how we’re going to weave all of this into the game leading up to that ending.
+
+<details>
+<summary>Story discussion and decisions · ending spoilers</summary>
+
+**Anthony, proposing the ending**
+
+> You just gave me the idea that Aurora may actually have been motivated for the cosmic conquest to not just rid herself the responsibility of the hungry beast she built, but almost like a Willie Wonka parable that plays more like this when he gets to the final level where the fortune is. It turns out to be a fake and is actually a trap for that person that finds the share, as one final test, the hunter survives but as he does, he sees a video and pictures of Aurora broadcasting from the diner and essentially giving a monologue for why she did was she did. The hunter being as well traveled and seasoned as he is, recognizes that diner, and goes to it to find her. They talk, and she offers him the real share, but tells him that no fortune can replace the experiences and adventure he has lived and she wants to have now being free which parallels the cautionary tale. The hunter takes the share, and in the background hearing all the things going on that sound like they can be him finally “making it”, he sighs and decides to tear the share instead of taking it, making Sterling smile.
+
+**Anthony, on why she left**
+
+> I like it! I will say that I think we should further discuss how the game looks once the hunter reaches the fortune, because I think it would be much better to learn as the hunter gets closer to not just have clues to where the OP (“one piece”) is but also why Sterling would give it away and start this game to begin with. I think it’s worth figuring out a way to humanize her despite her saint-like structure in the game as someone who may have bit off more than she could chew and felt as though she wanted to live a normal life with no one knowing where she was or who she was and she didn’t marry nor have children so she had no one to pass the fortune onto, so instead she set in motion the game so she could escape the spotlight just enough to explore the galaxy as what she wanted to do all along was just further mankind exploration, not become a business tycoon. Our hunter finds her evidently despite the fact she tries to hide because he’s just that good at finding people and hunting so not only does he find the OP but he finds her. At this point, I don’t know where to go, maybe the hunter realizes what Sterling wanted and it becomes a cautionary tale for him to avoid it despite his desire this whole game to get the final score.
+
+**Anthony, rejecting a personal connection**
+
+> Eh, I don’t like that. I don’t actually think the hunter and Sterling need to know each other. I think the hunter is good enough to be meant as a stand-in character for the player, which is why it’s important to make him customizable with stuff that can be bought with bounty rewards. I think we just need to figure and flesh out how the world of the atomic/space age became possible from Aurora Sterling while also existing in the intergalactic cosmic conquest for her fortune and bounty hunting existing along side it. I almost think of it in the way that people usually don’t like bounty hunters and what not and that maybe our character is the last of a dying breed/profession of this time and naturally wants to get the “one piece” of Sterling’s fortune before anyone else who can be the bosses that are fought in the worlds or the bosses can be remnants of Sterling’s empire (like former employees) who are meant to guard the path toward her “one piece”. That’s really all I got for now so feel free to tell me how you’d fill in gaps.
+
+**Earlier questions**
+
+> I like that. So what’s the connection between our bounty hunter and Aurora? Why is he looking for her?
+
+> Looks and sounds much better. Ok now what else do we need to do? I remember mentioning last night or this morning that we haven’t fleshed out the story yet, did we ever touch on that?
+
+**Decision and approved gap fills.** The accepted story replaces the older death premise, a proposed childhood connection and the four possible endings. Sterling's passenger penny, the fading profession, the Founder's Share and the repeated platform photographs connect the pursuit to the life she wants. The decoy tests the hunter. He earns the meeting through observation, then chooses to tear the genuine Share. Keep the cancelled travel line, the breakfast joke, employee succession, Aurora's window photograph and continued play with earned possessions.
+
+**Proposal, unreviewed by Anthony.** Match Aurora's departure photos to the hunter's own trip prints. Use the established Astro Diner for both the first clue and the last deduction, so the player can recognize it with the hunter. Unused tickets expose the cost of her job after substantial exploration. Save the platform reversal for the hunter's rise to fame. The seven new contracts, their order, the vault machinery, independent claim receipt and choice of breakfast memory are proposed ways to stage the story. The active request covers locking the story and designing the route. Building these scenes remains future work.
+
+</details>
+
 ## 2026-12-25 · The five stances and the captain’s voice
 
 [Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987) · Five gameplay screenshots of Finn, Tuttle, Vance, Quill and Cookie
@@ -10,7 +43,7 @@ Newest first. Owner's words are quoted exactly.
 
 **Implementation choices, unreviewed by Anthony.** The resting animation put every opponent into the same bent stance. Use intact drawings from each character’s own performance between attacks. Check the visible boots and impacts in the running game, including single frames of recoil. Preserve combat paths and timing. Keep Vance’s words, recast him with ElevenLabs Andrew – Fifties Announcer and replace the original Italian-accented performance in both mixes. The mid-Atlantic delivery fits a vain captain playing to a 1950s television audience.
 
-**Open.** Anthony has not judged the new performances. The story conversation remains open.
+**Follow-up.** Anthony’s response and the story decision are recorded in The Sterling Legacy above.
 
 ## 2026-12-25 · The boss broadcast
 
