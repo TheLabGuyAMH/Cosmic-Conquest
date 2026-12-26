@@ -2,6 +2,16 @@
 
 Newest first. Owner's words are quoted exactly.
 
+## 2026-12-25 · The five stances and the captain’s voice
+
+[Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987) · Five gameplay screenshots of Finn, Tuttle, Vance, Quill and Cookie
+
+> This looks awful. These are all screenshots from your video and therefore real gameplay in some capacity, they ALL do this. This is a grave oversight by you that you shouldn’t be letting past your sight. Also, the captain’s voice is awful, use ElevenLabs to get a better one.
+
+**Implementation choices, unreviewed by Anthony.** The resting animation put every opponent into the same bent stance. Use intact drawings from each character’s own performance between attacks. Check the visible boots and impacts in the running game, including single frames of recoil. Preserve combat paths and timing. Keep Vance’s words, recast him with ElevenLabs Andrew – Fifties Announcer and replace the original Italian-accented performance in both mixes. The mid-Atlantic delivery fits a vain captain playing to a 1950s television audience.
+
+**Open.** Anthony has not judged the new performances. The story conversation remains open.
+
 ## 2026-12-25 · The boss broadcast
 
 [Codex session](codex://threads/01a2ab51-0181-7ba2-821b-edcf53a89987)

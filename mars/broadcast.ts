@@ -1,4 +1,4 @@
-import { callFace } from "../client/src/arcade/acting";
+import { callLevel } from "../client/src/arcade/acting";
 import { flourishPose } from "../client/src/arcade/rivals";
 import type { Episode } from "./episode";
 import type { Stage } from "./paint";
@@ -369,7 +369,7 @@ export function broadcast(p: Stage, e: Episode, age: number, name: string, hint:
   p.box(20, 19, 135, 28, deep, 14);
   atom(p, 38, 33, 13, t / 320);
   p.text(channel + "   •   LIVE", 59, 34, 11, ivory, "left", "Space", 87);
-  const level = p.reduce ? 2 : callFace(e.world, age / 1000);
+  const level = p.reduce ? 2 : callLevel(e.world, age / 1000);
   for (let i = 0; i < 7; i++) p.box(161 + i * 4, 39 - i * 1.5, 2, 4 + i * 1.5, i <= level ? gold : deep);
   const width = wide ? 255 : w - 40;
   const label = (s: string, x: number, y: number, size: number) => {

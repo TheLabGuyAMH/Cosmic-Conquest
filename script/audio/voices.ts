@@ -24,7 +24,7 @@ const CAST = {
   aurora: "Sterling",
   cookie: "Goodfella",
   quill: "Rio - Warm Texan Male & Conversational",
-  vance: "Valentino - English with italian accent",
+  vance: "Andrew - Fifties Announcer",
   ashgrove: "Lily",
   pip: "John - Energetic, Authentic and Local",
   tuttle: "Adam - Classic Scottish Storyteller",
@@ -130,6 +130,7 @@ async function main() {
 
   const idFor = {} as Record<Role, string>;
   for (const [role, name] of Object.entries(CAST) as [Role, string][]) {
+    if (!todo.some(line => line.role === role)) continue;
     const v = all.find((v) => v.name.toLowerCase().startsWith(name.toLowerCase()));
     if (!v) throw new Error(`No voice named "${name}" for ${role}; run --list and update CAST.`);
     idFor[role] = v.voice_id;

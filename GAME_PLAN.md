@@ -1,5 +1,9 @@
 # Cosmic Conquest — Game Plan
 
+## December 25, 2026 · Between attacks
+
+The same five rivals now carry their performances through the pauses in combat. The cook tests his pan, the clerk braces the stamp, Vance gathers his cape, the professor checks his watch and the diver salutes the crowd. The [frame check](script/qa/README.md#boss-performances) records each pose for visual inspection. Keep the story discussion open.
+
 ## December 25, 2026 · On the air
 
 Each rival takes over a live television broadcast. The gestures in the demonstration teach the first attack, from the cook's pan to the diver's flight. The hunter can tune a physical dial to recruit a satellite. If an attack gets through, the satellite spends itself protecting the hunter. The existing illustrations, music and mirrored visor carry the look of the adventure.
@@ -566,8 +570,9 @@ calls. All respect the sound toggle.
   announcer ("Cam Warm Transatlantic Narration Voice", the era's broadcast
   standard) and each world has its own accents: Moon's Atomic Expo diner is New
   York (Cookie "Goodfella"), Mars's frontier depot is Texan (Quill "Rio - Warm
-  Texan Male & Conversational"), Venus's sky resort is Italian (Vance
-  "Valentino - English with italian accent"), Saturn's Ring Line Express is
+  Texan Male & Conversational"), Venus originally used an Italian accent.
+  On December 25 Vance was recast with ElevenLabs Andrew – Fifties Announcer
+  for a confident mid-Atlantic delivery. Saturn's Ring Line Express is
   British (Ashgrove "Lily - Velvety Actress", RP; Pip "John - Energetic,
   Authentic and Local", Cockney; Tuttle "Adam - Classic Scottish Storyteller"),
   Neptune's Aquacade is Hollywood (Coralie "Dahlia - Vintage Romantic Hollywood

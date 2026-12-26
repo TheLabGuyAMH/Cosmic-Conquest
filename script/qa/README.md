@@ -23,3 +23,9 @@ node pan-landscape.mjs                                   # opening pan ends on c
   `pages` or anything that claims bounties against production: the live database feeds the
   public leaderboard.
 - Output folders (`shots/`, `chrome-profile*`) are ignored by git.
+
+## Boss performances
+
+From the project root, run `npm run mars:build` followed by `node script/qa/poses.mjs` with the same local Puppeteer setup. This opens the five offline games in isolated headless Chrome. It replays the recorded Normal counter route in both orientations without accessing a player account.
+
+Between attacks it checks each drawn figure against the floor and tests the centre of each impact spark against the visible artwork. It saves a frame from each pose under `script/qa/shots/poses` or the folder named by `OUT`. Inspect those images and the motion at game speed. Check the neck, hands, hips, feet, and the transition into the first attack of each rival. A passing geometry check cannot tell you if the performance looks natural.

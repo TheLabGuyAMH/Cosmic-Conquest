@@ -3,7 +3,7 @@ import { orbit } from "./broadcast";
 import { backdrop, specialLift, returned, inHand } from "./scenery";
 import { hunterParts, type Piece } from "../client/src/arcade/stride";
 import { hunterFrame, finishMotion } from "../client/src/arcade/hunter";
-import { stanceParts } from "../client/src/arcade/stance";
+import { stanceDrawing, soleGap } from "../client/src/arcade/stance";
 import { aimSide, crossingPose, passStar } from "../client/src/arcade/crossing";
 import { crewMotion, crewPose } from "../client/src/arcade/crew";
 import { flight } from "../client/src/arcade/relay";
@@ -23,7 +23,6 @@ const dims: Record<string, number> = {
   gesture: 320,
   release: 320,
   flourish: 320,
-  acting: 320,
   crossing: 320,
   boarding: 320,
   pilot: 384,
@@ -264,6 +263,7 @@ export class Stage {
       const b = a.boss,
         x = b.x + 42,
         y = b.y + b.h;
+      let impact = s.impact;
       const jump = boarding(s),
         pose = crossingPose(s),
         fl = signature(s),
@@ -358,7 +358,7 @@ export class Stage {
           for (const side of [-1, 1])
             this.cel("effects", 8, x + side * (24 + 31 * u) * z, y - 7, 32 * z * (1 - u));
         }
-      } else if (trip && !e.adventure) this.cel("duel", 2, x, y - 96 * z, 198 * z);
+      } else if (trip && !e.adventure) this.cel("duel", 2, x, y - 198 * z * (144 - soleGap(world, 2)) / 288, 198 * z);
       else if (fl)
         this.cel("flourish", fl.pose, x - fl.belt * fl.scale, y - (152 + fl.tuck) * fl.scale, 320 * fl.scale);
       else if (action !== undefined) {
@@ -370,16 +370,23 @@ export class Stage {
           400 * actorScale(s),
         );
         if (e.adventure) inHand(this, e, action, x, y);
-      } else if (s.stance) this.parts(stanceParts(s, s.stance, 1), x, y, 1);
-      else this.cel("duel", stamp ? 1 : dest ? 3 : 0, x, y - 100 * z, 216 * z);
+      } else if (s.stance) {
+        const draw = stanceDrawing(s, s.stance, 1, this.reduce);
+        this.cel(draw.sheet, draw.frame, draw.x, draw.y, draw.size, draw.angle);
+        impact = draw.contact;
+      } else {
+        const frame = stamp ? 1 : dest ? 3 : 0;
+        const size = 216 * z;
+        this.cel("duel", frame, x, y - size * (144 - soleGap(world, frame)) / 288, size);
+      }
       const star = passStar(s);
       if (star) this.cel("effects", 9, star.x, star.y, 33);
       if (s.bossFlashMs)
         this.cel(
           "streaks",
           8 + Math.min(3, Math.floor((60 - s.bossFlashMs) / 16)),
-          s.impact.x,
-          s.impact.y,
+          impact.x,
+          impact.y,
           38,
           t / 50,
         );

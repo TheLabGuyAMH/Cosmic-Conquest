@@ -19,7 +19,7 @@ def ffmpeg(*args, pcm=None):
 def voices():
     # Keep the chest in the close mic. The band plays more quietly under these lines.
     # A short delay doubled consonants in the mono calls.
-    # Preserve the original pickup for the mouth drawings in acting.ts.
+    # Preserve the original pickup for the radio meter in acting.ts.
     chain = ("highpass=f=72,equalizer=f=170:t=q:w=0.8:g=1.5,"
              "equalizer=f=375:t=q:w=1.2:g=-0.8,equalizer=f=3200:t=q:w=1.6:g=1,"
              "acompressor=threshold=-19dB:ratio=2.2:attack=10:release=104,"

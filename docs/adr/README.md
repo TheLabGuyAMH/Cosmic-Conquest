@@ -1,5 +1,7 @@
 # Decisions
 
+- 2026-12-25 · Share one whole-body pose, inked sole outline and impact point between the adventure and ranked renderer. Invisible joint checks previously passed even when all five characters crouched unnaturally.
+
 - 2026-12-25 · Reuse each rival’s complete attack drawings and release clock for the broadcast so the body stays together and the preview teaches a real move. Only an adventure can arm the radio shield, and it discharges at the damage check after a dodge or catch has had priority.
 
 - 2026-12-25 · Pass temporary terrain into the existing movement and collision step only during a story counter. The picture and the player share surfaces, gravity and shot paths while ranked runs keep their original rules.

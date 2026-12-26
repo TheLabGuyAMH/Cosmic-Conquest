@@ -2,10 +2,10 @@ import { bedWidth, boarding, rail, takeSeat } from "./boarding";
 import { scattering, tokenPose } from "./volley";
 import { drawTown, listen, type StreetLife } from "./town";
 import { kick } from "./movement";
-import { callFace } from "./acting";
+import { callLevel } from "./acting";
 import { rollingFrame } from "./machinery";
 import { actorScale, gesture, heldProp } from "./gesture";
-import { stanceParts } from "./stance";
+import { stanceDrawing, soleGap } from "./stance";
 import { hunterParts, type Piece } from "./stride";
 import { streetSpeed } from "./course";
 import { crossingCue, crossingPose, aimSide, leadingEdge, passDust, passStar } from "./crossing";
@@ -54,16 +54,6 @@ const RED = 0xd3362d;
 const GOLD = 0xe0a92a;
 const PINK = 0xff5fa2;
 const color = (css: string) => parseInt(css.replace("#", ""), 16);
-
-// Bottom transparent rows per frame, measured on each protected 288px sheet.
-// Plant the painted soles on the platform, even on a crouch or follow-through.
-const SOLE = [
-  [4,5,3,13,5,28,26,13,18,7,5,4,5,5,7,6,6,5,7,11,10,8,9,7,7,10,8,9],
-  [4,5,4,17,4,20,39,8,32,2,5,2,5,4,7,6,7,6,8,9,8,7,9,9,6,5,9,8],
-  [4,4,2,14,4,20,37,9,23,8,4,2,4,5,6,6,6,5,8,9,11,8,7,7,8,8,8,9],
-  [3,4,4,27,12,33,37,10,30,5,4,6,4,5,7,7,6,5,6,9,8,8,9,7,7,8,11,8],
-  [2,3,4,19,11,30,33,10,26,3,5,5,5,5,5,7,7,6,7,9,9,9,12,6,5,9,9,4],
-];
 
 const FONT_PULP = "Bangers, 'Permanent Marker', cursive";
 const FONT_MARKER = "'Permanent Marker', cursive";
@@ -125,7 +115,7 @@ export class FightScene extends Phaser.Scene {
       this.load.spritesheet(name, src, { frameWidth, frameHeight: frameWidth });
     }
     this.load.spritesheet("decks", "./game/serial/decks.webp", { frameWidth: 640, frameHeight: 84 });
-    for (const sheet of ["gesture","release","acting","crossing","flourish","spill","boarding"]) {
+    for (const sheet of ["gesture","release","crossing","flourish","spill","boarding"]) {
       this.load.spritesheet(sheet, API_BASE + "/api/art/boss/" + boss.bounty + "/" + sheet + ".webp", { frameWidth: 320, frameHeight: 320 });
     }
     this.load.spritesheet("story", API_BASE + "/api/art/boss/" + boss.bounty + "/story.webp", { frameWidth: 1104, frameHeight: 460 });
@@ -482,7 +472,7 @@ export class FightScene extends Phaser.Scene {
       const figureX = cx+(world===2 ? -4 : 5)-(action.reach+action.belt)*action.scale;
       const y = cy+29-(152+action.lift+action.tuck)*action.scale;
       this.cel("flourish",action.pose,figureX,y,320*action.scale);
-      const bars = this.stillCall ? 0 : callFace(world,seconds);
+      const bars = this.stillCall ? 0 : callLevel(world,seconds);
       for(let i=0;i<bars;i++) g.fillStyle(0x993323).fillRect(cx-46,cy+16-i*5,3,3);
       if (!landscape) {
         this.marquee.x = x-marginX;
@@ -614,6 +604,7 @@ export class FightScene extends Phaser.Scene {
       // starts on the very tick the projectile leaves the rival's hand.
       const move = signature(sim);
       const acting = gesture(sim);
+      let impact = sim.impact;
       const pass = !down && crossingPose(sim);
       const braced = !down && sim.attack.state === "telegraph";
       const reaction = recoil(sim);
@@ -652,7 +643,7 @@ export class FightScene extends Phaser.Scene {
       const rest = [123,152][pose - 23];
       const feet = foot;
       const size = Math.min((normal ?? rest)*scale,(feet-44)*1.02);
-      const sole = size * (SOLE[route.frame][pose] ?? 4) / 288;
+      const sole = size * soleGap(route.frame,pose) / 288;
       const ax = bx + 2.4*Math.sin(Math.PI*sim.bossFlashMs/60);
       if (down ? this.overMs < 420 : change < 1) {
         const u = down ? this.overMs/420 : change;
@@ -785,11 +776,13 @@ export class FightScene extends Phaser.Scene {
           else this.cel("effects",route.frame,x,y,ink*34).setRotation(acting === 17 ? .35 : -.2);
         }
       } else if (sim.stance && !down) {
-        this.drawParts(stanceParts(sim,sim.stance,alpha),lerp(b.px,b.x)+42,feet,1,undefined,1);
+        const draw = stanceDrawing(sim,sim.stance,alpha,this.stillCall);
+        this.actor(draw.sheet,draw.frame,draw.x,draw.y,draw.size,false,draw.angle);
+        impact = draw.contact;
       } else this.actor("rival",pose,ax,feet+1-size/2+sole,size);
       if (!down && sim.bossFlashMs > this.overMs) {
         const t = 1-(sim.bossFlashMs-this.overMs)/60;
-        this.cel("streaks",8+Math.floor(4*t),sim.impact.x,sim.impact.y,22+23*t)
+        this.cel("streaks",8+Math.floor(4*t),impact.x,impact.y,22+23*t)
           .setRotation(sim.stats.shotsHit * .7).setAlpha(1-t*t);
       }
       // A held prop is already inked into the wind-up. Keep the floating

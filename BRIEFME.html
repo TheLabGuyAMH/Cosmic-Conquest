@@ -27,7 +27,7 @@ dl{margin:0}dt{font-weight:750}dd{margin:0 0 .9rem}
 <body><main>
 <header><small>Field notes · Act I</small><h1>Cosmic Conquest</h1>Last updated December 25, 2026</header>
 <section><h2>What changed since last time</h2>
-<p>December 25, 2026 · Each rival now demonstrates the first attack in a live broadcast. Hold the dial and release in gold to call a satellite that blocks one hit. <a href="https://cosmic-conquest-ten.vercel.app/#/arcade">Play in the Arcade</a>.</p></section>
+<p>December 25, 2026 · Each rival now moves as a whole figure between attacks. Watch Vance draw his cape tight when a shot lands and listen for his new voice on Venus. <a href="https://cosmic-conquest-ten.vercel.app/#/arcade">Play in the Arcade</a>.</p></section>
 <section><h2>What this project is</h2>
 <p>A space cowboy follows clues through a 1950s vision of the solar system and brings the culprits to justice.</p>
 <div class="flow"><b>Bounty Office</b> → <b>Investigate</b> → <b>Close the case</b></div>
@@ -38,6 +38,7 @@ dl{margin:0}dt{font-weight:750}dd{margin:0 0 .9rem}
 <section><h2>Where it stands</h2>
 <dl>
 <dt>Five adventures · Playable</dt><dd>Close the matching solo case, then choose Play adventure on its Arcade card. The hunter uses A and C’s animation. B’s investigation determines which move can turn a fight. Duck under a cherry on Luna, bait a stamp on Mars, dash into a gust on Venus, play a card as the gears turn on Saturn or launch a pearl on Neptune. <a href="mars/README.md">The five stories</a> also work offline.</dd>
+<dt>Between attacks · Playable</dt><dd>The five rivals use different poses and reactions. A <a href="script/qa/README.md#boss-performances">frame check</a> measures where boots and hit sparks land. The new ElevenLabs take plays in the Venus showdown and both Arcade versions.</dd>
 <dt>On the air · Playable</dt><dd>Watch a whole figure wind up, strike and recover. Each of the five <a href="mars/README.md">receivers</a> has a different station. Tune it before the fight or use Skip. A dodge keeps the satellite for later.</dd>
 <dt>Five finales · Playable</dt><dd>Duck to reload the kitchen, ride floating mailbags, discover a runway that triples shot damage, send gears back along their original paths or dive under fire. The rival recoils in the arena. Watch the knees absorb the landing or the vehicle spring back under its driver. The <a href="docs/adr/README.md">decision record</a> explains how the game keeps these changes separate from ranked play.</dd>
 <dt>Two ways to win · Tested</dt><dd><a href="mars/episode.test.ts">Forty recorded playthroughs</a> finished with and without the special move, in both screen layouts on Easy and Normal. Simulated phone taps also completed all five adventures on Normal. Starting at a checkpoint lets the hunter practice without setting a best score. Only the shorter ranked chases count toward the leaderboards.</dd>

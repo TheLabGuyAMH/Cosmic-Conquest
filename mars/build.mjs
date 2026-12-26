@@ -92,7 +92,7 @@ for (const [i, k] of ["A", "B", "C", "A", ...mysteries.map(() => "C")].entries()
       "gloves",
     ])
       art[key === "acrobat" ? "tumble" : key === "gloves" ? "guard" : key] = data(serial + key + ".webp");
-    for (const key of ["duel", "gesture", "release", "crossing", "flourish", "boarding", "acting", "pilot"])
+    for (const key of ["duel", "gesture", "release", "crossing", "flourish", "boarding", "pilot"])
       art[key] = data(depot + key + ".webp");
   } else art.cast = data("mars/art/castB.webp");
   if (k !== "C") art.end = data("mars/art/ending" + k + ".webp");
